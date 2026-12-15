@@ -7,6 +7,7 @@
 ## 문서
 
 - [기획 파악 (개발 관점 정리)](docs/analysis.md)
+- [실현 가능성 검토 (정책·법·경제 효과)](docs/feasibility.md)
 - [예선 기획안 원문](docs/proposal/preliminary-proposal.md) · [PDF](docs/proposal/preliminary-proposal.pdf)
 
 ## 상태
