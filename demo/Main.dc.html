@@ -1,0 +1,607 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>말하는 밤골목 데모</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+body{margin:0;background:#0E1117}
+*{box-sizing:border-box}
+button,input{font-family:inherit}
+button{cursor:pointer}
+.scr{flex:1;overflow-y:auto;scrollbar-width:none}
+.pb{width:100%;min-height:52px;border:0;border-radius:14px;background:#1B2547;color:#FFFFFF;font-size:16px;font-weight:700}
+.sb{width:100%;min-height:48px;border:1px solid #C5CAD6;border-radius:14px;background:#FFFFFF;color:#1B2233;font-size:15px;font-weight:600}
+.db{width:100%;min-height:44px;border:1.5px dashed #6E7690;border-radius:12px;background:transparent;color:#454D63;font-size:14px;font-weight:600}
+.cpb{width:100%;min-height:52px;border:0;border-radius:14px;background:#FFB547;color:#1A1203;font-size:16px;font-weight:800}
+.step{width:44px;height:44px;border-radius:12px;border:1px solid #C5CAD6;background:#FFFFFF;color:#1B2233;font-size:22px;font-weight:700}
+a{color:#FFB547}
+</style>
+</helmet>
+<div style="width: 1440px; height: 1100px; padding: 40px 48px; display: flex; gap: 56px; justify-content: center; word-break: keep-all; font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; color: #E6EAF2; background: #0E1117">
+
+<div style="width: 400px; display: flex; flex-direction: column; gap: 28px; padding-top: 8px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; align-items: center; gap: 10px; color: #FFB547; font-size: 14px; font-weight: 700; letter-spacing: 0.04em">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21h6"></path><path d="M12 21V10"></path><path d="M7 10h10l-2-6H9z"></path></svg>
+ALLEY LIGHTS · 데모
+</div>
+<h1 style="margin: 0; font-size: 40px; line-height: 1.15; font-weight: 800; color: #FFFFFF">말하는 밤골목</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #B7BFCF">심사위원은 화양사거리 한식집 사장님이 됩니다. 왼쪽 휴대폰에서 조건을 걸면, 그 결과로 오른쪽 손님 화면이 열리거나 닫힙니다.</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; font-weight: 700; color: #8F98AD; letter-spacing: 0.04em">한 주의 흐름</div>
+<sc-for list="{{flow}}" as="f" hint-placeholder-count="7">
+<div style="{{f.style}}">
+<div style="{{f.noStyle}}">{{f.no}}</div>
+<div style="display: flex; flex-direction: column; gap: 2px; min-width: 0">
+<div style="font-size: 12px; font-weight: 700; color: {{f.whoColor}}">{{f.who}}</div>
+<div style="font-size: 14px; line-height: 1.4">{{f.label}}</div>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 16px; background: #161B26; border: 1px solid #262D3D">
+<div style="font-size: 13px; font-weight: 700; color: #8F98AD; letter-spacing: 0.04em">데모 조작 · 금요일 밤 상황</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; color: #B7BFCF">야장 쪽 혼잡도 (실시간 도시데이터)</div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{crowdOpts}}" as="o" hint-placeholder-count="3">
+<button type="button" style="{{o.style}}" onClick="{{o.pick}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; color: #B7BFCF">시각</div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{timeOpts}}" as="o" hint-placeholder-count="2">
+<button type="button" style="{{o.style}}" onClick="{{o.pick}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+<button type="button" onClick="{{reset}}" style="min-height: 44px; border-radius: 10px; border: 1px solid #3A4256; background: transparent; color: #E6EAF2; font-size: 14px; font-weight: 600">처음부터 다시</button>
+</div>
+</div>
+
+<div style="width: 390px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<div style="font-size: 16px; font-weight: 800; color: #FFFFFF">사장님 화면</div>
+<div style="font-size: 13px; color: #8F98AD">직접 눌러 보세요</div>
+</div>
+<div style="width: 390px; height: 790px; border-radius: 46px; background: #05070B; padding: 10px; border: 2px solid #2A3142">
+<div style="width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #F7F6F2; color: #1B2233; display: flex; flex-direction: column">
+<div style="min-height: 60px; padding: 16px 22px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #E6E4DC">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; color: #1B2547">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C2570A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21h6"></path><path d="M12 21V10"></path><path d="M7 10h10l-2-6H9z"></path></svg>
+화양사거리 골목
+</div>
+<div style="font-size: 12px; color: #5B6275">사장님 가게 · 한식</div>
+</div>
+<div class="scr" style="padding: 20px 20px 28px">
+
+<sc-if value="{{oBrief}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 12px">
+<div style="align-self: center; font-size: 12px; color: #5B6275; padding: 4px 12px; border-radius: 99px; background: #ECEAE3">월요일 낮</div>
+<div style="display: flex; gap: 10px; align-items: flex-start">
+<div style="width: 36px; height: 36px; flex: none; border-radius: 50%; background: #1B2547; display: flex; align-items: center; justify-content: center">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFB547" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21h6"></path><path d="M12 21V10"></path><path d="M7 10h10l-2-6H9z"></path></svg>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; min-width: 0">
+<div style="font-size: 12px; font-weight: 700; color: #5B6275">화양사거리 골목</div>
+<div style="padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: #FFFFFF; border: 1px solid #E6E4DC; font-size: 15px; line-height: 1.55">사장님, 저 화양사거리 골목이에요.</div>
+<div style="padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: #FFFFFF; border: 1px solid #E6E4DC; font-size: 15px; line-height: 1.55"><strong>이번 금요일은 손님이 올 밤이에요.</strong></div>
+<div style="padding: 14px; border-radius: 4px 16px 16px 16px; background: #FFFFFF; border: 1px solid #E6E4DC; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 14px; line-height: 1.55">지난 8주 동안 금요일 밤 9시~자정에 화양동 지하철을 탄 사람이 평소보다 많았어요.</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px"><span style="width: 28px; color: #5B6275">평소</span><div style="height: 10px; width: 128px; border-radius: 5px; background: #C5CAD6"></div><span style="color: #5B6275">1.00</span></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px"><span style="width: 28px; font-weight: 700">금</span><div style="height: 10px; width: 160px; border-radius: 5px; background: #C2570A"></div><span style="font-weight: 700; color: #9A4206">1.25배</span></div>
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px"><span style="width: 28px; color: #5B6275">토</span><div style="height: 10px; width: 159px; border-radius: 5px; background: #E8A26C"></div><span style="color: #5B6275">1.24배</span></div>
+</div>
+</div>
+<div style="padding: 12px 14px; border-radius: 4px 16px 16px 16px; background: #FFFFFF; border: 1px solid #E6E4DC; font-size: 15px; line-height: 1.55">평소처럼 밤 10시에 닫으실 거죠? 자정까지 더 열면 남는지 같이 볼까요?</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 8px">
+<button type="button" class="pb" onClick="{{toCalc}}">남는지 계산해 볼게요</button>
+<button type="button" class="sb" onClick="{{toRest}}">이번 주는 쉴게요</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{oRest}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px; padding-top: 24px">
+<div style="font-size: 22px; font-weight: 800; line-height: 1.35">알겠어요, 이번 주는 쉬세요.</div>
+<div style="font-size: 15px; line-height: 1.6; color: #3D4457">쉬셔도 아무 불이익이 없어요. 손님이 올 밤이 다시 오면 그때 또 말 걸게요.</div>
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 12px">
+<button type="button" class="pb" onClick="{{toCalc}}">그래도 계산은 해 볼게요</button>
+<button type="button" class="sb" onClick="{{toBrief}}">처음 화면으로</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{oCalc}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; font-weight: 700; color: #9A4206">1 / 3 · 남는지 계산해요</div>
+<div style="font-size: 22px; font-weight: 800; line-height: 1.35">{{calcTitle}}</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 700">평소 닫는 시각</div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{closeOpts}}" as="o" hint-placeholder-count="3">
+<button type="button" style="{{o.style}}" onClick="{{o.pick}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between">
+<div style="display: flex; flex-direction: column; gap: 2px">
+<div style="font-size: 14px; font-weight: 700">더 쓰는 직원</div>
+<div style="font-size: 12px; color: #5B6275">시급 10,700원 기준</div>
+</div>
+<div style="display: flex; align-items: center; gap: 10px">
+<button type="button" class="step" aria-label="직원 줄이기" onClick="{{staffDec}}">−</button>
+<div style="min-width: 76px; text-align: center; font-size: 16px; font-weight: 700">{{staffLabel}}</div>
+<button type="button" class="step" aria-label="직원 늘리기" onClick="{{staffInc}}">+</button>
+</div>
+</div>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: #3D4457">
+<input type="checkbox" checked="{{big5}}" onChange="{{toggleBig5}}" style="width: 20px; height: 20px; accent-color: #1B2547">
+상시 직원이 5명 이상이에요 (밤 10시 이후 1.5배)
+</label>
+<div style="padding: 18px; border-radius: 16px; background: #FFF1E6; border: 1.5px solid #E8A26C; display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 24px; font-weight: 800; color: #9A4206; line-height: 1.3">{{needText}}</div>
+<div style="font-size: 14px; line-height: 1.6; color: #4A3320">{{ticketText}}</div>
+</div>
+<div style="font-size: 12px; line-height: 1.6; color: #5B6275">시급 × 직원 × 시간 ÷ (1 − 재료비 40.7%). 부가세·카드 수수료·사장님 본인 시간은 빼고 계산했어요.</div>
+<button type="button" class="pb" onClick="{{toPledge}}">같이 열 가게 모으기</button>
+</div>
+</sc-if>
+
+<sc-if value="{{oPledge}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; font-weight: 700; color: #9A4206">2 / 3 · 조건을 걸어요</div>
+<div style="font-size: 22px; font-weight: 800; line-height: 1.35">이번 금요일, 같이 열까요?</div>
+<div style="font-size: 14px; color: #3D4457">몇 곳이 같이 열면 자정까지 여실래요?</div>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E4DC">
+<button type="button" class="step" aria-label="조건 낮추기" onClick="{{nDec}}">−</button>
+<div style="text-align: center; font-size: 16px; line-height: 1.4"><strong style="font-size: 26px; color: #1B2547">{{n}}곳</strong><br>이상 같이 열면 열게요</div>
+<button type="button" class="step" aria-label="조건 높이기" onClick="{{nInc}}">+</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 700">이 골목에 걸린 조건</span><span style="color: #5B6275">지금 기준 · 수요일 밤 9시 확정</span></div>
+<div style="display: flex; gap: 8px">
+<sc-for list="{{circles}}" as="c" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="{{c.style}}">{{c.label}}</div>
+<div style="font-size: 11px; font-weight: 700; color: #1B2547; min-height: 14px">{{c.who}}</div>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ok}}" hint-placeholder-val="{{ true }}">
+<div style="padding: 14px; border-radius: 14px; background: #EAF0FF; border: 1px solid #A9BCEB; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 15px; font-weight: 800; color: #1B2547">사장님까지 {{best}}곳의 조건이 맞아요</div>
+<div style="font-size: 13px; line-height: 1.5; color: #3D4457">한 곳이 빠져도 약속이 깨지지 않을 때만 확정해요.</div>
+</div>
+</sc-if>
+<sc-if value="{{notOk}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 14px; border-radius: 14px; background: #F1F2F5; border: 1px solid #C5CAD6; display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 15px; font-weight: 800; color: #3D4457">이대로면 이번 주는 모자라요</div>
+<div style="font-size: 13px; line-height: 1.5; color: #3D4457">조건을 {{maxOk}}곳 이하로 낮추면 함께 열 수 있어요.</div>
+</div>
+</sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 700">그 밤 손님 혜택 <span style="font-weight: 400; color: #5B6275">(선택)</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{benOpts}}" as="o" hint-placeholder-count="4">
+<button type="button" style="{{o.style}}" onClick="{{o.pick}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+<label style="display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: #3D4457">
+<input type="checkbox" checked="{{keep}}" onChange="{{toggleKeep}}" style="width: 20px; height: 20px; accent-color: #1B2547">
+다음 주에도 이 조건 그대로 걸어 두기
+</label>
+<div style="font-size: 13px; line-height: 1.6; color: #3D4457">조건이 안 맞으면 없던 일이 돼요. 따로 하실 일은 없어요.</div>
+<button type="button" class="pb" onClick="{{toWait}}">이 조건으로 약속하기</button>
+</div>
+</sc-if>
+
+<sc-if value="{{oWait}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px">
+<div style="width: 52px; height: 52px; border-radius: 50%; background: #1B2547; display: flex; align-items: center; justify-content: center">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+</div>
+<div style="font-size: 13px; font-weight: 700; color: #9A4206; margin-top: 8px">3 / 3 · 약속했어요</div>
+<div style="font-size: 22px; font-weight: 800; line-height: 1.35">수요일 밤 9시에 결과를 문자로 알려 드릴게요</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 0; padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E4DC">
+<div style="display: flex; gap: 12px; min-height: 44px"><div style="width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; background: #1B2547; flex: none"></div><div style="font-size: 14px"><strong>월요일</strong> · 조건을 걸었어요</div></div>
+<div style="display: flex; gap: 12px; min-height: 44px"><div style="width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; border: 2px solid #1B2547; flex: none"></div><div style="font-size: 14px"><strong>수요일 밤 9시</strong> · 함께 열지 정해져요</div></div>
+<div style="display: flex; gap: 12px"><div style="width: 10px; height: 10px; margin-top: 6px; border-radius: 50%; border: 2px solid #1B2547; flex: none"></div><div style="font-size: 14px"><strong>금요일 밤 10시~자정</strong> · 함께 열어요</div></div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: #3D4457">
+<div>조건 · <strong style="color: #1B2233">{{n}}곳 이상 같이 열면</strong></div>
+<div>혜택 · <strong style="color: #1B2233">{{benText}}</strong></div>
+<div>다음 주 · <strong style="color: #1B2233">{{keepText}}</strong></div>
+</div>
+<button type="button" class="sb" onClick="{{toPledge}}">조건 바꾸기</button>
+<button type="button" class="db" onClick="{{toResult}}">데모 · 수요일 밤 9시로 넘기기</button>
+</div>
+</sc-if>
+
+<sc-if value="{{oOk}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="align-self: flex-start; font-size: 12px; color: #5B6275; padding: 4px 12px; border-radius: 99px; background: #ECEAE3">수요일 밤 9시 · 확정</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 24px; font-weight: 800; line-height: 1.3; color: #1B2547">{{best}}곳의 조건이 맞았어요</div>
+<div style="font-size: 15px; color: #3D4457">이번 금요일, 자정까지 함께 열어요.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<sc-for list="{{confirmed}}" as="s" hint-placeholder-count="5">
+<div style="{{s.rowStyle}}">
+<div style="font-size: 14px; font-weight: 700">{{s.name}} <span style="font-weight: 400; color: #5B6275">· {{s.cat}}</span></div>
+<div style="font-size: 12px; color: #5B6275">{{s.cond}}</div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E4DC">
+<div style="font-size: 14px; font-weight: 800">금요일 전에 할 일</div>
+<div style="font-size: 14px; line-height: 1.55; color: #3D4457">1. 지도 앱의 금요일 영업시간을 자정까지로 바꿔 주세요.</div>
+<div style="font-size: 14px; line-height: 1.55; color: #3D4457">2. 계산대에 가게 QR을 올려 두세요. 손님이 찍으면 혜택이 확인돼요.</div>
+<div style="font-size: 14px; line-height: 1.55; color: #3D4457">3. 금요일 밤 10시에 '열었어요'만 눌러 주세요.</div>
+</div>
+<button type="button" class="pb" onClick="{{toCustomer}}">손님에게 보이는 화면 보기</button>
+<button type="button" class="sb" onClick="{{share}}">{{shareLabel}}</button>
+<button type="button" class="db" onClick="{{toNight}}">데모 · 금요일 밤 10시로 넘기기</button>
+</div>
+</sc-if>
+
+<sc-if value="{{oFail}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="align-self: flex-start; font-size: 12px; color: #5B6275; padding: 4px 12px; border-radius: 99px; background: #ECEAE3">수요일 밤 9시 · 미성사</div>
+<div style="font-size: 22px; font-weight: 800; line-height: 1.35">이번 주는 함께 열 가게가 모자랐어요</div>
+<div style="font-size: 15px; line-height: 1.6; color: #3D4457">약속은 없던 일이 됐어요. 평소처럼 밤 10시에 닫으셔도 돼요.</div>
+<div style="padding: 16px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E4DC; font-size: 14px; line-height: 1.6; color: #3D4457">사장님 조건은 <strong style="color: #1B2233">{{n}}곳</strong>이었어요. {{maxOk}}곳 이하였다면 <strong style="color: #1B2233">{{altBest}}곳</strong>이 함께 열 수 있었어요.</div>
+<button type="button" class="pb" onClick="{{toPledge}}">다음 주 조건 바꾸기</button>
+<button type="button" class="sb" onClick="{{reset}}">처음 화면으로</button>
+</div>
+</sc-if>
+
+<sc-if value="{{oNight}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="align-self: flex-start; font-size: 12px; color: #5B6275; padding: 4px 12px; border-radius: 99px; background: #ECEAE3">금요일 밤 10시</div>
+<div style="font-size: 22px; font-weight: 800; line-height: 1.35">평소라면 닫을 시간이에요.<br>오늘은 {{best}}곳이 함께 자정까지 열어요.</div>
+<sc-if value="{{notOpened}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="pb" style="min-height: 64px; font-size: 18px" onClick="{{markOpen}}">열었어요</button>
+<div style="font-size: 13px; color: #5B6275; text-align: center">누르면 손님 화면에 '지금 영업 중'으로 보여요.</div>
+</sc-if>
+<sc-if value="{{opened}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 64px; border-radius: 14px; background: #EAF0FF; border: 1px solid #A9BCEB; display: flex; align-items: center; justify-content: center; gap: 10px; font-size: 17px; font-weight: 800; color: #1B2547">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+밤 10시에 열었어요
+</div>
+</sc-if>
+<div style="padding: 18px; border-radius: 16px; background: #FFFFFF; border: 1px solid #E6E4DC; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 14px; color: #5B6275">오늘 밤 우리 가게 QR로 혜택 받은 손님</div>
+<div style="font-size: 32px; font-weight: 800; color: #1B2547">{{qr}}팀</div>
+</div>
+<div style="font-size: 13px; line-height: 1.6; color: #3D4457">내일 오늘 매출 구간을 알려 주시면, 다음 약속 때 약속 없는 금요일과 비교해 말씀드릴게요.</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: #161B26; border: 1px solid #262D3D; font-size: 13px; line-height: 1.55">
+<div><span style="color: #8F98AD">보는 것 · </span>{{oCap.sees}}</div>
+<div><span style="color: #FFB547; font-weight: 700">유도 행동 · </span>{{oCap.act}}</div>
+<div style="color: #B7BFCF"><span style="color: #8F98AD">이유 · </span>{{oCap.why}}</div>
+</div>
+</div>
+
+<div style="width: 390px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<div style="font-size: 16px; font-weight: 800; color: #FFFFFF">손님 화면</div>
+<div style="font-size: 13px; color: #8F98AD">야장 QR · 공유 링크로 들어와요</div>
+</div>
+<div style="width: 390px; height: 790px; border-radius: 46px; background: #05070B; padding: 10px; border: 2px solid {{custBorder}}">
+<div style="width: 100%; height: 100%; border-radius: 36px; overflow: hidden; background: #111725; color: #EEF1F7; display: flex; flex-direction: column">
+<div style="min-height: 60px; padding: 16px 22px 10px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #222B3D">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFB547" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+건대 달빛야장 근처
+</div>
+<div style="font-size: 12px; color: #A9B3C7">금요일 {{clock}}</div>
+</div>
+<div class="scr" style="padding: 20px 20px 28px">
+
+<sc-if value="{{cLocked}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; padding-top: 140px">
+<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#5E6B85" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+<div style="font-size: 18px; font-weight: 700; line-height: 1.45">오늘 밤 함께 여는 옆 골목을<br>준비하고 있어요</div>
+<div style="font-size: 14px; line-height: 1.6; color: #A9B3C7">가게들의 약속이 맞으면 이 화면이 열려요.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{cFail}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; padding-top: 140px">
+<svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#5E6B85" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg>
+<div style="font-size: 18px; font-weight: 700; line-height: 1.45">이번 금요일은 옆 골목이<br>함께 여는 밤이 아니에요</div>
+<div style="font-size: 14px; line-height: 1.6; color: #A9B3C7">달빛야장은 자정까지 열려 있어요.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{cList}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<sc-if value="{{late}}" hint-placeholder-val="{{ false }}">
+<div style="padding: 16px; border-radius: 16px; background: #1C2435; border: 1px solid #3A4560; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 18px; font-weight: 800; line-height: 1.4">주민들 쉴 시간이라<br>오늘은 그만 보낼게요</div>
+<div style="font-size: 14px; line-height: 1.55; color: #A9B3C7">이미 골목에 계신 분은 자정까지 편히 즐기세요.</div>
+</div>
+</sc-if>
+<sc-if value="{{notLate}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="align-self: flex-start; font-size: 12px; font-weight: 700; color: #1A1203; padding: 4px 10px; border-radius: 99px; background: {{crowdPill}}">야장 혼잡도 · {{crowdLabel}}</div>
+<div style="font-size: 23px; font-weight: 800; line-height: 1.35">{{bannerTitle}}</div>
+<div style="font-size: 15px; line-height: 1.55; color: #C9D1E0">걸어서 7~8분, 화양사거리 <strong style="color: #FFB547">{{best}}곳</strong>이 자정까지 열어요.</div>
+</div>
+</sc-if>
+<svg viewBox="0 0 330 132" role="img" aria-label="달빛야장에서 화양사거리 골목까지 걸어서 7~8분 지도" style="width: 100%; height: auto; display: block; border-radius: 16px; background: #182032">
+<path d="M0 104 H330 M0 40 H330 M118 0 V132 M232 0 V132" stroke="#222C42" stroke-width="10"></path>
+<path d="M58 92 C 120 92, 150 60, 196 56 S 250 44, 268 42" fill="none" stroke="#FFB547" stroke-width="2.5" stroke-dasharray="6 6"></path>
+<circle cx="50" cy="96" r="18" fill="#FFB547" fill-opacity="0.18"></circle>
+<circle cx="44" cy="92" r="3" fill="#FFB547"></circle><circle cx="52" cy="99" r="3" fill="#FFB547"></circle><circle cx="57" cy="90" r="3" fill="#FFB547"></circle><circle cx="46" cy="102" r="3" fill="#FFB547"></circle><circle cx="59" cy="100" r="3" fill="#FFB547"></circle>
+<circle cx="276" cy="40" r="5" fill="#FFFFFF"></circle><circle cx="292" cy="32" r="5" fill="#FFFFFF"></circle><circle cx="294" cy="50" r="5" fill="#FFFFFF"></circle><circle cx="308" cy="40" r="5" fill="#FFFFFF"></circle><circle cx="280" cy="58" r="5" fill="#FFFFFF"></circle>
+<text x="22" y="128" fill="#C9D1E0" font-size="12" font-family="Noto Sans KR, sans-serif">달빛야장</text>
+<text x="246" y="18" fill="#C9D1E0" font-size="12" font-family="Noto Sans KR, sans-serif">화양사거리 골목</text>
+<text x="128" y="86" fill="#FFB547" font-size="12" font-weight="700" font-family="Noto Sans KR, sans-serif">걸어서 7~8분 · 580m</text>
+</svg>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 14px; font-weight: 700; color: #C9D1E0">오늘 함께 여는 가게 {{best}}곳</div>
+<sc-for list="{{confirmed}}" as="s" hint-placeholder-count="5">
+<button type="button" onClick="{{s.pick}}" style="width: 100%; min-height: 64px; padding: 12px 14px; border-radius: 14px; border: 1px solid #2B3550; background: #1C2435; color: #EEF1F7; text-align: left; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; width: 100%"><span style="font-size: 15px; font-weight: 700">{{s.name}} <span style="font-weight: 400; color: #A9B3C7">· {{s.cat}}</span></span><span style="font-size: 13px; color: #FFB547; font-weight: 700">자정까지</span></div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<sc-if value="{{s.hasBen}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #2B3550; color: #E6EAF2">혜택 · {{s.benefit}}</span></sc-if>
+<sc-if value="{{s.voucher}}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; padding: 2px 8px; border-radius: 99px; border: 1px solid #FFB547; color: #FFB547">달빛상품권</span></sc-if>
+<sc-if value="{{s.openNow}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #FFB547; color: #1A1203; font-weight: 700">지금 영업 중</span></sc-if>
+</div>
+</button>
+</sc-for>
+</div>
+<sc-if value="{{notLate}}" hint-placeholder-val="{{ true }}">
+<button type="button" class="cpb" onClick="{{routeTap}}">{{routeLabel}}</button>
+</sc-if>
+<div style="font-size: 12px; line-height: 1.6; color: #A9B3C7">달빛상품권은 오후 5시~자정, 표시된 가게에서 쓸 수 있어요.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{cStore}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<button type="button" onClick="{{backList}}" style="align-self: flex-start; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #2B3550; background: transparent; color: #C9D1E0; font-size: 14px">← 함께 여는 가게</button>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="font-size: 24px; font-weight: 800">{{store.name}}</div>
+<div style="font-size: 14px; color: #A9B3C7">{{store.cat}} · 오늘은 자정까지 열어요</div>
+</div>
+<div style="padding: 18px; border-radius: 16px; background: #1C2435; border: 1px solid #FFB547; display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 13px; color: #A9B3C7">오늘 밤 혜택</div>
+<div style="font-size: 20px; font-weight: 800; color: #FFB547">{{storeBen}}</div>
+<div style="font-size: 13px; line-height: 1.55; color: #C9D1E0">가게에 도착해 계산대의 QR을 찍으면 받을 수 있어요.</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 16px; background: #1C2435">
+<div style="display: flex; gap: 10px; align-items: center; font-size: 14px">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#C9D1E0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"></path><circle cx="12" cy="9" r="2.5"></circle></svg>
+야장에서 능동로13길 따라 걸어서 7~8분
+</div>
+<div style="font-size: 14px; color: #C9D1E0">달빛상품권 · <strong style="color: #EEF1F7">{{storeVoucher}}</strong></div>
+</div>
+<button type="button" class="cpb" onClick="{{scanQr}}">도착했어요 · 가게 QR 찍기</button>
+</div>
+</sc-if>
+
+<sc-if value="{{cDone}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px; padding-top: 24px">
+<div style="width: 56px; height: 56px; border-radius: 50%; background: #FFB547; display: flex; align-items: center; justify-content: center">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1A1203" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>
+</div>
+<div style="font-size: 24px; font-weight: 800; line-height: 1.35">{{store.name}}에<br>오신 걸 확인했어요</div>
+<div style="padding: 18px; border-radius: 16px; background: #1C2435; border: 1px solid #2B3550; font-size: 15px; line-height: 1.6">{{doneText}}</div>
+<div style="font-size: 13px; line-height: 1.6; color: #A9B3C7">이름이나 연락처는 받지 않아요. 몇 팀이 왔는지만 골목 기록에 남아요.</div>
+<button type="button" class="cpb" onClick="{{backList}}">다른 가게도 보기</button>
+</div>
+</sc-if>
+
+</div>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: #161B26; border: 1px solid #262D3D; font-size: 13px; line-height: 1.55">
+<div><span style="color: #8F98AD">보는 것 · </span>{{cCap.sees}}</div>
+<div><span style="color: #FFB547; font-weight: 700">유도 행동 · </span>{{cCap.act}}</div>
+<div style="color: #B7BFCF"><span style="color: #8F98AD">이유 · </span>{{cCap.why}}</div>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.initial();
+  }
+  initial() {
+    return { o: 'brief', close: 22, staff: 1, big5: false, n: 3, benefit: 'drink', keep: true, c: 'list', cs: 'me', crowd: 'normal', late: false, opened: false, qr: 0, shared: false, hl: false, routed: false };
+  }
+  renderVals() {
+    const s = this.state;
+    const go = (p) => () => this.setState(p);
+    const won = (x) => {
+      const r = Math.round(x / 1000) * 1000;
+      if (r <= 0) return '0원';
+      const m = Math.floor(r / 10000);
+      const c = Math.round((r % 10000) / 1000);
+      return (m ? m + '만 ' : '') + (c ? c + '천 ' : '') + '원';
+    };
+    const hours = 24 - s.close;
+    const before = Math.max(0, 22 - s.close);
+    const after = hours - before;
+    const need = 10700 * s.staff * (before + after * (s.big5 ? 1.5 : 1)) / (1 - 0.407);
+    const tickets = Math.ceil(need / 67000);
+    const BEN = { drink: '음료 1잔 (주류 제외)', side: '반찬 하나 더', discount: '10% 할인', none: '' };
+    const others = [
+      { id: 'a', name: '한식집 ①', cat: '한식', n: 2, benefit: '계란찜 서비스', voucher: true },
+      { id: 'b', name: '호프 ①', cat: '호프', n: 3, benefit: '감자튀김 1접시', voucher: true },
+      { id: 'c', name: '주점 ①', cat: '주점', n: 3, benefit: '', voucher: false },
+      { id: 'd', name: '한식집 ②', cat: '한식', n: 4, benefit: '음료 1잔', voucher: true },
+      { id: 'e', name: '고깃집 ①', cat: '고기', n: 8, benefit: '', voucher: true }
+    ];
+    const pool = (n) => others.concat([{ id: 'me', name: '사장님 가게', cat: '한식', n: n, benefit: BEN[s.benefit], voucher: true }]);
+    const decide = (list) => {
+      const sorted = list.slice().sort((a, b) => a.n - b.n);
+      let best = 0;
+      sorted.forEach((p, i) => { if (p.n <= i) best = i + 1; });
+      return { sorted: sorted, best: best, inn: sorted.slice(0, best) };
+    };
+    const d = decide(pool(s.n));
+    const ok = d.best > 0;
+    let maxOk = 0;
+    for (let k = 1; k <= 8; k++) { if (decide(pool(k)).best > 0) maxOk = k; }
+    const altBest = maxOk ? decide(pool(maxOk)).best : 0;
+    const decided = s.o === 'result' || s.o === 'night';
+    const open = decided && ok;
+
+    const SEL = 'flex: 1; min-height: 44px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #1B2547; color: #FFFFFF; border: 1px solid #1B2547';
+    const UNSEL = 'flex: 1; min-height: 44px; border-radius: 10px; font-size: 14px; font-weight: 600; background: #FFFFFF; color: #1B2233; border: 1px solid #C5CAD6';
+    const CHIP = (on) => 'min-height: 44px; padding: 0 14px; border-radius: 99px; font-size: 14px; font-weight: 600; ' + (on ? 'background: #1B2547; color: #FFFFFF; border: 1px solid #1B2547' : 'background: #FFFFFF; color: #1B2233; border: 1px solid #C5CAD6');
+    const DSEL = 'flex: 1; min-height: 44px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #FFB547; color: #1A1203; border: 1px solid #FFB547';
+    const DUNSEL = 'flex: 1; min-height: 44px; border-radius: 10px; font-size: 14px; font-weight: 600; background: transparent; color: #D5DBE7; border: 1px solid #3A4256';
+
+    const closeOpts = [21, 22, 23].map((h) => ({ label: '밤 ' + (h - 12) + '시', style: h === s.close ? SEL : UNSEL, pick: go({ close: h }) }));
+    const benOpts = [['drink', '음료 1잔'], ['side', '반찬 하나 더'], ['discount', '10% 할인'], ['none', '없음']].map((b) => ({ label: b[1], style: CHIP(s.benefit === b[0]), pick: go({ benefit: b[0] }) }));
+    const crowdOpts = [['calm', '여유'], ['normal', '보통'], ['busy', '붐빔']].map((c) => ({ label: c[1], style: s.crowd === c[0] ? DSEL : DUNSEL, pick: go({ crowd: c[0] }) }));
+    const timeOpts = [[false, '밤 9:30'], [true, '밤 11:30']].map((t) => ({ label: t[1], style: s.late === t[0] ? DSEL : DUNSEL, pick: go({ late: t[0] }) }));
+
+    const IN = 'width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; background: #FFF1E6; border: 2px solid #C2570A; color: #9A4206';
+    const OUT = 'width: 46px; height: 46px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; background: #F1F2F5; border: 2px dashed #8A91A3; color: #3D4457';
+    const circles = d.sorted.map((p, i) => ({ label: p.n + '곳', who: p.id === 'me' ? '나' : '', style: (i < d.best ? IN : OUT) + (p.id === 'me' ? '; box-shadow: 0 0 0 3px #1B2547' : '') }));
+
+    const confirmed = d.inn.map((p) => ({
+      name: p.name, cat: p.cat, benefit: p.benefit, hasBen: !!p.benefit, voucher: p.voucher,
+      cond: p.n + '곳 조건',
+      openNow: s.o === 'night' && (p.id !== 'me' || s.opened),
+      rowStyle: 'min-height: 48px; padding: 10px 14px; border-radius: 12px; display: flex; align-items: center; justify-content: space-between; ' + (p.id === 'me' ? 'background: #FFF1E6; border: 1.5px solid #C2570A' : 'background: #FFFFFF; border: 1px solid #E6E4DC'),
+      pick: go({ c: 'store', cs: p.id, hl: false })
+    }));
+    const st = d.inn.find((p) => p.id === s.cs) || d.inn[0] || { name: '', cat: '', benefit: '', voucher: false };
+
+    const crowdMap = {
+      calm: { label: '여유', pill: '#9FB4D9', title: '야장 바로 옆 골목도 자정까지 열어요' },
+      normal: { label: '보통', pill: '#FFB547', title: '야장 쪽에 사람이 많아요' },
+      busy: { label: '붐빔', pill: '#FF8A5B', title: '야장이 붐벼요. 옆 골목으로 가 보세요' }
+    };
+    const cm = crowdMap[s.crowd];
+
+    let cur = 1;
+    if (s.o === 'calc') cur = 2;
+    else if (s.o === 'pledge') cur = 3;
+    else if (s.o === 'wait') cur = 4;
+    else if (s.o === 'result') cur = ok ? (s.c === 'list' ? 5 : 6) : 4;
+    else if (s.o === 'night') cur = s.c === 'list' ? 7 : 6;
+    const steps = [
+      ['사장님', '월요일 낮 · 골목이 말을 걸어요'],
+      ['사장님', '남는지 계산해요'],
+      ['사장님', '조건을 걸고 약속해요'],
+      ['골목', '수요일 밤 9시 · 함께 열지 정해져요'],
+      ['손님', '금요일 밤 · 옆 골목 안내를 봐요'],
+      ['손님', '가게에 도착해 QR로 혜택을 받아요'],
+      ['사장님', "'열었어요'와 우리 가게 방문 수"]
+    ];
+    const flow = steps.map((x, i) => {
+      const no = i + 1;
+      const isCur = no === cur;
+      const done = no < cur;
+      return {
+        no: no, who: x[0], label: x[1],
+        whoColor: x[0] === '손님' ? '#FFB547' : (x[0] === '골목' ? '#9FB4D9' : '#C9D1E0'),
+        style: 'display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-radius: 12px; ' + (isCur ? 'background: #1F2638; border: 1px solid #FFB547; color: #FFFFFF' : 'border: 1px solid transparent; color: ' + (done ? '#8F98AD' : '#D5DBE7')),
+        noStyle: 'width: 28px; height: 28px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; ' + (isCur ? 'background: #FFB547; color: #1A1203' : (done ? 'background: #2A3142; color: #8F98AD' : 'background: transparent; border: 1px solid #3A4256; color: #D5DBE7'))
+      };
+    });
+
+    const oCaps = {
+      brief: { sees: '골목이 1인칭으로 건네는 결론("손님이 올 밤")과 그 근거 하나.', act: '"남는지 계산해 볼게요"를 누르게 합니다.', why: '숫자보다 결론을 먼저 보여 줘, 링크를 연 첫 몇 초 안에 다음 화면으로 넘어갈 이유를 줍니다.' },
+      rest: { sees: '쉬어도 불이익이 없다는 답.', act: '부담 없이 다음 기회를 기다리게 합니다.', why: '모든 밤을 늘리자고 권하지 않는다는 기획 원칙을 화면에서 지킵니다.' },
+      calc: { sees: '입력 세 가지와, "더 팔아야 남는 금액"을 이 골목 결제 1건과 나란히.', act: '금액이 결제 1건보다 작은 것을 확인하고 "같이 열 가게 모으기"로.', why: '손익을 "한 테이블만 더"로 바꿔 부담을 체감할 수 있게 합니다. 직원·마감 시각을 바꾸면 숫자가 바로 바뀝니다.' },
+      pledge: { sees: '다른 가게들이 건 익명 조건과, 내 조건에 따른 예상 결과.', act: '조건을 낮춰 함께 열릴 가능성을 높이고 약속하게 합니다. 5곳 이상으로 올려 보면 결과가 바뀝니다.', why: '"안 맞으면 없던 일"을 함께 보여 줘 약속의 위험을 0으로 느끼게 합니다.' },
+      wait: { sees: '결과가 언제 나오는지와 약속 요약.', act: '기다리기. 사장님이 할 일은 없습니다.', why: '약속 뒤에 사장님 몫의 할 일을 남기지 않습니다.' },
+      resultOk: { sees: '함께 여는 가게 목록과 금요일 전에 할 일 세 가지.', act: '지도 앱 영업시간 바꾸기, 단골에게 링크 보내기.', why: '확정을 손님이 볼 수 있는 영업 정보로 바로 이어 줍니다. 이 순간 오른쪽 손님 화면이 열립니다.' },
+      resultFail: { sees: '미성사 안내와, 어떤 조건이었으면 열렸을지.', act: '다음 주 조건을 조정하게 합니다.', why: '실패를 다음 약속의 단서로 바꿔 참여를 이어 갑니다.' },
+      night: { sees: '평소 마감 시각에 뜨는 "열었어요" 버튼과 우리 가게 방문 수.', act: '버튼 한 번 누르기. 손님 화면의 QR을 찍으면 방문 수가 늘어납니다.', why: '이행 확인을 한 번의 탭으로 끝내고, 그 밤의 성과를 바로 돌려줍니다.' }
+    };
+    const oKey = s.o === 'result' ? (ok ? 'resultOk' : 'resultFail') : s.o;
+    const cCaps = {
+      locked: { sees: '아직 열린 밤이 없다는 안내.', act: '없음. 약속이 성사된 밤에만 안내가 열립니다.', why: '문 닫은 가게로 손님을 보내지 않습니다.' },
+      fail: { sees: '이번 주는 옆 골목이 함께 여는 밤이 아니라는 안내.', act: '없음. 야장에 머무르게 둡니다.', why: '성사되지 않은 밤에는 손님을 넘기지 않습니다.' },
+      list: { sees: '야장 혼잡도에 따라 바뀌는 첫 문장, 걸어서 7~8분, 함께 여는 가게와 혜택.', act: '가게 하나를 골라 보거나 "가는 길 보기"로 출발하게 합니다.', why: '"7~8분"과 "자정까지"를 먼저 보여 줘 자리를 옮길 이유를 줍니다. 왼쪽의 혼잡도를 바꿔 보세요.' },
+      late: { sees: '오늘은 손님을 그만 보낸다는 안내.', act: '새로 이동하지 않게 합니다.', why: '밤 11시 30분 이후에는 넘기기를 멈춰 주민 쉼 시간을 지킵니다.' },
+      store: { sees: '이 가게의 오늘 혜택과 달빛상품권 사용 여부.', act: '도착해서 가게 QR을 찍게 합니다.', why: '혜택을 받는 순간이 곧 방문 확인이 되도록 묶었습니다.' },
+      done: { sees: '혜택을 받는 방법.', act: '직원에게 화면 보여 주기, 다른 가게 보기.', why: '이름·연락처 없이 방문 수만 남깁니다.' }
+    };
+    let cKey = 'list';
+    if (!decided) cKey = 'locked';
+    else if (!ok) cKey = 'fail';
+    else if (s.c === 'list') cKey = s.late ? 'late' : 'list';
+    else cKey = s.c;
+
+    return {
+      flow: flow, crowdOpts: crowdOpts, timeOpts: timeOpts,
+      reset: () => this.setState(this.initial()),
+      oBrief: s.o === 'brief', oRest: s.o === 'rest', oCalc: s.o === 'calc', oPledge: s.o === 'pledge', oWait: s.o === 'wait',
+      oOk: s.o === 'result' && ok, oFail: s.o === 'result' && !ok, oNight: s.o === 'night' && ok,
+      toBrief: go({ o: 'brief' }), toRest: go({ o: 'rest' }), toCalc: go({ o: 'calc' }), toPledge: go({ o: 'pledge' }),
+      toWait: go({ o: 'wait' }), toResult: go({ o: 'result', c: 'list' }), toNight: go({ o: 'night', c: 'list', hl: false }),
+      toCustomer: go({ hl: true, c: 'list' }),
+      calcTitle: '자정까지 ' + hours + '시간 더 열면 남을까요?',
+      closeOpts: closeOpts,
+      staffLabel: s.staff === 0 ? '혼자 (0명)' : s.staff + '명',
+      staffDec: go({ staff: Math.max(0, s.staff - 1) }), staffInc: go({ staff: Math.min(3, s.staff + 1) }),
+      big5: s.big5, toggleBig5: go({ big5: !s.big5 }),
+      needText: s.staff === 0 ? '인건비 없이 열 수 있어요' : won(need) + ' 넘게 팔면 남아요',
+      ticketText: s.staff === 0 ? '직원 없이 여시면 재료비만 생각하시면 돼요.' : '이 골목 한식집 밤 결제는 한 건에 약 6만 7천 원이에요. 결제 ' + tickets + '건이면 넘어요.',
+      n: s.n, nDec: go({ n: Math.max(1, s.n - 1) }), nInc: go({ n: Math.min(8, s.n + 1) }),
+      circles: circles, ok: ok, notOk: !ok, best: d.best, maxOk: maxOk, altBest: altBest,
+      benOpts: benOpts, keep: s.keep, toggleKeep: go({ keep: !s.keep }),
+      benText: BEN[s.benefit] || '없음', keepText: s.keep ? '같은 조건으로 다시 걸어 둬요' : '이번 주만',
+      confirmed: confirmed,
+      share: go({ shared: true }), shareLabel: s.shared ? '링크를 복사했어요' : '단골에게 링크 보내기',
+      opened: s.opened, notOpened: !s.opened, markOpen: go({ opened: true }), qr: s.qr,
+      oCap: oCaps[oKey] || oCaps.brief,
+      custBorder: s.hl ? '#FFB547' : '#2A3142',
+      clock: s.late ? '밤 11:30' : '밤 9:30',
+      cLocked: !decided, cFail: decided && !ok,
+      cList: open && s.c === 'list', cStore: open && s.c === 'store', cDone: open && s.c === 'done',
+      late: s.late, notLate: !s.late,
+      crowdLabel: cm.label, crowdPill: cm.pill, bannerTitle: cm.title,
+      routeTap: go({ routed: true, hl: false }), routeLabel: s.routed ? '지도 앱에서 길 안내를 열었어요' : '가는 길 보기',
+      store: st, storeBen: st.benefit || '혜택 없이 함께 열어요', storeVoucher: st.voucher ? '쓸 수 있어요' : '쓸 수 없어요',
+      scanQr: go({ c: 'done', qr: s.qr + (s.cs === 'me' ? 1 : 0) }),
+      backList: go({ c: 'list' }),
+      doneText: st.benefit ? '직원에게 이 화면을 보여 주고 "' + st.benefit + '"을 받으세요.' : '이 가게는 혜택 없이 함께 열어요. 즐거운 밤 보내세요.',
+      cCap: cCaps[cKey] || cCaps.list
+    };
+  }
+}
+</script>
+</body>
+</html>
