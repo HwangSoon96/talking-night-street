@@ -1,4 +1,14 @@
+# Dependencies & build outputs
 node_modules/
+.next/
+out/
 dist/
+
+# Local secrets
 .env
+.env.local
+.env.*.local
+
+# OS / Editor
 .DS_Store
+*.log

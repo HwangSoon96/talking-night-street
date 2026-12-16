@@ -4,9 +4,15 @@
 
 2026 서울 야간경제 활성화 해커톤(주제 01 골목 연결) 출품 프로젝트입니다.
 
-## 데모
+## 데모 & 실행
 
-- [클릭형 데모: 사장님과 손님의 흐름](demo/README.md) · [캔버스에서 열기](https://claude.ai/artifact/1yZyJp1BX9rRsiXxjvoMMk)
+- **실제 카카오맵 웹앱 (`apps/web`)**: Next.js + Kakao Maps JS SDK (`CustomOverlay` Spike Map · 능동로13길 `Polyline` · 가로등 마커 · 2차 릴레이 · Kakao Places API)
+  ```bash
+  cd apps/web
+  cp .env.example .env.local   # NEXT_PUBLIC_KAKAO_MAP_KEY 입력
+  npm install && npm run dev
+  ```
+- [단독 실행 프로토타입 (`demo/index.html`)](demo/index.html) · [데모 안내](demo/README.md) · [이전 2대 휴대폰 캔버스](https://claude.ai/artifact/1yZyJp1BX9rRsiXxjvoMMk)
 
 ## 문서
 
@@ -15,10 +21,12 @@
 - [기획 파악 (개발 관점 정리)](docs/analysis.md)
 - [실현 가능성 검토 (정책·법·경제 효과)](docs/feasibility.md)
 - [개선 방향 (기획 안에서 디테일 채우기)](docs/improvement-plan.md)
+- [Map-First 서비스 기획안 (Spike Map · Alley Light Corridor · 5대 수익·홍보 엔진)](docs/service-plan.md)
+- [데모 구현·포함 내용 및 의사결정 명세서 (`Markdown`)](docs/demo-spec.md) · [인터랙티브 문서 (`HTML`)](docs/demo-spec.html)
 - [유사 사례 조사 (국내·해외)](docs/similar-services.md)
-- [MVP 범위 (사장 화면·손님 화면)](docs/mvp-scope.md)
+- [MVP 범위 (Map-First 사장·손님 화면)](docs/mvp-scope.md)
 - [구현 계획 (본선 MVP)](docs/implementation-plan.md)
 
 ## 상태
 
-기획 정리와 사용자 흐름 데모 단계입니다. 코드 구현은 아직 시작하지 않았습니다.
+Map-First 기획 확정 및 실제 카카오맵 SDK 기반 프로토타입 웹앱(`apps/web`) 구현 단계입니다.

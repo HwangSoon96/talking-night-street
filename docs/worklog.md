@@ -23,3 +23,21 @@
 ### 남은 결정
 
 - 조건 N의 자기 포함 여부, 금·토 별도 판정, 지도 API, 가게 목록 범위, 본선 일정 ([implementation-plan.md 11절](./implementation-plan.md#11-코딩-전에-정할-것))
+
+## 2026-12-16
+
+| 순서 | 한 일 | 결과물 |
+|---|---|---|
+| 1 | 기존 텍스트 폼 틀을 벗어나 **Map-First(상인 Spike Map + 골목 대화 / 손님 Alley Light Corridor & Relay Map) + 5대 수익·홍보 엔진**으로 기획 전면 개편 | [service-plan.md](./service-plan.md) · [mvp-scope.md](./mvp-scope.md) |
+| 2 | 서울/화양동 Spike Map, 지도 위 골목 대화, Alley Light Corridor & 2차 릴레이 아크가 실시간 연동되는 Map-First 인터랙티브 데모 제작 | [../demo/index.html](../demo/index.html) · [../demo/README.md](../demo/README.md) |
+| 3 | 데모 목적·의사결정 기록·포함 범위·구현 아키텍처·3분 시연 각본을 정리한 마크다운 및 UX형 HTML 명세서 작성 | [demo-spec.md](./demo-spec.md) · [demo-spec.html](./demo-spec.html) |
+| 4 | 실제 카카오맵 SDK(`CustomOverlay` Spike Map · 능동로13길 `Polyline` · 가로등 마커 · 2차 릴레이 · Places API) + 규칙 엔진 대화 API 기반 Next.js 웹앱 구현 | [../apps/web/](../apps/web/) |
+
+### 주요 결정
+
+- **시각화 전략 분리**: 상인은 거시·미시 야간 기회의 격차를 3초 만에 보여 주는 **Spike Map**, 손님은 골목 스케일에서 원이 겹치고 혼잡·활성이 혼동되는 Bubble Map 대신 **도보 흐름선 + 가로등 가게 노드 + 2차 릴레이 아크(`Alley Light Corridor & Relay Map`)**를 채택한다.
+- **수익·홍보 5대 엔진 결합**: ① 골목 안 저녁 1차 손님(테이블 QR)의 10시 이후 2차 체류 연장(0원 자체 유입) ② 최소 객단가 보장 '야간 드롭(22~24시)' + 옆집 2차 릴레이 ③ 손님 '오늘 밤 찜하기' 신호의 상인 Spike Map 실시간 환류 ④ 불 켜기 즉시 3중 자동 홍보 발동 ⑤ 야장 혼잡 분산·달빛상품권 연계.
+
+
+
+
