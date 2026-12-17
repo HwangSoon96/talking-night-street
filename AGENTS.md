@@ -15,12 +15,11 @@ Codex는 이 파일을, Claude Code는 `CLAUDE.md`를 거쳐 이 파일을 읽�
 뜻이 다르면 위가 먼저다.
 
 1. `docs/PRD.md`: 최신 요구사항. 작업을 시작하기 전에 반드시 읽는다
-2. `말하는밤골목_통합기획.html`: 기획 배경
-3. `docs/design-system.md`: 화면을 고치기 전에 읽는다. 눈으로 보는 기준은 `demo/web`이다
-4. `docs/data-sources.md`, `docs/mock-data.md`: 숫자를 쓰거나 데이터를 바꾸기 전에 읽는다
+2. `docs/design-system.md`: 화면을 고치기 전에 읽는다. 눈으로 보는 기준은 `demo/web`이다
+3. `docs/data-sources.md`, `docs/mock-data.md`: 숫자를 쓰거나 데이터를 바꾸기 전에 읽는다
 
-- `docs/3_prd_v2_2.md`는 최초 원본이다. 비교용으로만 읽고 수정하지 않는다. 루트의 `말하는밤골목_PRD_최종.md`는 이 원본과 같은 사본이다.
-- `말하는밤골목_PRD.md`는 v2.2 이전 PRD다. `docs/PRD.md`가 F 번호(F0~F9)로 가리키는 항목의 원래 설명을 볼 때만 쓴다.
+- `docs/3_prd_v2_2.md`는 최초 원본이다. 비교용으로만 읽고 수정하지 않는다.
+- v2.2 이전 PRD와 통합기획은 저장소에서 지웠다. F 번호(F0~F9)의 원래 설명이 필요하면 `git show cdda9e5:말하는밤골목_PRD.md`로 본다.
 - `docs/service-plan.md`, `docs/demo-spec.md`, `docs/mvp-scope.md`는 이전 안이다. 새 기능의 근거로 쓰지 않는다.
 
 ## PRD 관리
