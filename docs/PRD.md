@@ -260,6 +260,22 @@ npm run dev
 | B | `GET /night-summary` | `night`, 역할은 토큰 추출 | 운영자: `confirmed_shops, share_url, routes, arrivals, unmet, alternative_rate, fulfillment_rate, alley_sales_total, night_crowd_summary, by_shop` / 사장: 본인 지표 |
 | B | `POST /turned-away` (P1) | `delta` (`1` 또는 `-1`) | `total` |
 
+### 7.1.1 B 경로의 상태값과 오류 (2026-12-18 추가)
+
+- `GET /guide`·`POST /search`의 `status`: `active`(안내 중), `stopped`(주민 중단), `not_operating`(`phase`가 `operating` 아님), `outside_hours`(서울 시각 18:00~23:30 밖). `active`가 아니면 `items`는 빈 배열이다.
+- `kind`에는 업종(`noodle` 등) 또는 태그 하나(`따뜻한 국물` 등)를 넣는다. `any`는 전체다.
+- `POST /search`의 `reasons`: `found`는 빈 배열, `blocked`는 `[status]`, `unknown`은 `["H.unknown"]`처럼 아직 개점 확인 전인 확정 가게, `unmet`은 `["korean.none"]`.
+- `POST /link`의 `map_url`은 가상 점포라 `null`이다(모의 길 찾기).
+- 오류 본문은 `{code, message}`다.
+
+| HTTP | `code` | 경우 |
+| --- | --- | --- |
+| 409 | `STALE_VERSION` | `POST /shop-state`의 `expected_version`이 현재 버전과 다름 |
+| 409 | `STALE_EPOCH` | 쓰기 요청의 `epoch`가 초기화 전 값 |
+| 409 | `GUIDE_STOPPED` | 주민 중단 중 `POST /link(step=route)` |
+| 422 | `INVALID_TRANSITION` | B2 상태 전이에 없는 변경(예: `unknown → full`) |
+| 403 | `FORBIDDEN_ROLE` | 사장 외 `POST /shop-state`·`POST /sales`, 손님의 `GET /night-summary` |
+
 ### 7.2 C가 복사할 모의 응답 핵심 변경분
 
 **`POST /agent/respond` (`action: "show_alternative"` 원샷 반환 예시)**

@@ -1,43 +1,140 @@
-"""B · 운영 — replace each sample with its service call."""
+from dataclasses import replace
+from functools import wraps
 from datetime import date
-from fastapi import APIRouter, Depends, Query
 
+from fastapi import APIRouter, Depends, Query
+from fastapi.responses import JSONResponse
+
+from api.ops import rules, store
+from api.ops.deps import OpsSession, ops_session
 from core import schemas as s
 from core.samples import sample, session_headers
 
 router = APIRouter(tags=["ops"])
 protected = [Depends(session_headers)]
 stale = {409: {"model": s.Error, "description": "STALE_VERSION"}}
+OFFICE_ROLES = ("office", "host")
+
+
+class OpsError(Exception):
+    def __init__(self, status: int, code: str, message: str):
+        super().__init__(message)
+        self.response = JSONResponse({"code": code, "message": message}, status_code=status)
+
+
+def fail(status: int, code: str, message: str) -> OpsError:
+    return OpsError(status, code, message)
+
+
+def answered(handler):
+    @wraps(handler)
+    def run(*args, **kwargs):
+        try:
+            return handler(*args, **kwargs)
+        except OpsError as error:
+            return error.response
+    return run
+
+
+def envelope(session: OpsSession, data: dict, version: int | None = None) -> dict:
+    ctx = session.ctx
+    return {"epoch": ctx.epoch, "version": version or ctx.version, "now": ctx.now, "data": data}
+
+
+def require_role(session: OpsSession, *roles: str) -> None:
+    if session.ctx.role not in roles:
+        raise fail(403, "FORBIDDEN_ROLE", f"{session.ctx.role} cannot use this")
+
+
+def fresh_request(session: OpsSession, body: s.Write) -> bool:
+    if body.epoch != session.ctx.epoch:
+        raise fail(409, "STALE_EPOCH", "space was reset")
+    return store.claim_request(session.conn, session.ctx, body.request_id)
 
 
 @router.post("/shop-state", dependencies=protected, responses=stale)
-def shop_state(body: s.Change) -> s.Envelope[s.Changed]:
-    return sample("POST /shop-state")
+@answered
+def shop_state(body: s.Change, session: OpsSession | None = Depends(ops_session)
+               ) -> s.Envelope[s.Changed]:
+    if session is None:
+        return sample("POST /shop-state")
+    require_role(session, "owner")
+    ctx = session.ctx
+    if not fresh_request(session, body):
+        current = store.load_states(session.conn, ctx)[ctx.shop_id]
+        return envelope(session, {"shop_id": ctx.shop_id, "state": current.state,
+                                  "changed_at": current.changed_at or ctx.now})
+    try:
+        changed, version = store.change_state(
+            session.conn, ctx, session.port, shop_id=ctx.shop_id, state=body.state,
+            expected_version=body.expected_version)
+    except store.StaleVersion as error:
+        raise fail(409, "STALE_VERSION", f"current version {error.current}")
+    except rules.TransitionError as error:
+        raise fail(422, "INVALID_TRANSITION", str(error))
+    return envelope(session, changed, version)
 
 
 @router.get("/guide", dependencies=protected)
-def guide(from_code: str = Query("Y01", alias="from"), kind: str = "any") -> s.Envelope[s.Guide]:
-    return sample("GET /guide")
+@answered
+def guide(from_code: str = Query("Y01", alias="from"), kind: str = "any",
+          session: OpsSession | None = Depends(ops_session)) -> s.Envelope[s.Guide]:
+    if session is None:
+        return sample("GET /guide")
+    return envelope(session, store.available(session.conn, session.ctx, session.port,
+                                             from_code, kind))
 
 
 @router.post("/search", dependencies=protected)
-def search(body: s.Search) -> s.Envelope[s.Results]:
-    return sample("POST /search")
+@answered
+def search(body: s.Search, session: OpsSession | None = Depends(ops_session)
+           ) -> s.Envelope[s.Results]:
+    if session is None:
+        return sample("POST /search")
+    fresh_request(session, body)
+    return envelope(session, store.search(session.conn, session.ctx, session.port,
+                                          body.from_code, body.kind))
 
 
 @router.post("/link", dependencies=protected)
-def link(body: s.Link) -> s.Envelope[s.Linked]:
-    return sample("POST /link")
+@answered
+def link(body: s.Link, session: OpsSession | None = Depends(ops_session)
+         ) -> s.Envelope[s.Linked]:
+    if session is None:
+        return sample("POST /link")
+    if not fresh_request(session, body):
+        return envelope(session, {"counted": False, "attributed_from": None,
+                                  "to_shop": body.to_shop, "map_url": None})
+    try:
+        linked = store.link(session.conn, session.ctx, session.port, step=body.step,
+                            from_code=body.from_code, to_shop=body.to_shop)
+    except store.RouteBlocked:
+        raise fail(409, "GUIDE_STOPPED", "residents asked to stop guiding")
+    return envelope(session, linked)
 
 
 @router.post("/sales", dependencies=protected)
-def sales(body: s.Sales) -> s.Envelope[s.Outcome]:
-    return sample("POST /sales")
+@answered
+def sales(body: s.Sales, session: OpsSession | None = Depends(ops_session)
+          ) -> s.Envelope[s.Outcome]:
+    if session is None:
+        return sample("POST /sales")
+    require_role(session, "owner")
+    fresh_request(session, body)
+    return envelope(session, store.record_sales(session.conn, session.ctx, session.port,
+                                                low=body.low, high=body.high))
 
 
 @router.get("/night-summary", dependencies=protected)
-def night_summary(night: date) -> s.Envelope[s.Report | s.ShopSummary]:
-    return sample("GET /night-summary")
+@answered
+def night_summary(night: date, session: OpsSession | None = Depends(ops_session)
+                  ) -> s.Envelope[s.Report | s.ShopSummary]:
+    if session is None:
+        return sample("GET /night-summary")
+    require_role(session, "owner", *OFFICE_ROLES)
+    ctx = replace(session.ctx, night=night.isoformat())
+    data = store.night_summary(session.conn, ctx, session.port, share_url=session.share_url)
+    return envelope(session, data)
 
 
 @router.post("/turned-away", dependencies=protected)
