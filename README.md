@@ -1,33 +1,128 @@
-# Talking Night Street — 말하는 밤골목
+# 말하는 밤골목 (Talking Night Street)
 
-야장 옆 골목이 사장님에게 말을 걸어, 손님 오는 밤에만 가게들이 함께 엽니다.
+> 야장에서 주문하지 못한 손님을, 영업을 확인한 화양사거리 이웃 가게로 연결합니다.
+> 사장 에이전트는 골목의 공동 영업(공급)을 조율하고, 손님 에이전트는 자연어 요청을 주문 가능한 가게(수요)로 이어 줍니다.
 
-2026 서울 야간경제 활성화 해커톤(주제 01 골목 연결) 출품 프로젝트입니다.
+2026 서울 야간경제 활성화 해커톤 (Dopamine Seoul 24) · 주제 01 골목 연결 · 팀 킴초이죽순
 
-## 데모 & 실행
+| 제출물 | 링크 |
+|-|-|
+| 시연 URL (로그인 없음) | TODO |
+| 데모 영상 | TODO |
+| 발표자료 | `docs/` (TODO) |
 
-- **실제 카카오맵 웹앱 (`apps/web`)**: Next.js + Kakao Maps JS SDK. 손님 지도는 `/`, 사장님 화면은 `/owner`입니다. 키가 없거나 지도를 불러오지 못하면 약도로 동작합니다.
-  ```bash
-  cd apps/web
-  cp .env.example .env.local   # NEXT_PUBLIC_KAKAO_JS_KEY 입력
-  npm install && npm run dev
-  ```
-- [단독 실행 프로토타입 (`demo/index.html`)](demo/index.html) · [데모 안내](demo/README.md) · [이전 2대 휴대폰 캔버스](https://claude.ai/artifact/1yZyJp1BX9rRsiXxjvoMMk)
+## 구조
 
-## 문서
+```
+.
+├─ docker-compose.yml   # PostgreSQL 16
+├─ .env.example
+├─ docs/3_prd_v2_2.md   # 구현 기준 문서
+└─ demo/
+   ├─ api/main.py       # FastAPI 진입점 (A)
+   ├─ api/ops/          # 가게 상태·안내·경로·보고서 (B)
+   ├─ api/collect/      # 서울 열린데이터 수집 (B)
+   ├─ core/             # 공간·판정 엔진·공통 포트 (A)
+   ├─ agent/            # 사장/손님 LangGraph (A)
+   ├─ fixtures/night.json  # 세 명 공통 고정 시연 데이터 (PRD 3.1)
+   ├─ data/             # manifest (B)
+   ├─ tests/
+   └─ web/              # Next.js App Router (C)
+```
 
-- [작업 기록](docs/worklog.md)
-- [예선 기획안 원문](docs/proposal/preliminary-proposal.md) · [PDF](docs/proposal/preliminary-proposal.pdf)
-- [기획 파악 (개발 관점 정리)](docs/analysis.md)
-- [실현 가능성 검토 (정책·법·경제 효과)](docs/feasibility.md)
-- [개선 방향 (기획 안에서 디테일 채우기)](docs/improvement-plan.md)
-- [Map-First 서비스 기획안 (Spike Map · Alley Light Corridor · 5대 수익·홍보 엔진)](docs/service-plan.md)
-- [데모 구현·포함 내용 및 의사결정 명세서 (`Markdown`)](docs/demo-spec.md) · [인터랙티브 문서 (`HTML`)](docs/demo-spec.html)
-- [유사 사례 조사 (국내·해외)](docs/similar-services.md)
-- [MVP 범위 (Map-First 사장·손님 화면)](docs/mvp-scope.md)
-- [구현 계획 (본선 MVP)](docs/implementation-plan.md)
-- [목 데이터 구조와 출처](docs/mock-data.md)
+## 화면 목업
 
-## 상태
+사장님, 손님, 상인회가 보는 화면을 눌러 볼 수 있는 시안입니다. 서버와 데이터베이스 없이 움직입니다. 화면 설명, 시연 순서, 실제로 되는 것과 가상인 것은 [docs/mockups.md](docs/mockups.md)에 있습니다.
 
-Map-First 기획 확정 및 실제 카카오맵 SDK 기반 프로토타입 웹앱(`apps/web`) 구현 단계입니다.
+```bash
+PORT=3000 node demo/server.mjs
+# http://localhost:3000/service.html  첫 화면, 사장님, 손님
+# http://localhost:3000/office.html   상인회
+```
+
+![사장님 태블릿과 손님 휴대폰 목업](docs/images/mockups/side-by-side.jpg)
+
+| 위치 | 내용 |
+|-|-|
+| `demo/service.html`, `demo/office.html` | 지금 기준이 되는 목업 |
+| `docs/design-system.md` | 색, 글자, 부품, 움직임 규칙 |
+| `apps/web/` | 이 저장소로 옮기기 전에 만든 Next.js 화면. `demo/web`과 별개이며 API에 연결되어 있지 않음 |
+| `docs/data-sources.md`, `docs/data-analysis/` | 발표 숫자의 출처와 다시 계산하는 스크립트 |
+| `docs/worklog.md` | 작업 기록과 주요 결정 |
+
+## 실행
+
+```bash
+cp .env.example .env              # 키 입력 (.env는 커밋 금지)
+docker compose up -d postgres
+
+cd demo
+python -m venv .venv && source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pytest -q
+python -m uvicorn api.main:app --port 8000 --env-file ../.env
+
+# 다른 터미널
+cd demo/web
+cp .env.example .env.local
+npm ci && npm run dev
+```
+
+기준 환경: Python 3.11, Node 22, PostgreSQL 16
+
+## 독립 개발과 검증
+
+FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 18개 경로별 요청 본문과 성공 응답 예시다. `GET /night-summary?night=2026-12-25`처럼 쿼리는 별도로 전달한다. 생성과 참여 외에는 `X-Space-Id: demo01`, `X-Device-Id: test`, `Authorization: Bearer mock`을 사용한다.
+
+현재 라우터는 헤더 형식과 요청 스키마를 검사하고 경로별 고정 응답을 반환한다. 토큰 인증, 역할별 조회, 상태 전이, 버전 충돌, 집계, Claude 답변 생성은 담당자가 구현한다. 각 예시는 서로 다른 시점의 독립된 스냅샷이다. 실제 데이터로 공개 배포하지 않는다.
+
+- A는 `demo/agent/router.py`와 `demo/core/`에서 작업한다. `owner_graph.build`와 `guest_graph.build`에 `FakeStoreReader()`와 처리 함수를 주입한다. demo에서 `python -m pytest -q tests/test_agent_graph.py`로 확인한다.
+- B는 demo에서 `python -m uvicorn api.ops.router:router --port 8001`로 접두어 없이 실행하거나 `tests/test_ops_scaffold.py`처럼 별도 앱에 등록한다. `FakeNight()`를 NightPort로 사용한다. 운영 함수는 호출자가 넘긴 트랜잭션을 커밋하지 않는다.
+- C는 demo/web에서 `npm ci` 후 `npm run dev`로 시작한다. 기본 mock 모드는 DB와 서버 없이 동작한다. `NEXT_PUBLIC_API_MODE=http` 변경 후 재시작하면 FastAPI로 연결된다. `npx next typegen` 후 `npx tsc --noEmit`으로 검사한다.
+
+### PostgreSQL
+
+기본 주소는 `127.0.0.1:55432`다. 변경 시 루트 .env의 POSTGRES_PORT와 DATABASE_URL을 함께 맞춘다. 빈 볼륨에서는 001_app.sql → 002_ops.sql 순으로 실행된다. 기존 볼륨은 루트에서 아래 명령으로 누락된 테이블을 생성한다. 기존 테이블 열 변경은 별도 마이그레이션으로 관리한다.
+
+```sh
+docker compose exec -T postgres psql -U night -d night -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/001_app.sql -f /docker-entrypoint-initdb.d/002_ops.sql
+```
+
+### 선택 테스트 (PowerShell, demo 폴더)
+
+```powershell
+$env:TEST_DATABASE_URL="postgresql://night:night@127.0.0.1:55432/night"
+python -m pytest -q
+# 루트 .env에 AGENT_MODE=claude, ANTHROPIC_API_KEY, ANTHROPIC_MODEL 설정 후 유료 요청 1회
+$env:RUN_CLAUDE_TEST="1"
+python -m pytest -q tests/test_agent_claude.py -k live
+Remove-Item Env:RUN_CLAUDE_TEST
+```
+
+기본 테스트는 외부 API를 호출하지 않는다. DB 테스트는 TEST_DATABASE_URL 설정 시 실행하고 변경을 롤백한다. Claude 키와 모델이 없으면 서버 어댑터가 고정 문구와 fallback=true를 반환한다. 키는 웹 환경변수에 넣지 않는다.
+
+## 역할과 브랜치
+
+| 담당 | 브랜치 | 수정 범위 |
+|-|-|-|
+| A · 나경 | `feat/agent` | `demo/api/main.py`, `demo/core/`, `demo/agent/`, `demo/tests/test_agent*`, `demo/requirements.txt`, `docker-compose.yml` |
+| B · 태순 | `feat/ops` | `demo/api/ops/`, `demo/api/collect/`, `demo/tests/test_ops*`, `demo/data/` |
+| C · 정민 | `feat/web` | `demo/web/**`, `docs/` (발표·배포) |
+
+- 자기 범위 밖 파일을 고쳐야 하면 담당자에게 먼저 알리기
+- 푸시 전 `git pull --rebase`, `main`에는 PR로 합치기 (리뷰 승인 없이 셀프 머지 가능)
+- `fixtures/night.json`과 PRD 7절 API 계약은 셋이 합의해서만 변경
+
+## 사용 데이터
+
+| 데이터 | 출처 | 수집 기간 | 사용처 |
+|-|-|-|-|
+| TODO (OA-21224 지하철 승차 등) | 서울 열린데이터광장 | TODO | |
+
+지도: © OpenStreetMap contributors · 실시간 도시데이터: 서울특별시·KT
+시연 점포(국수집·분식집·카페·한식집)는 가상 점포이며 실제 점포와 무관합니다.
+
+## 개발 기록
+
+- `pre-hackathon` 태그: 본선 시작(12/18 15:00) 전 준비분
+- 본선 개발: 2026-12-18 15:00 ~ 12-19 07:00 (07:00 이후 커밋·배포 없음)

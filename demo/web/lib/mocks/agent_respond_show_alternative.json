@@ -1,0 +1,13 @@
+{
+  "status": "ok",
+  "text": "거절하신 분식을 빼고, 걸어서 8분 거리 국수집을 찾았어요. 달빛상품권 사용 가능하고 음료 1잔 혜택도 있어요.",
+  "facts": ["H.full", "N.open", "N.margin_62"],
+  "actions": [],
+  "guide": {
+    "status": "active", "from": "Y01", "kind": "any", "walk_min": 8, "crowd": "보통",
+    "items": [
+      {"id":"N","name":"국수집","kind":"noodle","dalbit_voucher":true,"perk":"음료 1잔","last_order":"23:40","confirmed_at":"22:30","margin_min":62},
+      {"id":"C","name":"카페","kind":"cafe","dalbit_voucher":false,"perk":"사이즈 업","last_order":"23:30","confirmed_at":"22:30","margin_min":52}
+    ]
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "phase": "operating",
+  "confirmed_shops": [{"id":"N","name":"국수집"},{"id":"S","name":"분식집"},{"id":"C","name":"카페"},{"id":"H","name":"한식집"}],
+  "share_url": "https://demo.example.com/guest?space=demo01&from=Y01",
+  "routes": 1, "arrivals": 1, "unmet": {"korean": 1}, "unknown": 0,
+  "lost_sessions": 1, "alternative_arrivals": 1, "alternative_rate": 1.0,
+  "fulfillment_rate": null,
+  "alley_sales_total": {"low": 180000, "high": 240000},
+  "night_crowd_summary": {"crowd_level": "보통", "subway_ratio": 1.25, "as_of": "2026-12-25T22:30:00+09:00"},
+  "by_shop": {"N": 1, "H": 0, "C": 0, "S": 0}
+}

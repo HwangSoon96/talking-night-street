@@ -1,0 +1,1 @@
+-- A 관리: app 스키마 (spaces, nights, pledges, agent_sessions, agent_events, agent_messages, agent_actions)

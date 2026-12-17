@@ -1,18 +1,34 @@
-# Dependencies & build outputs
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# node / next
 node_modules/
 .next/
 out/
-dist/
+.vercel/
 
-# Local secrets
-.env
-.env.local
-.env.*.local
+# data (원본은 올리지 않음, 샘플만 data/sample/)
+demo/data/raw/
+*.sqlite
+*.db
 
-# OS / Editor
+# os / editor
 .DS_Store
-*.log
+.idea/
+.vscode/
 
-# TypeScript 빌드 부산물
+# 빌드 부산물
+dist/
+*.log
 *.tsbuildinfo
 next-env.d.ts
