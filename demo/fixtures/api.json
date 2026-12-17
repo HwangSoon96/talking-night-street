@@ -1,0 +1,602 @@
+{
+  "POST /demo/spaces": {
+    "request": {},
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-22T18:00:00+09:00",
+      "data": {
+        "space": "demo01",
+        "phase": "collecting",
+        "night": "2026-12-25",
+        "guest_invite": "mock-invite",
+        "host_token": "mock-host"
+      }
+    }
+  },
+  "POST /demo/join": {
+    "request": {
+      "invite": "mock-invite",
+      "role": "guest"
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-22T18:00:00+09:00",
+      "data": {
+        "space": "demo01",
+        "role": "guest",
+        "role_token": "mock-guest",
+        "shop_id": null
+      }
+    }
+  },
+  "GET /demo/state": {
+    "request": null,
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-22T18:00:00+09:00",
+      "data": {
+        "phase": "collecting",
+        "confirmed_ids": [],
+        "stopped": false,
+        "rainy": false,
+        "crowd_level": "여유",
+        "night": "2026-12-25",
+        "shops": [
+          {
+            "id": "N",
+            "name": "국수집",
+            "kind": "noodle",
+            "tags": [
+              "따뜻한 국물",
+              "가벼운 식사",
+              "해장"
+            ],
+            "dalbit_voucher": true,
+            "perk": "음료 1잔",
+            "need": 2,
+            "last_order": "23:40",
+            "state": "unknown",
+            "no_show_count": 0
+          },
+          {
+            "id": "S",
+            "name": "분식집",
+            "kind": "snack",
+            "tags": [
+              "간단한 야식",
+              "매콤한 음식"
+            ],
+            "dalbit_voucher": true,
+            "perk": "튀김 1개 추가",
+            "need": 2,
+            "last_order": "23:20",
+            "state": "unknown",
+            "no_show_count": 0
+          },
+          {
+            "id": "C",
+            "name": "카페",
+            "kind": "cafe",
+            "tags": [
+              "디저트",
+              "조용한 자리",
+              "따뜻한 음료"
+            ],
+            "dalbit_voucher": false,
+            "perk": "사이즈 업",
+            "need": 3,
+            "last_order": "23:30",
+            "state": "unknown",
+            "no_show_count": 0
+          },
+          {
+            "id": "H",
+            "name": "한식집",
+            "kind": "korean",
+            "tags": [
+              "따뜻한 국물",
+              "든든한 식사",
+              "해장"
+            ],
+            "dalbit_voucher": true,
+            "perk": "음료 1잔",
+            "need": 4,
+            "last_order": "23:30",
+            "state": "unknown",
+            "no_show_count": 0
+          }
+        ],
+        "guide_codes": [
+          "Y01"
+        ],
+        "arrival_codes": {
+          "N": "qr-N",
+          "C": "qr-C",
+          "S": "qr-S",
+          "H": "qr-H"
+        }
+      }
+    }
+  },
+  "POST /demo/step": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1,
+      "step": "settle"
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-23T21:00:00+09:00",
+      "data": {
+        "phase": "confirmed",
+        "confirmed_ids": [
+          "N",
+          "S",
+          "C",
+          "H"
+        ],
+        "stopped": false,
+        "rainy": false,
+        "crowd_level": "여유"
+      }
+    }
+  },
+  "POST /demo/reset": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1
+    },
+    "response": {
+      "epoch": 2,
+      "version": 1,
+      "now": "2026-12-22T18:00:00+09:00",
+      "data": {
+        "epoch": 2,
+        "phase": "collecting",
+        "guest_invite": "mock-new"
+      }
+    }
+  },
+  "GET /owner": {
+    "request": null,
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-22T18:00:00+09:00",
+      "data": {
+        "shop": {
+          "id": "H",
+          "name": "한식집",
+          "kind": "korean",
+          "tags": [
+            "따뜻한 국물",
+            "든든한 식사",
+            "해장"
+          ],
+          "dalbit_voucher": true,
+          "perk": "음료 1잔",
+          "need": 4,
+          "last_order": "23:30",
+          "state": "unknown",
+          "no_show_count": 0
+        },
+        "cost": {
+          "close": "22:00",
+          "staff": 1,
+          "wage": 10700,
+          "premium_bp": 0,
+          "food_bp": 4070,
+          "ticket": 67000
+        },
+        "candidate": {
+          "ratio": 1.25,
+          "event": false,
+          "as_of": "2026-11-29",
+          "mode": "snapshot",
+          "source": null
+        },
+        "pledge": null,
+        "phase": "collecting",
+        "briefing": "한식 손익 기준은 36,088원입니다.",
+        "history": []
+      }
+    }
+  },
+  "POST /pledge/preview": {
+    "request": {
+      "need": 3,
+      "last_order": "23:30",
+      "cost": {
+        "close": "22:00",
+        "staff": 1,
+        "wage": 10700,
+        "premium_bp": 0,
+        "food_bp": 4070,
+        "ticket": 67000
+      },
+      "expected_version": 1
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-22T18:00:00+09:00",
+      "data": {
+        "eligible": true,
+        "count": 4,
+        "reason": null,
+        "target": 36088,
+        "teams": 1,
+        "saved": false
+      }
+    }
+  },
+  "POST /pledge": {
+    "request": {
+      "need": 3,
+      "last_order": "23:30",
+      "cost": {
+        "close": "22:00",
+        "staff": 1,
+        "wage": 10700,
+        "premium_bp": 0,
+        "food_bp": 4070,
+        "ticket": 67000
+      },
+      "expected_version": 1,
+      "request_id": "mock-request",
+      "epoch": 1
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-22T18:00:00+09:00",
+      "data": {
+        "eligible": true,
+        "count": 4,
+        "reason": null,
+        "target": 36088,
+        "teams": 1,
+        "saved": true
+      }
+    }
+  },
+  "POST /agent/chat": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1,
+      "text": "분식은 별로야"
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "text": "국수집도 볼까요?",
+        "facts": [
+          "H.full",
+          "N.open",
+          "N.margin_62"
+        ],
+        "actions": [
+          "show_alternative"
+        ],
+        "extracted_intent": {
+          "rejected_kinds": [
+            "snack"
+          ]
+        },
+        "guide_items": [
+          {
+            "id": "N",
+            "name": "국수집",
+            "kind": "noodle",
+            "dalbit_voucher": true,
+            "perk": "음료 1잔",
+            "last_order": "23:40",
+            "confirmed_at": "22:30",
+            "margin_min": 62
+          },
+          {
+            "id": "C",
+            "name": "카페",
+            "kind": "cafe",
+            "dalbit_voucher": false,
+            "perk": "사이즈 업",
+            "last_order": "23:30",
+            "confirmed_at": "22:30",
+            "margin_min": 52
+          }
+        ],
+        "fallback": true
+      }
+    }
+  },
+  "GET /agent/messages": {
+    "request": null,
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "items": [
+          {
+            "message_id": "m1",
+            "seq": 1,
+            "text": "국수집도 볼까요?",
+            "facts": [
+              "H.full",
+              "N.open",
+              "N.margin_62"
+            ],
+            "actions": [
+              "show_alternative"
+            ]
+          }
+        ],
+        "next_seq": 1
+      }
+    }
+  },
+  "POST /agent/respond": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1,
+      "message_id": "m1",
+      "action": "show_alternative"
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "status": "ok",
+        "text": "거절하신 분식을 빼고, 걸어서 8분 거리 국수집을 찾았어요. 달빛상품권 사용 가능하고 음료 1잔 혜택도 있어요.",
+        "facts": [
+          "H.full",
+          "N.open",
+          "N.margin_62"
+        ],
+        "actions": [],
+        "guide": {
+          "status": "active",
+          "from": "Y01",
+          "kind": "any",
+          "walk_min": 8,
+          "crowd": "보통",
+          "items": [
+            {
+              "id": "N",
+              "name": "국수집",
+              "kind": "noodle",
+              "dalbit_voucher": true,
+              "perk": "음료 1잔",
+              "last_order": "23:40",
+              "confirmed_at": "22:30",
+              "margin_min": 62
+            },
+            {
+              "id": "C",
+              "name": "카페",
+              "kind": "cafe",
+              "dalbit_voucher": false,
+              "perk": "사이즈 업",
+              "last_order": "23:30",
+              "confirmed_at": "22:30",
+              "margin_min": 52
+            }
+          ]
+        }
+      }
+    }
+  },
+  "POST /shop-state": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1,
+      "state": "full",
+      "expected_version": 1
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "shop_id": "H",
+        "state": "full",
+        "changed_at": "2026-12-25T22:30:00+09:00"
+      }
+    }
+  },
+  "GET /guide": {
+    "request": null,
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "status": "active",
+        "from": "Y01",
+        "kind": "any",
+        "walk_min": 8,
+        "crowd": "보통",
+        "items": [
+          {
+            "id": "N",
+            "name": "국수집",
+            "kind": "noodle",
+            "dalbit_voucher": true,
+            "perk": "음료 1잔",
+            "last_order": "23:40",
+            "confirmed_at": "22:30",
+            "margin_min": 62
+          },
+          {
+            "id": "C",
+            "name": "카페",
+            "kind": "cafe",
+            "dalbit_voucher": false,
+            "perk": "사이즈 업",
+            "last_order": "23:30",
+            "confirmed_at": "22:30",
+            "margin_min": 52
+          }
+        ]
+      }
+    }
+  },
+  "POST /search": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1,
+      "from": "Y01",
+      "kind": "any"
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "status": "active",
+        "from": "Y01",
+        "kind": "any",
+        "walk_min": 8,
+        "crowd": "보통",
+        "items": [
+          {
+            "id": "N",
+            "name": "국수집",
+            "kind": "noodle",
+            "dalbit_voucher": true,
+            "perk": "음료 1잔",
+            "last_order": "23:40",
+            "confirmed_at": "22:30",
+            "margin_min": 62
+          },
+          {
+            "id": "C",
+            "name": "카페",
+            "kind": "cafe",
+            "dalbit_voucher": false,
+            "perk": "사이즈 업",
+            "last_order": "23:30",
+            "confirmed_at": "22:30",
+            "margin_min": 52
+          }
+        ],
+        "result": "found",
+        "reasons": [],
+        "counted": true
+      }
+    }
+  },
+  "POST /link": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1,
+      "from": "Y01",
+      "step": "route",
+      "to_shop": "N"
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "counted": true,
+        "attributed_from": "Y01",
+        "to_shop": "N",
+        "map_url": null
+      }
+    }
+  },
+  "POST /sales": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1,
+      "low": 10000,
+      "high": 20000
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "outcome": "below"
+      }
+    }
+  },
+  "GET /night-summary": {
+    "request": null,
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "phase": "operating",
+        "confirmed_shops": [
+          {
+            "id": "N",
+            "name": "국수집"
+          },
+          {
+            "id": "S",
+            "name": "분식집"
+          },
+          {
+            "id": "C",
+            "name": "카페"
+          },
+          {
+            "id": "H",
+            "name": "한식집"
+          }
+        ],
+        "share_url": "https://demo.example.com/guest?space=demo01&from=Y01",
+        "routes": 1,
+        "arrivals": 1,
+        "unmet": {
+          "korean": 1
+        },
+        "unknown": 0,
+        "lost_sessions": 1,
+        "alternative_arrivals": 1,
+        "alternative_rate": 1,
+        "fulfillment_rate": null,
+        "alley_sales_total": {
+          "low": 180000,
+          "high": 240000
+        },
+        "night_crowd_summary": {
+          "crowd_level": "보통",
+          "subway_ratio": 1.25,
+          "as_of": "2026-12-25T22:30:00+09:00"
+        },
+        "by_shop": {
+          "N": 1,
+          "H": 0,
+          "C": 0,
+          "S": 0
+        }
+      }
+    }
+  },
+  "POST /turned-away": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1,
+      "delta": 1
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-25T22:30:00+09:00",
+      "data": {
+        "total": 1
+      }
+    }
+  }
+}

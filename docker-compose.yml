@@ -9,9 +9,11 @@ services:
       TZ: Asia/Seoul
       PGTZ: Asia/Seoul
     ports:
-      - "5432:5432"
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - ./demo/core/migrations/001_app.sql:/docker-entrypoint-initdb.d/001_app.sql:ro
+      - ./demo/api/ops/migrations/002_ops.sql:/docker-entrypoint-initdb.d/002_ops.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U night -d night"]
       interval: 5s

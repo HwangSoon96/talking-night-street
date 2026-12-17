@@ -5,9 +5,10 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from agent.router import router as agent_router
 from api.ops.router import router as ops_router
 
-app = FastAPI(title="말하는 밤골목 API", version="0.1.0")
+app = FastAPI(title="말하는 밤골목 API (static mocks)", version="2.2")
 
 app.add_middleware(
     CORSMiddleware,
@@ -22,5 +23,5 @@ def health() -> dict:
     return {"status": "ok"}
 
 
-# TODO(A): /api/demo/*, /api/owner, /api/pledge*, /api/agent/* 라우터 등록 (PRD 7.1)
+app.include_router(agent_router, prefix="/api")
 app.include_router(ops_router, prefix="/api")

@@ -1,6 +1,5 @@
 // 요청과 오류를 한 곳에서 처리한다 (PRD 6절). NEXT_PUBLIC_API_MODE=mock | http
-import agentRespondShowAlternative from "./mocks/agent_respond_show_alternative.json";
-import nightSummary from "./mocks/night_summary.json";
+import examples from "../../fixtures/api.json";
 
 export const API_MODE = process.env.NEXT_PUBLIC_API_MODE ?? "mock";
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api";
@@ -13,10 +12,7 @@ export class ApiError extends Error {
   }
 }
 
-const mocks: Record<string, unknown> = {
-  "POST /agent/respond": agentRespondShowAlternative,
-  "GET /night-summary": nightSummary,
-};
+const mocks: Record<string, { response: Envelope<unknown> }> = examples;
 
 type Session = { spaceId?: string; deviceId?: string; token?: string };
 
@@ -27,9 +23,9 @@ export async function api<T>(
   session: Session = {},
 ): Promise<Envelope<T>> {
   if (API_MODE === "mock") {
-    const data = mocks[`${method} ${path.split("?")[0]}`];
-    if (data === undefined) throw new ApiError(404, "NO_MOCK", `mock 없음: ${method} ${path}`);
-    return { epoch: 1, version: 1, now: new Date().toISOString(), data: data as T };
+    const example = mocks[`${method} ${path.split("?")[0]}`];
+    if (!example) throw new ApiError(404, "NO_MOCK", `mock 없음: ${method} ${path}`);
+    return structuredClone(example.response) as Envelope<T>;
   }
   const res = await fetch(`${API_BASE}${path}`, {
     method,
