@@ -24,6 +24,7 @@ SOURCES = (
 
 
 TABLES = {source[3] for source in SOURCES}
+LIVE = {"OA-21285"}
 
 
 def source_entry(conn, source_id: str, name: str, provider: str, table: str,
@@ -39,7 +40,7 @@ def source_entry(conn, source_id: str, name: str, provider: str, table: str,
         "FILTER (WHERE error IS NOT NULL), '{}') FROM public_data.ingest_manifest "
         "WHERE source_id = %s AND mode = %s", (source_id, mode)).fetchone()
     day = lambda value: value.astimezone(SEOUL).date().isoformat() if value else None
-    return {"source_id": source_id, "name": name, "provider": provider,
+    return {"source_id": source_id, "name": name, "provider": provider, "mode": mode,
             "table": f"public_data.{table}",
             "period": {"from": day(first), "to": day(last)},
             "collected_at": collected.astimezone(SEOUL).isoformat(timespec="seconds") if collected else None,
@@ -49,7 +50,8 @@ def source_entry(conn, source_id: str, name: str, provider: str, table: str,
 def build(conn, mode: str = "snapshot", now: datetime | None = None) -> dict:
     now = (now or datetime.now(SEOUL)).astimezone(SEOUL)
     return {"generated_at": now.isoformat(timespec="seconds"), "mode": mode,
-            "sources": [source_entry(conn, *source, mode=mode) for source in SOURCES]}
+            "sources": [source_entry(conn, *source, mode="live" if source[0] in LIVE else mode)
+                        for source in SOURCES]}
 
 
 def main(database_url: str, path: str) -> None:

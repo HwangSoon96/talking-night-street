@@ -427,3 +427,8 @@ def test_manifest_counts_only_its_mode_and_known_tables(db):
     assert pop["rows"] == 0
     with pytest.raises(ValueError):
         manifest.source_entry(db, "x", "x", "x", "seoul_area WHERE false")
+
+
+def test_manifest_counts_realtime_citydata_in_live_mode(db):
+    [city] = [s for s in manifest.build(db)["sources"] if s["source_id"] == "OA-21285"]
+    assert city["mode"] == "live"
