@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-import json
 import os
 import sys
 import time
-import urllib.request
 from functools import lru_cache
 
 from psycopg.types.json import Jsonb
 from pyproj import Transformer
 
+from api.collect import seoul_api
 from api.collect.events import distance_km
 
 FEEDS = {
@@ -26,8 +25,7 @@ STABLE_PASSES = 2
 AREA_ID = "hwayang-200m"
 
 
-class FetchError(Exception):
-    pass
+FetchError = seoul_api.FetchError
 
 
 @lru_cache(maxsize=1)
@@ -66,14 +64,8 @@ def alley_stores(rows: list[dict], source_id: str) -> list[dict]:
 def fetch_pass(key: str, service: str) -> tuple[list[dict], int]:
     rows, start = [], 1
     while True:
-        url = f"http://openapi.seoul.go.kr:8088/{key}/json/{service}/{start}/{start + PAGE - 1}/"
-        try:
-            with urllib.request.urlopen(url, timeout=60) as response:
-                info = json.load(response).get(service) or {}
-        except Exception as error:
-            raise FetchError(f"{service} {start}: {type(error).__name__}") from None
-        rows += info.get("row") or []
-        total = int(info.get("list_total_count") or 0)
+        found, total = seoul_api.page(key, service, start, start + PAGE - 1)
+        rows += found
         if start + PAGE > total:
             return rows, total
         start += PAGE
@@ -94,6 +86,9 @@ def fetch_all(key: str, service: str, fetch=fetch_pass, id_field: str = "MGTNO")
 
 
 def load(conn, stores: list[dict], source_id: str, as_of: str, mode: str = "snapshot") -> int:
+    observed = f"{as_of}T00:00:00+09:00"
+    conn.execute("DELETE FROM public_data.seoul_licenses WHERE source_id = %s AND area_id = %s "
+                 "AND observed_at = %s AND mode = %s", (source_id, AREA_ID, observed, mode))
     with conn.cursor() as cur:
         cur.executemany(
             "INSERT INTO public_data.seoul_licenses (source_id, area_id, observed_at, row_key, "

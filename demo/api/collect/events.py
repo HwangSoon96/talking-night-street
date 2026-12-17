@@ -1,14 +1,14 @@
 from __future__ import annotations
 
-import json
 import math
 import os
 import sys
 import time
-import urllib.request
 from datetime import date, timedelta
 
 from psycopg.types.json import Jsonb
+
+from api.collect import seoul_api
 
 SOURCE_ID = "OA-15486"
 NAME = "서울시 문화행사 정보"
@@ -21,8 +21,7 @@ KEEP = ("TITLE", "CODENAME", "GUNAME", "PLACE", "DATE", "STRTDATE", "END_DATE", 
         "LAT", "LOT", "IS_FREE", "HMPG_ADDR")
 
 
-class FetchError(Exception):
-    pass
+FetchError = seoul_api.FetchError
 
 
 def distance_km(a: tuple[float, float], b: tuple[float, float]) -> float:
@@ -58,16 +57,9 @@ def event_key(row: dict) -> str:
 def fetch_day(key: str, day: date) -> list[dict]:
     rows, start = [], 1
     while True:
-        url = (f"http://openapi.seoul.go.kr:8088/{key}/json/{SERVICE}/{start}/"
-               f"{start + PAGE - 1}/%20/%20/{day.isoformat()}")
-        try:
-            with urllib.request.urlopen(url, timeout=30) as response:
-                body = json.load(response)
-        except Exception as error:
-            raise FetchError(f"{SERVICE} {day.isoformat()}: {type(error).__name__}") from None
-        info = body.get(SERVICE) or {}
-        rows += info.get("row") or []
-        total = int(info.get("list_total_count") or 0)
+        found, total = seoul_api.page(key, SERVICE, start, start + PAGE - 1,
+                                      f"%20/%20/{day.isoformat()}", label=day.isoformat(), timeout=30)
+        rows += found
         if start + PAGE > total:
             return rows
         start += PAGE

@@ -1,16 +1,14 @@
 from __future__ import annotations
 
-import json
 import os
 import sys
 import time
-import urllib.request
 from functools import lru_cache
 
 from psycopg.types.json import Jsonb
 from pyproj import Transformer
 
-from api.collect import licenses, living
+from api.collect import licenses, living, seoul_api
 from api.collect.events import distance_km
 
 SOURCE_ID = "OA-22892"
@@ -23,8 +21,7 @@ MAX_PASSES = 6
 STABLE_PASSES = 2
 
 
-class FetchError(Exception):
-    pass
+FetchError = seoul_api.FetchError
 
 
 @lru_cache(maxsize=1)
@@ -33,13 +30,7 @@ def to_wgs84() -> Transformer:
 
 
 def request(key: str, start: int, end: int) -> tuple[list[dict], int]:
-    url = f"http://openapi.seoul.go.kr:8088/{key}/json/{SERVICE}/{start}/{end}/"
-    try:
-        with urllib.request.urlopen(url, timeout=60) as response:
-            info = json.load(response).get(SERVICE) or {}
-    except Exception as error:
-        raise FetchError(f"{SERVICE} {start}: {type(error).__name__}") from None
-    return info.get("row") or [], int(info.get("list_total_count") or 0)
+    return seoul_api.page(key, SERVICE, start, end)
 
 
 def first_index(dong: str, total: int, read) -> int:
@@ -79,7 +70,10 @@ def cell(row: dict) -> dict | None:
 def collect(key: str, dong: str = living.HWAYANG_DONG) -> list[dict]:
     def read(index: int) -> dict:
         time.sleep(PAUSE_SECONDS)
-        return request(key, index, index)[0][0]
+        rows, _ = request(key, index, index)
+        if not rows:
+            raise FetchError(f"{SERVICE} {index}: empty")
+        return rows[0]
 
     _, total = request(key, 1, 1)
     first, last = dong_range(dong, total, read)

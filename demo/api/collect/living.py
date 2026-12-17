@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-import json
 import os
 import sys
 import time
-import urllib.request
 from datetime import date, timedelta
 
 from psycopg.types.json import Jsonb
+
+from api.collect import seoul_api
 
 SOURCE_ID = "OA-23016"
 SERVICE = "SPOP_LOCAL_RESD_DONG"
@@ -17,8 +17,7 @@ PAUSE_SECONDS = 1.5
 CREDIT = "서울특별시·KT, 서울시 통신데이터"
 
 
-class FetchError(Exception):
-    pass
+FetchError = seoul_api.FetchError
 
 
 def parse(rows: list[dict], area_id: str = HWAYANG_DONG) -> dict[date, dict]:
@@ -33,14 +32,9 @@ def parse(rows: list[dict], area_id: str = HWAYANG_DONG) -> dict[date, dict]:
 
 
 def fetch_day(key: str, day: date, area_id: str = HWAYANG_DONG) -> list[dict]:
-    url = (f"http://openapi.seoul.go.kr:8088/{key}/json/{SERVICE}/1/24/"
-           f"{day.strftime('%Y%m%d')}/%20/{area_id}")
-    try:
-        with urllib.request.urlopen(url, timeout=60) as response:
-            info = json.load(response).get(SERVICE) or {}
-    except Exception as error:
-        raise FetchError(f"{SERVICE} {day}: {type(error).__name__}") from None
-    return info.get("row") or []
+    rows, _ = seoul_api.page(key, SERVICE, 1, 24, f"{day.strftime('%Y%m%d')}/%20/{area_id}",
+                             label=day.isoformat())
+    return rows
 
 
 def load(conn, days: dict[date, dict], mode: str = "snapshot", area_id: str = HWAYANG_DONG) -> int:

@@ -1,3 +1,4 @@
+import json
 from datetime import date
 
 from api.collect import subway
@@ -274,3 +275,60 @@ def test_manifest_lists_all_ten_sources_with_loaded_periods(db):
     assert pop["period"] == {"from": "2026-07-31", "to": "2026-07-31"} and pop["rows"] == 1
     [empty] = [s for s in found["sources"] if s["source_id"] == "OA-22892"]
     assert empty["rows"] == 0 and empty["period"]["from"] is None
+
+
+from api.collect import seoul_api
+
+
+class FakeResponse:
+    def __init__(self, body):
+        self.body = body
+
+    def __enter__(self):
+        import io
+        return io.BytesIO(json.dumps(self.body).encode())
+
+    def __exit__(self, *_):
+        return False
+
+
+def serve(monkeypatch, bodies):
+    pages = iter(bodies)
+    monkeypatch.setattr(seoul_api, "opener", lambda url, timeout: FakeResponse(next(pages)))
+    monkeypatch.setattr(licenses.time, "sleep", lambda _: None)
+
+
+def test_error_body_on_a_later_page_is_not_treated_as_the_end(monkeypatch):
+    import pytest
+    first = {"S": {"list_total_count": 2000, "RESULT": {"CODE": "INFO-000"}, "row": [{"MGTNO": "a"}]}}
+    serve(monkeypatch, [first, {"RESULT": {"CODE": "ERROR-500", "MESSAGE": "서버 오류"}}])
+    with pytest.raises(licenses.FetchError) as error:
+        licenses.fetch_pass("secret-key", "S")
+    assert "ERROR-500" in str(error.value) and "secret-key" not in str(error.value)
+
+
+def test_no_data_code_is_an_empty_day_but_errors_raise(monkeypatch):
+    import pytest
+    serve(monkeypatch, [{"RESULT": {"CODE": "INFO-200"}}, {"RESULT": {"CODE": "ERROR-500"}}])
+    assert living.fetch_day("k", date(2026, 8, 1)) == []
+    with pytest.raises(living.FetchError):
+        living.fetch_day("k", date(2026, 8, 2))
+
+
+def test_alley_stores_show_only_the_latest_snapshot(db):
+    import pyproj
+    back = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:5174", always_xy=True)
+    x, y = back.transform(127.0683, 37.5464)
+    stays, closes = license_row(x, y, name="남는집"), license_row(x, y, name="닫은집")
+    licenses.load(db, licenses.alley_stores([stays, closes], "OA-18656"), "OA-18656", "2026-12-17")
+    licenses.load(db, licenses.alley_stores([stays], "OA-18656"), "OA-18656", "2026-12-18")
+    assert [s["name"] for s in store.alley_stores(db)] == ["남는집"]
+
+
+def test_reloading_the_same_day_replaces_that_snapshot(db):
+    import pyproj
+    back = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:5174", always_xy=True)
+    x, y = back.transform(127.0683, 37.5464)
+    licenses.load(db, licenses.alley_stores([license_row(x, y, name="갑")], "OA-18656"), "OA-18656", "2026-12-18")
+    licenses.load(db, licenses.alley_stores([license_row(x, y, name="을")], "OA-18656"), "OA-18656", "2026-12-18")
+    assert [s["name"] for s in store.alley_stores(db)] == ["을"]
