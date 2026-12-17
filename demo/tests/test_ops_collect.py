@@ -205,3 +205,24 @@ def test_living_population_loads_once_per_day(db):
     assert living.load(db, days) == 1
     living.load(db, days)
     assert db.execute("SELECT count(*) FROM public_data.seoul_living_pop").fetchone()[0] == 1
+
+
+from api.collect import areas, events
+
+
+HWAYANG_ROW = {"TRDAR_SE_CD_NM": "골목상권", "TRDAR_CD": "3110142", "TRDAR_CD_NM": "화양사거리",
+               "XCNTS_VALUE": "206028", "YDNTS_VALUE": "449645", "SIGNGU_CD_NM": "광진구",
+               "ADSTRD_CD": "11215710", "ADSTRD_CD_NM": "화양동", "RELM_AR": "116892"}
+
+
+def test_area_center_is_the_license_radius_center():
+    found = areas.area(HWAYANG_ROW)
+    assert events.distance_km((found["lat"], found["lon"]), licenses.HWAYANG_CROSSING) < 0.001
+    assert found["dong_code"] == living.HWAYANG_DONG
+    assert areas.area({**HWAYANG_ROW, "XCNTS_VALUE": ""}) is None
+
+
+def test_areas_load_by_code(db):
+    assert areas.load(db, [areas.area(HWAYANG_ROW)], "2026-12-18") == 1
+    payload = db.execute("SELECT payload FROM public_data.seoul_area").fetchone()[0]
+    assert payload["name"] == "화양사거리"

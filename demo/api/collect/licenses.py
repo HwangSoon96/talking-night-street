@@ -80,12 +80,12 @@ def fetch_pass(key: str, service: str) -> tuple[list[dict], int]:
         time.sleep(PAUSE_SECONDS)
 
 
-def fetch_all(key: str, service: str, fetch=fetch_pass) -> list[dict]:
+def fetch_all(key: str, service: str, fetch=fetch_pass, id_field: str = "MGTNO") -> list[dict]:
     found, unchanged = {}, 0
     for _ in range(MAX_PASSES):
         rows, total = fetch(key, service)
         before = len(found)
-        found.update((row["MGTNO"], row) for row in rows)
+        found.update((row[id_field], row) for row in rows)
         unchanged = unchanged + 1 if before and len(found) == before else 0
         if len(found) >= total or unchanged == STABLE_PASSES:
             return list(found.values())
