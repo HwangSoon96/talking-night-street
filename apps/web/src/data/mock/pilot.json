@@ -1,0 +1,18 @@
+{
+  "planned": 8,
+  "nights": [
+    { "round": 1, "night": "fri", "pledged": 6, "confirmed": 5, "opened": 5, "reported": 5, "covered": 3 },
+    { "round": 2, "night": "sat", "pledged": 5, "confirmed": 0, "opened": 0, "reported": 0, "covered": 0 },
+    { "round": 3, "night": "fri", "pledged": 6, "confirmed": 5, "opened": 4, "reported": 4, "covered": 3 },
+    { "round": 4, "night": "sat", "pledged": 6, "confirmed": 6, "opened": 6, "reported": 6, "covered": 4 },
+    { "round": 5, "night": "fri", "pledged": 4, "confirmed": 0, "opened": 0, "reported": 0, "covered": 0 },
+    { "round": 6, "night": "sat", "pledged": 6, "confirmed": 5, "opened": 5, "reported": 5, "covered": 4 }
+  ],
+  "visitsPeriod": "함께 연 4밤 합계",
+  "visitsNights": 4,
+  "visits": [
+    { "from": "yajang", "seen": 62, "directions": 21, "arrived": 9, "answered": 7, "wouldNot": 2, "wouldYes": 4, "unsure": 1 },
+    { "from": "link", "seen": 28, "directions": 6, "arrived": 2, "answered": 2, "wouldNot": 0, "wouldYes": 1, "unsure": 1 },
+    { "from": "direct", "seen": 15, "directions": 4, "arrived": 3, "answered": 3, "wouldNot": 0, "wouldYes": 3, "unsure": 0 }
+  ]
+}

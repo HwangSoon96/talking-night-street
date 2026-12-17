@@ -12,3 +12,7 @@ dist/
 # OS / Editor
 .DS_Store
 *.log
+
+# TypeScript 빌드 부산물
+*.tsbuildinfo
+next-env.d.ts

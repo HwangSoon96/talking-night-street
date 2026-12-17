@@ -1,5 +1,6 @@
-import AlleyLightsApp from "@/components/AlleyLightsApp";
+import TonightScreen from "@/components/TonightScreen";
+import { loadAlley } from "@/lib/open-data";
 
-export default function HomePage() {
-  return <AlleyLightsApp />;
+export default function TonightPage() {
+  return <TonightScreen alley={loadAlley()} />;
 }
