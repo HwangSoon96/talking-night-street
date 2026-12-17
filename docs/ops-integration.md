@@ -41,6 +41,10 @@ app.dependency_overrides[ops_session] = real_ops_session
 | 손님 에이전트 `find_available_stores` / `get_alternative_store` | `service.available(conn, ctx, from_code, kind, exclude_id, exclude_kinds)` | `kind`는 업종 또는 태그 하나 |
 | `GET /owner`의 `candidate` | `service.candidate(conn, ctx)` | 자료가 없으면 저장된 시연값과 출처를 돌려줌 |
 | 다음 밤 브리핑의 미충족 | `service.summary(conn, ctx)`의 `unmet` | 업종별 건수 |
+| 사장님 본전 계산의 결제 1건 금액 | `store.ticket_evidence(conn)` | 화양사거리 한식 밤 최신 분기(2026년 2분기 66,980원)와 출처. 자료가 없으면 67,000원 "저장된 시연값" |
+| 야장 쪽 혼잡 문구 | `store.crowd_status(conn, ctx)` | POI015 최신 관측. 30분이 지나면 `fresh=false`. `get_night`의 `crowd_level`을 여기서 채워도 됨 |
+| 상인회 모집 대상 목록 | `store.alley_stores(conn)` | 인허가 기준 실제 가게 106+23곳(이름·업종·주소·좌표). **시연 점포 N·S·C·H와 섞지 않음** |
+| `POST /turned-away` | 이미 라우터에 있음 | 사장님이 돌려보낸 손님 수(0 이상), 같은 요청 두 번이면 합계만 돌려줌 |
 
 ### 1.4 `shop_state` 이벤트
 
@@ -65,6 +69,9 @@ app.dependency_overrides[ops_session] = real_ops_session
 | 6 | 가게별 `confirmed_at` | 가게가 `open`이 된 시연 시각(`HH:MM`). 같은 밤에 다시 열면 그 시각으로 바뀜 | C |
 | 7 | `POST /link`의 `map_url` | 가상 점포라 null. 화면은 지금처럼 약도·카카오 링크를 직접 만듦 | C |
 | 8 | `docker-compose.yml`(A 파일)에 `003_lost_shop.sql` 마운트를 더함 | 이미 반영 | A |
+| 9 | 골목 중심 좌표 | 서버는 공식 상권 중심(37.5463, 127.068213)으로 200m 가게를 셈(=106곳). 웹 지도 중심은 동쪽으로 약 280m. 지도를 옮길지는 [data-sources 8장](data-sources.md#8-발표-전에-채울-것) | C·전원 |
+| 10 | 실제 가게 목록을 화면에 보일지 | 지금은 API 경로 없음. 보이려면 `GET /night-summary`(office)나 새 경로에 넣고 PRD·스키마를 함께 바꿈 | C |
+| 11 | 도시데이터 주기 수집(PRD: 15분) | 수집 함수만 있고 스케줄러는 없음. 서버 시작 때 백그라운드로 돌릴지, 시연 직전 한 번 받을지 | A |
 
 ## 3. C가 잇는 곳
 
@@ -87,7 +94,10 @@ cd demo
 TEST_DATABASE_URL=postgresql://night:night@127.0.0.1:55432/night_test python -m pytest -q
 python -m api.collect.subway data/raw/sub.csv "$DATABASE_URL"
 python -m api.collect.sales data/raw/sales26.csv data/raw/store26.csv "$DATABASE_URL"
+python -m api.collect.manifest "$DATABASE_URL" data/manifest.json
 ```
+
+나머지 8종의 수집 명령과 적재 결과는 [data-sources 9장](data-sources.md#9-본선-서버-적재-2026-12-18-b)에 있습니다.
 
 시험용 DB(`night_test`)는 실제 자료를 넣는 DB와 따로 둡니다. 시험은 롤백하지만 이미 들어 있는 실제 승차·매출 자료를 읽어 기대값이 달라지기 때문입니다. 빈 DB를 만들고 001 → 002 → 003 마이그레이션만 적용합니다.
 
