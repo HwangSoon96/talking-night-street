@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 import urllib.request
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
@@ -15,6 +16,7 @@ SERVICE = "citydata_ppltn"
 KONKUK = "POI015"
 SEOUL = ZoneInfo("Asia/Seoul")
 STALE_AFTER = timedelta(minutes=30)
+RETRY_SECONDS = 5
 KEEP = ("AREA_NM", "AREA_CD", "AREA_CONGEST_LVL", "AREA_CONGEST_MSG", "AREA_PPLTN_MIN",
         "AREA_PPLTN_MAX", "PPLTN_TIME", "FCST_PPLTN")
 
@@ -27,7 +29,18 @@ def observed_at(row: dict) -> datetime:
     return datetime.strptime(row["PPLTN_TIME"], "%Y-%m-%d %H:%M").replace(tzinfo=SEOUL)
 
 
-def fetch(key: str, area: str = KONKUK) -> dict:
+def fetch(key: str, area: str = KONKUK, attempts: int = 3) -> dict:
+    for attempt in range(attempts):
+        try:
+            return fetch_once(key, area)
+        except FetchError:
+            if attempt == attempts - 1:
+                raise
+            time.sleep(RETRY_SECONDS)
+    raise FetchError(f"{SERVICE} {area}: no attempt")
+
+
+def fetch_once(key: str, area: str) -> dict:
     url = f"http://openapi.seoul.go.kr:8088/{key}/json/{SERVICE}/1/5/{area}"
     try:
         with urllib.request.urlopen(url, timeout=30) as response:
