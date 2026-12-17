@@ -1,7 +1,7 @@
 # Nowait 벤치마크 반영안
 
 > 작성: 2026-12-17 · 상태: 팀 검토 전 제안
-> 대상: [PRD](../말하는밤골목_PRD.md) · 관련: [유사 사례 조사](similar-services.md), [디자인 시스템](design-system.md)
+> 대상: [PRD](PRD.md) · 관련: [유사 사례 조사](similar-services.md), [디자인 시스템](design-system.md)
 
 ## 결론
 
