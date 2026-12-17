@@ -260,3 +260,17 @@ def test_stay_cells_load_once(db):
     assert stay.load(db, cells) == 2
     stay.load(db, cells)
     assert db.execute("SELECT count(*) FROM public_data.seoul_stay_pop").fetchone()[0] == 2
+
+
+from api.collect import manifest
+
+
+def test_manifest_lists_all_ten_sources_with_loaded_periods(db):
+    living.load(db, living.parse(living_rows()))
+    found = manifest.build(db)
+    assert [s["source_id"] for s in found["sources"]] == [s[0] for s in manifest.SOURCES]
+    assert len(found["sources"]) == 10
+    [pop] = [s for s in found["sources"] if s["source_id"] == "OA-23016"]
+    assert pop["period"] == {"from": "2026-07-31", "to": "2026-07-31"} and pop["rows"] == 1
+    [empty] = [s for s in found["sources"] if s["source_id"] == "OA-22892"]
+    assert empty["rows"] == 0 and empty["period"]["from"] is None
