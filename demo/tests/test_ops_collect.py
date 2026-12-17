@@ -182,3 +182,26 @@ def test_genuine_duplicates_stop_after_two_unchanged_passes(monkeypatch):
     calls = []
     rows = licenses.fetch_all("k", "S", fetch=lambda *_: calls.append(1) or ([{"MGTNO": "a"}] * 2, 2))
     assert [r["MGTNO"] for r in rows] == ["a"] and len(calls) == 3
+
+
+from api.collect import living
+
+
+def living_rows(day="20260731", area="11215710", hours=range(24)):
+    return [{"STDR_DE_ID": day, "TMZON_PD_SE": f"{h:02d}", "ADSTRD_CODE_SE": area,
+             "TOT_LVPOP_CO": f"{1000 + h}.5"} for h in hours]
+
+
+def test_living_population_keeps_hwayang_night_hours():
+    days = living.parse(living_rows() + living_rows(area="11110515"))
+    [(day, payload)] = days.items()
+    assert day.isoformat() == "2026-07-31"
+    assert payload["night"] == 1021.5 + 1022.5 + 1023.5
+    assert living.parse(living_rows(hours=range(22))) == {}
+
+
+def test_living_population_loads_once_per_day(db):
+    days = living.parse(living_rows())
+    assert living.load(db, days) == 1
+    living.load(db, days)
+    assert db.execute("SELECT count(*) FROM public_data.seoul_living_pop").fetchone()[0] == 1
