@@ -226,3 +226,37 @@ def test_areas_load_by_code(db):
     assert areas.load(db, [areas.area(HWAYANG_ROW)], "2026-12-18") == 1
     payload = db.execute("SELECT payload FROM public_data.seoul_area").fetchone()[0]
     assert payload["name"] == "화양사거리"
+
+
+from api.collect import stay
+
+
+def stay_row(dong="11215710", hour="21", stay_min="060", total="12.5", x=958125.0, y=1949625.0):
+    return {"ETL_YMD": "20261212", "ADMDONG_CD": dong, "CELL_ID": "다사58004962",
+            "UTM250_X": x, "UTM250_Y": y, "ST_TIMEZN_CD": hour, "STAY_MNUT_CD": stay_min, "TOTAL": total}
+
+
+def test_dong_range_is_found_by_binary_search():
+    dongs = ["11215700"] * 5 + ["11215710"] * 7 + ["11215720"] * 3
+    read = lambda i: {"ADMDONG_CD": dongs[i - 1]}
+    assert stay.dong_range("11215710", len(dongs), read) == (6, 12)
+
+
+def test_stay_cells_keep_hwayang_evening_and_mark_the_alley():
+    import pyproj
+    back = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:5179", always_xy=True)
+    x, y = back.transform(127.0683, 37.5464)
+    found = stay.cell(stay_row(x=x, y=y))
+    assert found["in_alley"] and found["total"] == 12.5 and found["start_hour"] == 21
+    assert stay.cell(stay_row(total="*"))["total"] is None
+    assert stay.cell(stay_row(hour="14")) is None
+    assert stay.cell(stay_row(dong="11110515")) is None
+    far_x, far_y = back.transform(127.0800, 37.5400)
+    assert not stay.cell(stay_row(x=far_x, y=far_y))["in_alley"]
+
+
+def test_stay_cells_load_once(db):
+    cells = [stay.cell(stay_row()), stay.cell(stay_row(stay_min="120"))]
+    assert stay.load(db, cells) == 2
+    stay.load(db, cells)
+    assert db.execute("SELECT count(*) FROM public_data.seoul_stay_pop").fetchone()[0] == 2
