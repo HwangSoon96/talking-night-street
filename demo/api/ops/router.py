@@ -47,6 +47,12 @@ def require_role(session: OpsSession, *roles: str) -> None:
         raise fail(403, "FORBIDDEN_ROLE", f"{session.ctx.role} cannot use this")
 
 
+def require_owner(session: OpsSession) -> None:
+    require_role(session, "owner")
+    if session.ctx.shop_id not in store.shop_infos():
+        raise fail(403, "NO_SHOP", "owner token has no demo shop")
+
+
 def fresh_request(session: OpsSession, body: s.Write) -> bool:
     if body.epoch != session.ctx.epoch:
         raise fail(409, "STALE_EPOCH", "space was reset")
@@ -59,14 +65,15 @@ def shop_state(body: s.Change, session: OpsSession | None = Depends(ops_session)
                ) -> s.Envelope[s.Changed]:
     if session is None:
         return sample("POST /shop-state")
-    require_role(session, "owner")
+    require_owner(session)
     ctx = session.ctx
     try:
-        with session.conn.transaction():
+        with store.savepoint(session.conn):
             if not fresh_request(session, body):
                 current = store.load_states(session.conn, ctx)[ctx.shop_id]
                 return envelope(session, {"shop_id": ctx.shop_id, "state": current.state,
-                                          "changed_at": current.changed_at or ctx.now})
+                                          "changed_at": current.changed_at or ctx.now},
+                                store.current_version(session.conn, ctx))
             changed, version = store.change_state(
                 session.conn, ctx, session.port, shop_id=ctx.shop_id, state=body.state,
                 expected_version=body.expected_version)
@@ -93,9 +100,10 @@ def search(body: s.Search, session: OpsSession | None = Depends(ops_session)
            ) -> s.Envelope[s.Results]:
     if session is None:
         return sample("POST /search")
-    fresh_request(session, body)
-    return envelope(session, store.search(session.conn, session.ctx, session.port,
-                                          body.from_code, body.kind))
+    with store.savepoint(session.conn):
+        fresh_request(session, body)
+        found = store.search(session.conn, session.ctx, session.port, body.from_code, body.kind)
+    return envelope(session, found)
 
 
 @router.post("/link", dependencies=protected)
@@ -105,14 +113,16 @@ def link(body: s.Link, session: OpsSession | None = Depends(ops_session)
     if session is None:
         return sample("POST /link")
     try:
-        with session.conn.transaction():
-            if not fresh_request(session, body):
-                return envelope(session, {"counted": False, "attributed_from": None,
-                                          "to_shop": body.to_shop, "map_url": None})
+        with store.savepoint(session.conn):
+            fresh = fresh_request(session, body)
             linked = store.link(session.conn, session.ctx, session.port, step=body.step,
-                                from_code=body.from_code, to_shop=body.to_shop)
+                                from_code=body.from_code, to_shop=body.to_shop) if fresh else {
+                "counted": False, "attributed_from": None, "to_shop": body.to_shop,
+                "map_url": None}
     except store.RouteBlocked:
         raise fail(409, "GUIDE_STOPPED", "residents asked to stop guiding")
+    except store.UnknownShop:
+        raise fail(422, "UNKNOWN_SHOP", f"{body.to_shop} is not a demo shop")
     return envelope(session, linked)
 
 
@@ -122,10 +132,14 @@ def sales(body: s.Sales, session: OpsSession | None = Depends(ops_session)
           ) -> s.Envelope[s.Outcome]:
     if session is None:
         return sample("POST /sales")
-    require_role(session, "owner")
-    fresh_request(session, body)
-    return envelope(session, store.record_sales(session.conn, session.ctx, session.port,
-                                                low=body.low, high=body.high))
+    require_owner(session)
+    with store.savepoint(session.conn):
+        if fresh_request(session, body):
+            result = store.record_sales(session.conn, session.ctx, session.port,
+                                        low=body.low, high=body.high)
+        else:
+            result = store.stored_sales(session.conn, session.ctx) or {"outcome": "uncertain"}
+    return envelope(session, result)
 
 
 @router.get("/night-summary", dependencies=protected)
@@ -141,6 +155,8 @@ def night_summary(night: date, session: OpsSession | None = Depends(ops_session)
         crowd = store.crowd_summary(session.conn, ctx, session.port, data_mode())
     data = store.night_summary(session.conn, ctx, session.port, share_url=session.share_url,
                                crowd=crowd)
+    if data is None:
+        raise fail(404, "NIGHT_NOT_FOUND", f"no record for {ctx.night}")
     return envelope(session, data)
 
 

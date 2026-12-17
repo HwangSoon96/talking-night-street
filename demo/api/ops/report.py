@@ -7,27 +7,25 @@ MIN_REPORTS_FOR_ALLEY_SALES = 3
 FULFILLED_STATES = frozenset({"open", "full", "soldout", "closed"})
 
 
-def after_loss(row: dict, lost: dict) -> bool:
-    if row.get("created_at") is None or lost.get("created_at") is None:
+def later(row: dict, earlier: dict) -> bool:
+    if row.get("created_at") is None or earlier.get("created_at") is None:
         return True
-    return row["created_at"] >= lost["created_at"]
+    return row["created_at"] >= earlier["created_at"]
+
+
+def recovered(loss: dict, links: list[dict]) -> bool:
+    device = loss["device_id"]
+    routes = [r for r in links if r["device_id"] == device and r["step"] == "route"
+              and r["to_shop"] != loss["lost_shop"] and later(r, loss)]
+    return any(a["device_id"] == device and a["step"] == "arrive"
+               and a["to_shop"] == r["to_shop"] and later(a, r)
+               for r in routes for a in links)
 
 
 def alternative_sessions(lost: list[dict], links: list[dict]) -> tuple[int, int]:
-    by_device = {row["device_id"]: row for row in lost}
-    lost_shop = {device: row["lost_shop"] for device, row in by_device.items()}
-    routed = {
-        (row["device_id"], row["to_shop"]) for row in links
-        if row["step"] == "route" and row["device_id"] in by_device
-        and after_loss(row, by_device[row["device_id"]])
-    }
-    reached = {
-        row["device_id"] for row in links
-        if row["step"] == "arrive" and row["device_id"] in lost_shop
-        and row["to_shop"] != lost_shop[row["device_id"]]
-        and (row["device_id"], row["to_shop"]) in routed
-    }
-    return len(lost_shop), len(reached)
+    devices = {row["device_id"] for row in lost}
+    reached = {row["device_id"] for row in lost if recovered(row, links)}
+    return len(devices), len(reached)
 
 
 def alley_sales(sales: list[dict]) -> dict | None:

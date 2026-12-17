@@ -67,16 +67,21 @@ def build_guide(*, night: dict, pledges: list[dict], states: dict[str, ShopState
 
 
 def search_result(guide: dict, *, night: dict, states: dict[str, ShopState],
-                  shops: dict[str, ShopInfo], kind: str) -> tuple[str, list[str]]:
+                  shops: dict[str, ShopInfo], kind: str, pledges: list[dict] | None = None,
+                  now: datetime | None = None, walk_min: int | None = None
+                  ) -> tuple[str, list[str]]:
     if guide["items"]:
         return "found", []
     if guide["status"] != "active":
         return "blocked", [guide["status"]]
     confirmed = set(night.get("confirmed_ids") or [])
+    last_orders = {p["shop_id"]: p["last_order"] for p in pledges or []}
     unconfirmed = sorted(
         sid for sid, shop in shops.items()
         if sid in confirmed and matches(shop, kind)
         and states.get(sid, ShopState("unknown", None)).state == "unknown"
+        and (now is None or walk_min is None or sid not in last_orders
+             or rules.can_order(now, walk_min, last_orders[sid]))
     )
     if unconfirmed:
         return "unknown", [f"{sid}.unknown" for sid in unconfirmed]

@@ -275,6 +275,9 @@ npm run dev
 | 409 | `GUIDE_STOPPED` | 주민 중단 중 `POST /link(step=route)` |
 | 422 | `INVALID_TRANSITION` | B2 상태 전이에 없는 변경(예: `unknown → full`) |
 | 403 | `FORBIDDEN_ROLE` | 사장 외 `POST /shop-state`·`POST /sales`, 손님의 `GET /night-summary` |
+| 403 | `NO_SHOP` | 사장 토큰에 시연 가게(N·S·C·H)가 없음 |
+| 422 | `UNKNOWN_SHOP` | `POST /link`의 `to_shop`이 시연 가게가 아님 |
+| 404 | `NIGHT_NOT_FOUND` | `GET /night-summary`의 `night`에 기록이 없음 |
 
 ### 7.2 C가 복사할 모의 응답 핵심 변경분
 
