@@ -60,14 +60,15 @@ def shop_state(body: s.Change, session: OpsSession | None = Depends(ops_session)
         return sample("POST /shop-state")
     require_role(session, "owner")
     ctx = session.ctx
-    if not fresh_request(session, body):
-        current = store.load_states(session.conn, ctx)[ctx.shop_id]
-        return envelope(session, {"shop_id": ctx.shop_id, "state": current.state,
-                                  "changed_at": current.changed_at or ctx.now})
     try:
-        changed, version = store.change_state(
-            session.conn, ctx, session.port, shop_id=ctx.shop_id, state=body.state,
-            expected_version=body.expected_version)
+        with session.conn.transaction():
+            if not fresh_request(session, body):
+                current = store.load_states(session.conn, ctx)[ctx.shop_id]
+                return envelope(session, {"shop_id": ctx.shop_id, "state": current.state,
+                                          "changed_at": current.changed_at or ctx.now})
+            changed, version = store.change_state(
+                session.conn, ctx, session.port, shop_id=ctx.shop_id, state=body.state,
+                expected_version=body.expected_version)
     except store.StaleVersion as error:
         raise fail(409, "STALE_VERSION", f"current version {error.current}")
     except rules.TransitionError as error:
@@ -102,12 +103,13 @@ def link(body: s.Link, session: OpsSession | None = Depends(ops_session)
          ) -> s.Envelope[s.Linked]:
     if session is None:
         return sample("POST /link")
-    if not fresh_request(session, body):
-        return envelope(session, {"counted": False, "attributed_from": None,
-                                  "to_shop": body.to_shop, "map_url": None})
     try:
-        linked = store.link(session.conn, session.ctx, session.port, step=body.step,
-                            from_code=body.from_code, to_shop=body.to_shop)
+        with session.conn.transaction():
+            if not fresh_request(session, body):
+                return envelope(session, {"counted": False, "attributed_from": None,
+                                          "to_shop": body.to_shop, "map_url": None})
+            linked = store.link(session.conn, session.ctx, session.port, step=body.step,
+                                from_code=body.from_code, to_shop=body.to_shop)
     except store.RouteBlocked:
         raise fail(409, "GUIDE_STOPPED", "residents asked to stop guiding")
     return envelope(session, linked)

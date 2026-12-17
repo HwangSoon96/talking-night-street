@@ -316,6 +316,7 @@ npm run dev
 - `app` 스키마 (A·B 공용, 모든 테이블 `(space_id, epoch)` 포함):
   - A 관리: `spaces`, `nights`, `pledges`, `agent_sessions` (`preferred_tags`, `rejected_kinds`, `rejected_shops`, `selected_shop` 포함), `agent_events`, `agent_messages`, `agent_actions`.
   - B 관리: `shop_states`, `guide_qrs`, `search_logs`, `link_logs`, `sales_logs`.
+  - `search_logs.result`에 `lost`(선택 가게가 열려 있다가 만석·재료 소진·마감이 됨)를 더하고, 그 가게를 `lost_shop`에 남긴다(`003_lost_shop.sql`). `unmet`은 같은 업종 대안도 없을 때만 참이다.
 
 ## 8. 통합 시험과 3분 시연
 

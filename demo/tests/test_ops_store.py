@@ -146,3 +146,48 @@ def test_epochs_are_isolated(db):
                (SPACE, NIGHT["night"], NOW))
     fresh = Ctx(SPACE, 2, NIGHT["night"], NOW, "office", None, "office", 1)
     assert store.night_summary(db, fresh, port)["routes"] == 0
+
+
+def run_t4_to_t6(conn, port):
+    open_all(conn, port)
+    store.link(conn, ctx(), port, step="select", from_code="Y01", to_shop="H")
+    store.change_state(conn, ctx("o", "owner", "H"), port, shop_id="H", state="full",
+                       expected_version=1)
+    store.link(conn, ctx(), port, step="route", from_code="Y01", to_shop="N")
+    store.link(conn, ctx(), port, step="arrive", from_code="N", to_shop="N")
+
+
+def test_t7_closing_shops_keeps_the_nights_alternative_visit(db):
+    port = Port()
+    run_t4_to_t6(db, port)
+    port.night["phase"] = "finished"
+    for sid in ("H", "N"):
+        store.set_state(db, ctx("host", "host"), port, sid, "closed")
+    summary = store.night_summary(db, ctx("office", "office"), port)
+    assert summary["unmet"] == {"korean": 1}
+    assert (summary["lost_sessions"], summary["alternative_arrivals"]) == (1, 1)
+
+
+def test_guest_who_already_arrived_is_not_lost_when_shop_fills(db):
+    port = Port()
+    open_all(db, port)
+    store.link(db, ctx(), port, step="select", from_code="Y01", to_shop="H")
+    store.link(db, ctx(), port, step="arrive", from_code="H", to_shop="H")
+    store.set_state(db, ctx("host", "host"), port, "H", "full")
+    assert store.night_summary(db, ctx("office", "office"), port)["lost_sessions"] == 0
+
+
+class TimePort(Port):
+    def get_pledges(self, conn, ctx):
+        from datetime import time
+        return [{**p, "last_order": time.fromisoformat(p["last_order"] + ":00")}
+                for p in super().get_pledges(conn, ctx)]
+
+
+def test_pledge_times_and_utc_clock_from_a_are_normalized(db):
+    port = TimePort()
+    open_all(db, port)
+    utc = Ctx(SPACE, 1, NIGHT["night"], "2026-12-25T13:30:00+00:00", "guest", None, "g1", 1)
+    guide = store.available(db, utc, port, "Y01", "any")
+    assert guide["status"] == "active"
+    assert guide["items"][0]["last_order"] == "23:40"

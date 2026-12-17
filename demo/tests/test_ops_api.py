@@ -99,3 +99,20 @@ def test_stopped_route_returns_code(db):
     blocked = guest.post("/api/link", headers=HEADERS,
                          json=write("r", step="route", to_shop="N", **{"from": "Y01"}))
     assert (blocked.status_code, blocked.json()["code"]) == (409, "GUIDE_STOPPED")
+
+
+def version_of(conn):
+    return conn.execute("SELECT version FROM app.nights WHERE space_id=%s", (SPACE,)).fetchone()[0]
+
+
+def test_failed_change_keeps_version_and_request_id(db):
+    owner = client(db, Port(), "owner", "H")
+    body = write("retry", state="full", expected_version=1)
+    assert owner.post("/api/shop-state", headers=HEADERS, json=body).status_code == 422
+    assert version_of(db) == 1
+    owner.post("/api/shop-state", headers=HEADERS, json=write("o", state="open",
+                                                             expected_version=1))
+    retried = client(db, Port(), "owner", "H", version=2).post(
+        "/api/shop-state", headers=HEADERS, json=dict(body, expected_version=2))
+    assert retried.status_code == 200
+    assert retried.json()["data"]["state"] == "full"

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 from psycopg.rows import dict_row
+
+from zoneinfo import ZoneInfo
 
 from api.ops import guide as guide_rules
 from api.ops import report, rules
@@ -14,6 +16,7 @@ from api.ops.guide import ShopInfo, ShopState
 from core.ports import Ctx, NightPort
 
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "night.json"
+SEOUL = ZoneInfo("Asia/Seoul")
 SCOPE = "space_id = %(space)s AND epoch = %(epoch)s AND night = %(night)s"
 
 
@@ -39,7 +42,17 @@ def scope(ctx: Ctx, **extra: Any) -> dict:
 
 
 def now_of(ctx: Ctx) -> datetime:
-    return datetime.fromisoformat(ctx.now)
+    return datetime.fromisoformat(ctx.now).astimezone(SEOUL)
+
+
+def clock_text(value: str | time) -> str:
+    if isinstance(value, time):
+        return value.strftime("%H:%M")
+    return value[:5]
+
+
+def normalized_pledges(conn, ctx: Ctx, port: NightPort) -> list[dict]:
+    return [{**p, "last_order": clock_text(p["last_order"])} for p in port.get_pledges(conn, ctx)]
 
 
 def rows(conn, sql: str, params: dict) -> list[dict]:
@@ -63,7 +76,7 @@ def load_states(conn, ctx: Ctx) -> dict[str, ShopState]:
 
 
 def guide_inputs(conn, ctx: Ctx, port: NightPort, from_code: str) -> dict:
-    return dict(night=port.get_night(conn, ctx), pledges=port.get_pledges(conn, ctx),
+    return dict(night=port.get_night(conn, ctx), pledges=normalized_pledges(conn, ctx, port),
                 states=load_states(conn, ctx), shops=shop_infos(), now=now_of(ctx),
                 from_code=from_code, alley_codes=frozenset(shop_infos()))
 
@@ -86,11 +99,12 @@ def bump_version(conn, ctx: Ctx, expected_version: int) -> int:
     return bumped[0]
 
 
-def write_state(conn, ctx: Ctx, shop_id: str, state: str) -> datetime:
+def write_state(conn, ctx: Ctx, shop_id: str, state: str) -> tuple[str, datetime]:
     current = conn.execute(
         f"SELECT state FROM app.shop_states WHERE {SCOPE} AND shop_id = %(shop)s FOR UPDATE",
         scope(ctx, shop=shop_id)).fetchone()
-    rules.check_transition(current[0] if current else "unknown", state)
+    previous = current[0] if current else "unknown"
+    rules.check_transition(previous, state)
     changed_at = now_of(ctx)
     conn.execute(
         "INSERT INTO app.shop_states (space_id, epoch, night, shop_id, state, changed_at) "
@@ -98,25 +112,32 @@ def write_state(conn, ctx: Ctx, shop_id: str, state: str) -> datetime:
         "ON CONFLICT (space_id, epoch, night, shop_id) "
         "DO UPDATE SET state = EXCLUDED.state, changed_at = EXCLUDED.changed_at",
         scope(ctx, shop=shop_id, state=state, at=changed_at))
-    return changed_at
+    return previous, changed_at
 
 
-def latest_selections(conn, ctx: Ctx) -> list[dict]:
+def selectors_of(conn, ctx: Ctx, shop_id: str) -> list[dict]:
     return rows(conn, f"""
-        SELECT DISTINCT ON (device_id) device_id, to_shop, from_code
-        FROM app.link_logs WHERE {SCOPE} AND step = 'select'
-        ORDER BY device_id, id DESC""", scope(ctx))
+        SELECT device_id, from_code FROM (
+            SELECT DISTINCT ON (device_id) device_id, to_shop, from_code
+            FROM app.link_logs WHERE {SCOPE} AND step = 'select'
+            ORDER BY device_id, id DESC) latest
+        WHERE to_shop = %(shop)s AND NOT EXISTS (
+            SELECT 1 FROM app.link_logs arrived WHERE arrived.space_id = %(space)s
+            AND arrived.epoch = %(epoch)s AND arrived.night = %(night)s
+            AND arrived.device_id = latest.device_id AND arrived.step = 'arrive'
+            AND arrived.to_shop = %(shop)s)""", scope(ctx, shop=shop_id))
 
 
-def mark_lost(conn, ctx: Ctx, device_id: str, kind: str, unmet: bool) -> None:
+def mark_lost(conn, ctx: Ctx, device_id: str, shop: ShopInfo, unmet: bool) -> None:
     conn.execute(
         "INSERT INTO app.search_logs (space_id, epoch, night, device_id, kind, result, unmet, "
-        "created_at) VALUES (%(space)s, %(epoch)s, %(night)s, %(device)s, %(kind)s, 'lost', "
-        "%(unmet)s, clock_timestamp()) "
+        "lost_shop, created_at) VALUES (%(space)s, %(epoch)s, %(night)s, %(device)s, %(kind)s, "
+        "'lost', %(unmet)s, %(shop)s, clock_timestamp()) "
         "ON CONFLICT (space_id, epoch, night, device_id, kind) DO UPDATE SET "
         "result = 'lost', unmet = app.search_logs.unmet OR EXCLUDED.unmet, "
-        "created_at = clock_timestamp()",
-        scope(ctx, device=device_id, kind=kind, unmet=unmet))
+        "lost_shop = EXCLUDED.lost_shop, created_at = clock_timestamp() "
+        "WHERE app.search_logs.result <> 'lost'",
+        scope(ctx, device=device_id, kind=shop.kind, unmet=unmet, shop=shop.id))
 
 
 def lose_selections(conn, ctx: Ctx, port: NightPort, shop_id: str) -> list[dict]:
@@ -124,30 +145,31 @@ def lose_selections(conn, ctx: Ctx, port: NightPort, shop_id: str) -> list[dict]
     if shop is None:
         return []
     lost = []
-    for selection in latest_selections(conn, ctx):
-        if selection["to_shop"] != shop_id:
-            continue
+    for selection in selectors_of(conn, ctx, shop_id):
         from_code = selection["from_code"] or ""
         unmet_kind = guide_rules.unmet_kind_after_change(
             shop_id, "full", shops=shop_infos(),
             guide_args=guide_inputs(conn, ctx, port, from_code))
-        mark_lost(conn, ctx, selection["device_id"], shop.kind, unmet_kind is not None)
+        mark_lost(conn, ctx, selection["device_id"], shop, unmet_kind is not None)
         lost.append({"device_id": selection["device_id"], "from": from_code,
                      "unmet_kind": unmet_kind})
     return lost
 
 
 def set_state(conn, ctx: Ctx, port: NightPort, shop_id: str, state: str) -> dict:
-    changed_at = write_state(conn, ctx, shop_id, state)
-    lost = lose_selections(conn, ctx, port, shop_id) if state in rules.UNAVAILABLE_STATES else []
+    previous, changed_at = write_state(conn, ctx, shop_id, state)
+    lost = []
+    if previous == "open" and state in rules.UNAVAILABLE_STATES:
+        lost = lose_selections(conn, ctx, port, shop_id)
     port.emit(conn, ctx, "shop_state", {"shop_id": shop_id, "state": state, "lost": lost})
     return {"shop_id": shop_id, "state": state, "changed_at": changed_at, "lost": lost}
 
 
 def change_state(conn, ctx: Ctx, port: NightPort, *, shop_id: str, state: str,
                  expected_version: int) -> tuple[dict, int]:
-    version = bump_version(conn, ctx, expected_version)
-    changed = set_state(conn, ctx, port, shop_id, state)
+    with conn.transaction():
+        version = bump_version(conn, ctx, expected_version)
+        changed = set_state(conn, ctx, port, shop_id, state)
     return {k: changed[k] for k in ("shop_id", "state", "changed_at")}, version
 
 
@@ -189,7 +211,7 @@ def link(conn, ctx: Ctx, port: NightPort, *, step: str, from_code: str, to_shop:
 
 
 def record_sales(conn, ctx: Ctx, port: NightPort, *, low: int, high: int) -> dict:
-    pledge = next((p for p in port.get_pledges(conn, ctx) if p["shop_id"] == ctx.shop_id), {})
+    pledge = next((p for p in normalized_pledges(conn, ctx, port) if p["shop_id"] == ctx.shop_id), {})
     target = pledge.get("target")
     outcome = rules.sales_outcome(low, high, target) if target is not None else "uncertain"
     conn.execute(
@@ -207,10 +229,8 @@ def night_summary(conn, ctx: Ctx, port: NightPort, *, share_url: str | None = No
                        f"WHERE {SCOPE} ORDER BY id", scope(ctx))
     if ctx.role == "owner":
         return report.owner_report(ctx.shop_id or "", links)
-    searches = rows(conn, f"SELECT device_id, kind, result, unmet, created_at "
+    searches = rows(conn, f"SELECT device_id, kind, result, unmet, lost_shop, created_at "
                           f"FROM app.search_logs WHERE {SCOPE}", scope(ctx))
-    for row in searches:
-        row["lost_shop"] = lost_shop_of(row, links) if row["result"] == "lost" else None
     sales = rows(conn, f"SELECT low, high FROM app.sales_logs WHERE {SCOPE}", scope(ctx))
     states = {sid: s.state for sid, s in load_states(conn, ctx).items()}
     return report.office_report(
@@ -218,8 +238,3 @@ def night_summary(conn, ctx: Ctx, port: NightPort, *, share_url: str | None = No
         states=states, searches=searches, links=links, sales=sales,
         share_url=share_url, crowd=crowd)
 
-
-def lost_shop_of(search_row: dict, links: list[dict]) -> str | None:
-    selected = [r for r in links if r["device_id"] == search_row["device_id"]
-                and r["step"] == "select" and r["created_at"] <= search_row["created_at"]]
-    return selected[-1]["to_shop"] if selected else None
