@@ -1,7 +1,7 @@
 # 말하는 밤골목 디자인 시스템
 
 > 작성: 2026-12-17 · 상태: 팀 검토 전 시안
-> 눌러 보는 시안: [demo/design-preview.html](../demo/design-preview.html) · 관련: [벤치마크 반영안](benchmark-reflection.md)
+> 눌러 보는 시안: [demo/archive/design-preview.html](../demo/archive/design-preview.html) · 관련: [벤치마크 반영안](benchmark-reflection.md)
 
 ## 1. 한 문장
 
@@ -47,7 +47,7 @@
 
 ### 시간과 날씨를 따르는 색
 
-시안: `demo/color-systems.html`. 같은 화면에 색 일곱 벌을 입혀 비교했다. **2026-12-17에 서울 하늘로 정했다.** 나머지 여섯 벌은 비교 기록으로 남긴다. 위의 색표와 명암비는 이전 시안의 값이며, 새 화면에는 서울 하늘을 쓴다.
+시안: `demo/archive/color-systems.html`. 같은 화면에 색 일곱 벌을 입혀 비교했다. **2026-12-17에 서울 하늘로 정했다.** 나머지 여섯 벌은 비교 기록으로 남긴다. 위의 색표와 명암비는 이전 시안의 값이며, 새 화면에는 서울 하늘을 쓴다.
 
 | 역할 | 바뀌는 때 | 이유 |
 |---|---|---|
@@ -112,7 +112,7 @@
 
 ### 사장님 화면
 
-눌러 보는 시안: [demo/service.html](../demo/service.html). 손님 화면과 나란히 이어진다. 예전 시안은 [demo/owner.html](../demo/owner.html)에 남겨 두었다.
+눌러 보는 시안: [demo/service.html](../demo/service.html). 손님 화면과 나란히 이어진다. 예전 시안은 [demo/archive/owner.html](../demo/archive/owner.html)에 남겨 두었다.
 
 화면은 하나이고 메뉴가 없다. 위에는 지금 상태, 가운데에는 가장 중요한 것 하나, 맨 아래에는 누를 것이 온다.
 
@@ -322,7 +322,7 @@
 
 ### 나이가 많은 사장님을 고려한 원칙
 
-시안: `demo/owner-variants-2.html`. "어르신 모드"를 따로 두지 않고 기본 화면을 모두가 쓰기 쉽게 만든다.
+시안: `demo/archive/owner-variants-2.html`. "어르신 모드"를 따로 두지 않고 기본 화면을 모두가 쓰기 쉽게 만든다.
 
 | 어려움 | 화면에서 하는 일 |
 |---|---|

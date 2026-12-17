@@ -29,7 +29,7 @@
 | 순서 | 한 일 | 결과물 |
 |---|---|---|
 | 1 | 기존 텍스트 폼 틀을 벗어나 **Map-First(상인 Spike Map + 골목 대화 / 손님 Alley Light Corridor & Relay Map) + 5대 수익·홍보 엔진**으로 기획 전면 개편 | [service-plan.md](./service-plan.md) · [mvp-scope.md](./mvp-scope.md) |
-| 2 | 서울/화양동 Spike Map, 지도 위 골목 대화, Alley Light Corridor & 2차 릴레이 아크가 실시간 연동되는 Map-First 인터랙티브 데모 제작 | [../demo/index.html](../demo/index.html) · [../demo/README.md](../demo/README.md) |
+| 2 | 서울/화양동 Spike Map, 지도 위 골목 대화, Alley Light Corridor & 2차 릴레이 아크가 실시간 연동되는 Map-First 인터랙티브 데모 제작 | [../demo/archive/index.html](../demo/archive/index.html) · [../demo/README.md](../demo/README.md) |
 | 3 | 데모 목적·의사결정 기록·포함 범위·구현 아키텍처·3분 시연 각본을 정리한 마크다운 및 UX형 HTML 명세서 작성 | [demo-spec.md](./demo-spec.md) · [demo-spec.html](./demo-spec.html) |
 | 4 | 실제 카카오맵 SDK(`CustomOverlay` Spike Map · 능동로13길 `Polyline` · 가로등 마커 · 2차 릴레이 · Places API) + 규칙 엔진 대화 API 기반 Next.js 웹앱 구현 | [../apps/web/](../apps/web/) |
 | 5 | `apps/web` UI/UX 개편: 손님(`/`)과 사장님(`/owner`) 화면 분리, 지도와 번호가 맞는 목록, 3단계 조건 걸기, 시연 조작 분리. 서울 Spike Map·근거 없는 상권 매출·수익 게이지는 화면에서 제외 (`demo-spec.md`에는 아직 반영하지 않음) | [../apps/web/](../apps/web/) |

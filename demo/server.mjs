@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 3001);
+const PORT = Number(process.env.PORT || 3000);
 
 // Optional .env.local loader for local execution without dependencies
 function loadLocalEnv() {
@@ -97,7 +97,13 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${req.headers.host || "localhost"}`);
 
   if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
-    const htmlPath = path.join(__dirname, "kakao-live.html");
+    res.writeHead(302, { Location: `/service.html${url.search}` });
+    res.end();
+    return;
+  }
+
+  if (req.method === "GET" && url.pathname === "/archive/kakao-live.html") {
+    const htmlPath = path.join(__dirname, "archive", "kakao-live.html");
     const raw = fs.readFileSync(htmlPath, "utf8");
     const kakaoKey = KAKAO_KEY;
     const injected = raw.replace(
@@ -109,7 +115,6 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 사장님과 손님을 함께 보는 시안: 카카오맵 키와, QR에 넣을 이 노트북의 와이파이 주소를 넣어 준다
   if (req.method === "GET" && url.pathname === "/service.html") {
     const raw = fs.readFileSync(path.join(__dirname, "service.html"), "utf8");
     const lan = Object.values(os.networkInterfaces()).flat().find((n) => n && n.family === "IPv4" && !n.internal);
@@ -188,5 +193,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Talking Night Street Live Kakao Map server listening on http://localhost:${PORT}`);
+  console.log(`말하는 밤골목 목업: http://localhost:${PORT}`);
 });

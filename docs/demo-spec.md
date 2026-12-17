@@ -2,7 +2,7 @@
 
 > 작성일: 2026-12-16
 > 대상 프로젝트: 2026 서울 야간경제 활성화 해커톤 (주제 01 골목 연결 · 화양사거리 골목상권 × 건대 달빛야장)
-> 관련 문서: [Map-First 서비스 기획안](./service-plan.md) · [MVP 범위](./mvp-scope.md) · [예선 기획안](./proposal/preliminary-proposal.md) · [Map-First 데모](../demo/index.html)
+> 관련 문서: [Map-First 서비스 기획안](./service-plan.md) · [MVP 범위](./mvp-scope.md) · [예선 기획안](./proposal/preliminary-proposal.md) · [Map-First 데모](../demo/archive/index.html)
 
 ---
 
@@ -92,7 +92,7 @@
 
 | 단계 | 목적 | 기술 구성 | 데이터 소스 |
 |---|---|---|---|
-| **1단계: 인터랙티브 기획 프로토타입** *(완료: [`demo/index.html`](../demo/index.html))* | 팀 합의 · 사용성 검증 · 발표 스토리 점검 | 단일 HTML/CSS/Vanilla JS + 커스텀 SVG (`Spike Map`, `Corridor Map`, CSS 흐름 애니메이션), 외부 서버·빌드 불필요 | 예선 기획안 실측값(1.25배, 3.6만 원, 6.7만 원, 580m) + 가상 사장 5곳 시드 `[2,3,3,4,8]` |
+| **1단계: 인터랙티브 기획 프로토타입** *(완료: [`demo/archive/index.html`](../demo/archive/index.html))* | 팀 합의 · 사용성 검증 · 발표 스토리 점검 | 단일 HTML/CSS/Vanilla JS + 커스텀 SVG (`Spike Map`, `Corridor Map`, CSS 흐름 애니메이션), 외부 서버·빌드 불필요 | 예선 기획안 실측값(1.25배, 3.6만 원, 6.7만 원, 580m) + 가상 사장 5곳 시드 `[2,3,3,4,8]` |
 | **2단계: 본선 심사 MVP 웹앱** | 실제 서울 열린데이터와 지도 위에서 심사위원이 직접 시연 | **Frontend**: Next.js(App Router) + Tailwind CSS + **D3.js(SVG Spike Overlay) / 카카오맵(또는 MapLibre 다크 타일)**<br>**Backend**: FastAPI(Python) + 순수 함수 규칙 엔진(`engine/`) + PostgreSQL<br>**AI**: Gemini API (규칙 엔진 수치 슬롯 주입 → 1인칭 말투 번역 + 숫자 검증) | 서울 열린데이터 10종 전처리 스냅샷 (`seoul_spikes.json`, `stores.csv`, `alley_stats.json`, `route.geojson`) |
 
 ### 4-2. 핵심 상태·규칙 엔진 구조 (결정적 계산 보장)

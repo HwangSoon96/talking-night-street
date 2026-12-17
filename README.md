@@ -35,8 +35,8 @@
 사장님, 손님, 상인회가 보는 화면을 눌러 볼 수 있는 시안입니다. 서버와 데이터베이스 없이 움직입니다. 화면 설명, 시연 순서, 실제로 되는 것과 가상인 것은 [docs/mockups.md](docs/mockups.md)에 있습니다.
 
 ```bash
-PORT=3000 node demo/server.mjs
-# http://localhost:3000/service.html  첫 화면, 사장님, 손님
+node demo/server.mjs
+# http://localhost:3000               첫 화면, 사장님, 손님
 # http://localhost:3000/office.html   상인회
 ```
 
@@ -45,6 +45,7 @@ PORT=3000 node demo/server.mjs
 | 위치 | 내용 |
 |-|-|
 | `demo/service.html`, `demo/office.html` | 지금 기준이 되는 목업 |
+| `demo/archive/` | 이전 데모와 앞 단계 시안. 지금 화면이 아님 |
 | `docs/design-system.md` | 색, 글자, 부품, 움직임 규칙 |
 | `apps/web/` | 이 저장소로 옮기기 전에 만든 Next.js 화면. `demo/web`과 별개이며 API에 연결되어 있지 않음 |
 | `docs/data-sources.md`, `docs/data-analysis/` | 발표 숫자의 출처와 다시 계산하는 스크립트 |

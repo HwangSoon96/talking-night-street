@@ -1,37 +1,22 @@
-# 클릭형 데모: Map-First 말하는 밤골목
+# 시연 목업
 
-> 업데이트: 2026-12-16 · 관련: [Map-First 서비스 기획안](../docs/service-plan.md) · [MVP 범위](../docs/mvp-scope.md)
+지금 기준이 되는 화면은 `service.html`(첫 화면, 사장님, 손님)과 `office.html`(상인회)이다.
 
-- **실제 카카오맵 라이브 데모 (권장 · 설치 없이 즉시 실행)**: [`server.mjs`](./server.mjs) + [`kakao-live.html`](./kakao-live.html)
-  ```bash
-  # 프로젝트 루트 또는 apps/web/.env.local 에 NEXT_PUBLIC_KAKAO_JS_KEY 설정 후:
-  node demo/server.mjs
-  ```
-- **사장님·QR·손님 한 번에 보기 (실제 카카오맵)**: [`service.html`](./service.html). 3000번 주소로 열어야 지도가 나옵니다.
-  ```bash
-  PORT=3000 node demo/server.mjs   # http://localhost:3000/service.html
-  ```
-  시연 순서: `조건과 비용`에서 3집으로 낮추고 저장 → `함께 열지 결정` → `문 열기 전`에서 "열었어요" → 손님 화면의 예시 문장 → 한식집 "길 찾기" → 사장님 "만석이에요" → "국수집 보기" → 국수집 "길 찾기" → 가운데 QR 두 번 → `상인회 화면`
-  QR 생성은 [`vendor/qrcode.js`](./vendor/qrcode.js)(Kazuhiko Arase, MIT), 아이콘은 Phosphor Icons(MIT)입니다.
-  태블릿 화면: 위쪽 `사장님 태블릿`, `손님 태블릿`, `세로로`로 바꿔 봅니다. 실제 태블릿에서는 `service.html?app=owner#hi`(사장님), `service.html?app&from=yajang`(손님)을 열면 크기와 방향에 맞춰 바뀝니다.
-- **상인회 밤 기록 (별도 페이지)**: [`office.html`](./office.html). 같은 서버에서 http://localhost:3000/office.html 로 엽니다. 같은 브라우저의 `service.html`에서 누른 길 찾기, 만석, 도착이 "방금 시연에서 누른 밤"으로 나옵니다. 다른 기기와는 이어지지 않습니다.
-- **Next.js 전체 웹앱**: [`../apps/web/`](../apps/web/) (`npm install && npm run dev`)
-- **오프라인 단독 실행 프로토타입 (API 키 없이 열기)**: [`index.html`](./index.html)
-- **참고 (이전 2대 휴대폰 폼 버전)**: [`Main.dc.html`](./Main.dc.html) + [`canvas.json`](./canvas.json)
+저장소 루트에서 실행한다. 설치할 것은 없다.
 
-## 무엇을 체험할 수 있나?
+```bash
+node demo/server.mjs
+```
 
-상단 탭으로 **🏪 낮 · 사장님 (Spike Map)**과 **🌙 밤 · 손님 (Alley Light Corridor Map)**을 오가며, 양쪽의 상태(불 켜짐 · 손님 찜 수 · QR 방문 · 2차 릴레이)가 실시간으로 연동되는 흐름을 확인할 수 있습니다.
+| 주소 | 화면 |
+|---|---|
+| http://localhost:3000 | 첫 화면. 대답을 고르면 사장님, QR, 손님을 한 번에 본다 |
+| http://localhost:3000/office.html | 상인회 |
 
-### 1. 낮 · 사장님 모드 (`Spike Map + 골목 대화`)
-- **서울 전체 ↔ 건대·화양동 줌인**: 서울 전역의 야간 매출·유동 스파이크를 확인하고, 건대 달빛야장(치솟은 붉은 스파이크)과 580m 옆 화양사거리 골목(꺼진 회색 스파이크)의 격차를 줌인해 확인합니다.
-- **지도 위 골목 대화**: 추천 질문(`왜 금요일이 유리해?` / `직원 더 쓰면 남아?` / `손님이 어떻게 알고 와?`)을 눌러 인라인 손익 계산기와 3중 자동 홍보 구조를 확인합니다.
-- **조건부 불 켜기**: `N곳 이상` 조건 + 야간 대표 메뉴 한 줄 + **객단가 보장 야간 드롭**을 선택해 판정을 실행하면, 성사 시 **지도 위 화양사거리가 황금빛 스파이크로 점등**됩니다. (조건을 `5곳` 이상으로 올리면 미성사 테스트 가능)
-- **실시간 수익 체감**: `'열었어요'`를 켜고 손님 모드에서 `사장님 가게` QR을 찍으면, **예상 추가 매출 vs 손익분기 프로그레스 바**가 실시간으로 올라갑니다.
+화면 설명, 시연 순서, 실제로 되는 것과 가상인 것은 [docs/mockups.md](../docs/mockups.md)에 있다.
 
-### 2. 밤 · 손님 모드 (`Alley Light Corridor & Relay Map`)
-- **Bubble Map 대신 Corridor & Relay Map**: 골목 스케일에서 원이 겹치지 않도록 **혼잡 구역(빨강) → 능동로13길 7분 도보 흐름선(황금) → 5곳 가로등 가게 노드**로 표현했습니다. (`서울 야간 지도` ↔ `화양사거리 골목 줌인` 전환 가능)
-- **2가지 진입 시나리오 비교**: `저녁 1차 QR(자체 유입)` ↔ `야장 대기 QR(외부 유입)` 토글로 각 상황의 안내 문구를 비교할 수 있습니다.
-- **3초 취향 하이라이트**: `전체 / 국물·2차 / 호프·안주 / 조용한 한잔 / 달빛상품권`을 누르면 **지도 위 해당하는 가게 불빛만 밝게 강조**됩니다.
-- **야간 드롭 찜하기 → 사장님 환류**: `[오늘 밤 찜하기]`를 누르면 상단 및 사장님 Spike Map의 **손님 찜 수(`23팀 → 24팀`)**가 실시간으로 늘어납니다.
-- **QR 방문 인증 → 2차 릴레이 점등**: `[도착 · 가게 QR 찍기]`를 누르면 **지도 위에 걸어서 1분 거리 옆집 2차 가게로 녹색/황금 점선 릴레이 아크**가 연결됩니다.
+`archive/`에는 이전 기획의 데모와 앞 단계 시안을 모아 두었다. 시연에는 쓰지 않는다.
+
+`api/`, `core/`, `agent/`, `web/`은 실제 서비스 코드다. 실행 방법은 [README.md](../README.md)에 있다.
+
+QR 생성은 [vendor/qrcode.js](vendor/qrcode.js)(Kazuhiko Arase, MIT), 아이콘은 Phosphor Icons(MIT)다.

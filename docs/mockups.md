@@ -7,12 +7,12 @@
 ## 여는 방법
 
 ```bash
-PORT=3000 node demo/server.mjs
+node demo/server.mjs
 ```
 
 | 주소 | 보이는 것 |
 |---|---|
-| `http://localhost:3000/service.html` | 첫 화면. 대답을 고르면 사장님, QR, 손님을 한 번에 본다 |
+| `http://localhost:3000` | 첫 화면. 대답을 고르면 사장님, QR, 손님을 한 번에 본다 |
 | `http://localhost:3000/service.html?app=owner#hi` | 사장님 화면만 |
 | `http://localhost:3000/service.html?app&from=yajang` | 야장 QR을 찍은 손님 화면만 |
 | `http://localhost:3000/office.html` | 상인회 화면 |
@@ -101,7 +101,7 @@ PORT=3000 node demo/server.mjs
 | `demo/office.html` | 지금 기준이 되는 상인회 목업 |
 | `demo/server.mjs` | 목업을 열고 카카오맵 키를 넣어 주는 작은 서버 |
 | `demo/vendor/qrcode.js` | QR 생성(MIT) |
-| `demo/guest.html`, `owner.html`, `owner-variants*.html`, `color-systems.html`, `design-preview.html` | 앞 단계 시안. 비교용으로 남겼다 |
-| `demo/index.html`, `kakao-live.html`, `Main.dc.html` | 이전 기획의 데모. 새 기능의 근거로 쓰지 않는다 |
+| `demo/index.html`, `guest.html` | `service.html`로 넘겨 주는 주소 |
+| `demo/archive/` | 이전 기획의 데모와 앞 단계 시안. 비교용이며 새 기능의 근거로 쓰지 않는다 |
 
 색, 글자, 움직임 규칙은 [design-system.md](design-system.md)에 있다.
