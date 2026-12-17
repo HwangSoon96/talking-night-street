@@ -17,7 +17,10 @@
 .
 ├─ docker-compose.yml   # PostgreSQL 16
 ├─ .env.example
-├─ docs/3_prd_v2_2.md   # 구현 기준 문서
+├─ AGENTS.md           # 공통 작업 지침 (Codex, Claude Code)
+├─ CLAUDE.md           # @AGENTS.md 참조
+├─ docs/PRD.md         # 최신 요구사항 (작업 기준)
+├─ docs/3_prd_v2_2.md  # 최초 원본 (수정하지 않음)
 └─ demo/
    ├─ api/main.py       # FastAPI 진입점 (A)
    ├─ api/ops/          # 가게 상태·안내·경로·보고서 (B)
@@ -114,13 +117,11 @@ Remove-Item Env:RUN_CLAUDE_TEST
 
 | 담당 | 브랜치 | 수정 범위 |
 |-|-|-|
-| A · 나경 | `feat/agent` | `demo/api/main.py`, `demo/core/`, `demo/agent/`, `demo/tests/test_agent*`, `demo/requirements.txt`, `docker-compose.yml` |
-| B · 태순 | `feat/ops` | `demo/api/ops/`, `demo/api/collect/`, `demo/tests/test_ops*`, `demo/data/` |
-| C · 정민 | `feat/web` | `demo/web/**`, `docs/` (발표·배포) |
+| A · 나경 | `feat/agent` | `demo/agent/`, `demo/core/`, `demo/api/main.py` |
+| B · 태순 | `feat/ops` | `demo/api/ops/`, `demo/api/collect/`, `demo/data/` |
+| C · 정민 | `feat/web` | `demo/web/` |
 
-- 자기 범위 밖 파일을 고쳐야 하면 담당자에게 먼저 알리기
-- 푸시 전 `git pull --rebase`, `main`에는 PR로 합치기 (리뷰 승인 없이 셀프 머지 가능)
-- `fixtures/night.json`과 PRD 7절 API 계약은 셋이 합의해서만 변경
+담당 범위, 브랜치, 공통 계약, 테스트, 커밋, PR 규칙은 [AGENTS.md](AGENTS.md)에 있다.
 
 ## 사용 데이터
 
