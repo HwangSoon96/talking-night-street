@@ -66,7 +66,7 @@ const INITIAL: DemoState = {
 };
 
 // 손님 화면과 사장님 화면을 다른 탭에 띄워도 같은 상태를 봅니다.
-const KEY = "alley-lights-demo-v2";
+const KEY = "talking-night-street-demo-v2";
 const listeners = new Set<() => void>();
 let state = INITIAL;
 let loaded = false;
@@ -155,7 +155,7 @@ export function recordVisit(from: FromKey, patch: Partial<Visit>) {
 /** 지금 저장된 시연 상태를 바로 읽습니다. 화면 밖(효과, 이벤트)에서 씁니다. */
 export const currentDemo = getSnapshot;
 
-const LAST_FROM = "alley-lights-last-from-v2";
+const LAST_FROM = "talking-night-street-last-from-v2";
 
 /** 마지막으로 안내를 본 출발지와 때. 야장 QR과 가게 QR이 다른 탭에서 열려도 이어지게 localStorage에도 둡니다. */
 export function rememberFrom(from: FromKey) {

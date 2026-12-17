@@ -1,4 +1,4 @@
-# Alley Lights — 말하는 밤골목
+# Talking Night Street — 말하는 밤골목
 
 야장 옆 골목이 사장님에게 말을 걸어, 손님 오는 밤에만 가게들이 함께 엽니다.
 

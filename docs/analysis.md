@@ -1,4 +1,4 @@
-# 기획 파악: 말하는 밤골목 (Alley Lights)
+# 기획 파악: 말하는 밤골목 (Talking Night Street)
 
 > 원문: [`proposal/preliminary-proposal.md`](./proposal/preliminary-proposal.md) (PDF: [`proposal/preliminary-proposal.pdf`](./proposal/preliminary-proposal.pdf))
 > 이 문서는 예선 기획안을 개발 관점에서 다시 정리한 것입니다. 기획안에 없는 내용은 **[해석]** 또는 **[미정]**으로 표시했습니다.
@@ -167,13 +167,13 @@
 | 10 | 가게 마스터의 범위(인허가 반경 200m 일반음식점 106곳 vs 상권 외식 130곳) | 시드 데이터, 상권 코드 매칭 |
 | 11 | EPSG:5174 → WGS84 변환 파라미터 | 5174(구 Bessel 중부원점)는 변환 파라미터(towgs84)에 따라 수백 m 오차가 날 수 있어 검증 필요 |
 | 12 | "짝수 주"의 기준(ISO 주차 등) | 달력 규칙 |
-| 13 | 서비스 이름: 레포 이름 Alley Lights와 서비스명 "말하는 밤골목"의 관계 | README·화면 표기 |
+| 13 | 서비스 이름: 레포 이름 Talking Night Street와 서비스명 "말하는 밤골목"의 관계 | README·화면 표기 |
 | 14 | 본선 일정과 데모 형식 | 작업 계획 |
 
 ## 12. 제안하는 레포 구조 [해석]
 
 ```
-alley_lights/
+talking-night-street/
 ├── docs/                 # 기획·분석 문서 (현재)
 ├── apps/web/             # Next.js 모바일 웹 (사장·손님·상인회 화면)
 ├── services/api/         # FastAPI: 규칙 엔진, 브리핑, 약속/판정 API

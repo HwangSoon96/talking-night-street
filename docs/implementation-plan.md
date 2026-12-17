@@ -16,7 +16,7 @@
 ```
 
 ```
-alley_lights/
+talking-night-street/
 ├── apps/web/            # Next.js
 ├── services/api/
 │   ├── engine/          # 손익 · 성사 판정 · 달력 · 넘기기 상태 (+ 테스트)

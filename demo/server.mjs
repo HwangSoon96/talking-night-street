@@ -188,5 +188,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, "0.0.0.0", () => {
-  console.log(`Alley Lights Live Kakao Map server listening on http://localhost:${PORT}`);
+  console.log(`Talking Night Street Live Kakao Map server listening on http://localhost:${PORT}`);
 });
