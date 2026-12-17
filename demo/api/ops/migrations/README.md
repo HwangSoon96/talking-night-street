@@ -1,0 +1,1 @@
+-- B 관리: public_data 스키마 + app 운영 테이블(shop_states, guide_qrs, search_logs, link_logs, sales_logs)

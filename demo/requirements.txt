@@ -1,0 +1,12 @@
+# 담당 A. 버전 고정은 A가 첫 통합 전에 확정
+fastapi
+uvicorn[standard]
+pydantic
+httpx
+pytest
+pyproj
+psycopg[binary]
+langgraph
+langchain
+langchain-anthropic
+anthropic

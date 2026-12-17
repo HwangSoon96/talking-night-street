@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-12-18T15:00:00+09:00",
+  "mode": "snapshot",
+  "sources": [
+    {
+      "source_id": "OA-21224",
+      "name": "서울시 지하철 호선별 역별 시간대별 승하차 인원",
+      "provider": "서울특별시",
+      "table": "public_data.seoul_subway",
+      "period": {"from": "YYYY-MM-DD", "to": "YYYY-MM-DD"},
+      "collected_at": "YYYY-MM-DDTHH:MM:SS+09:00",
+      "rows": 0,
+      "errors": []
+    }
+  ]
+}

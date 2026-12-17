@@ -1,0 +1,22 @@
+# 로컬 DB: docker compose up -d postgres  (담당 A)
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: night
+      POSTGRES_PASSWORD: night
+      POSTGRES_DB: night
+      TZ: Asia/Seoul
+      PGTZ: Asia/Seoul
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U night -d night"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:
