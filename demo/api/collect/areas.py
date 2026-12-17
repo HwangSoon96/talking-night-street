@@ -7,7 +7,7 @@ from functools import lru_cache
 from psycopg.types.json import Jsonb
 from pyproj import Transformer
 
-from api.collect import licenses
+from api.collect import licenses, seoul_api
 
 SOURCE_ID = "OA-15560"
 SERVICE = "TbgisTrdarRelm"
@@ -22,16 +22,26 @@ def to_wgs84() -> Transformer:
 
 
 def area(row: dict) -> dict | None:
-    try:
-        lon, lat = to_wgs84().transform(float(row["XCNTS_VALUE"]), float(row["YDNTS_VALUE"]))
-    except (KeyError, ValueError):
+    x, y = seoul_api.number(row.get("XCNTS_VALUE")), seoul_api.number(row.get("YDNTS_VALUE"))
+    if x is None or y is None or not row.get("TRDAR_CD"):
         return None
+    lon, lat = to_wgs84().transform(x, y)
     return {"code": row["TRDAR_CD"], "name": row["TRDAR_CD_NM"], "kind": row["TRDAR_SE_CD_NM"],
             "gu": row["SIGNGU_CD_NM"], "dong": row["ADSTRD_CD_NM"], "dong_code": row["ADSTRD_CD"],
-            "lat": round(lat, 6), "lon": round(lon, 6), "area_m2": float(row["RELM_AR"] or 0)}
+            "lat": round(lat, 6), "lon": round(lon, 6), "area_m2": seoul_api.number(row.get("RELM_AR"))}
 
 
 def load(conn, areas: list[dict], as_of: str, mode: str = "snapshot") -> int:
+    if not areas:
+        raise seoul_api.FetchError(f"{SERVICE}: no area")
+    with conn.transaction():
+        conn.execute("DELETE FROM public_data.seoul_area WHERE source_id = %s AND area_id = %s "
+                     "AND observed_at = %s AND mode = %s",
+                     (SOURCE_ID, AREA_ID, f"{as_of}T00:00:00+09:00", mode))
+        return insert(conn, areas, as_of, mode)
+
+
+def insert(conn, areas: list[dict], as_of: str, mode: str) -> int:
     with conn.cursor() as cur:
         cur.executemany(
             "INSERT INTO public_data.seoul_area (source_id, area_id, observed_at, row_key, mode, "

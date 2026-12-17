@@ -181,8 +181,9 @@ def test_incomplete_paging_raises_without_the_key(monkeypatch):
 def test_genuine_duplicates_stop_after_two_unchanged_passes(monkeypatch):
     monkeypatch.setattr(licenses.time, "sleep", lambda _: None)
     calls = []
-    rows = licenses.fetch_all("k", "S", fetch=lambda *_: calls.append(1) or ([{"MGTNO": "a"}] * 2, 2))
-    assert [r["MGTNO"] for r in rows] == ["a"] and len(calls) == 3
+    page = [{"MGTNO": str(i)} for i in range(99)] * 2
+    rows = licenses.fetch_all("k", "S", fetch=lambda *_: calls.append(1) or (page, 100))
+    assert len(rows) == 99 and len(calls) == 3
 
 
 from api.collect import living
@@ -300,7 +301,8 @@ def serve(monkeypatch, bodies):
 
 def test_error_body_on_a_later_page_is_not_treated_as_the_end(monkeypatch):
     import pytest
-    first = {"S": {"list_total_count": 2000, "RESULT": {"CODE": "INFO-000"}, "row": [{"MGTNO": "a"}]}}
+    first = {"S": {"list_total_count": 2000, "RESULT": {"CODE": "INFO-000"},
+                   "row": [{"MGTNO": str(i)} for i in range(1000)]}}
     serve(monkeypatch, [first, {"RESULT": {"CODE": "ERROR-500", "MESSAGE": "서버 오류"}}])
     with pytest.raises(licenses.FetchError) as error:
         licenses.fetch_pass("secret-key", "S")
@@ -332,3 +334,96 @@ def test_reloading_the_same_day_replaces_that_snapshot(db):
     licenses.load(db, licenses.alley_stores([license_row(x, y, name="갑")], "OA-18656"), "OA-18656", "2026-12-18")
     licenses.load(db, licenses.alley_stores([license_row(x, y, name="을")], "OA-18656"), "OA-18656", "2026-12-18")
     assert [s["name"] for s in store.alley_stores(db)] == ["을"]
+
+
+def test_an_empty_latest_snapshot_does_not_fall_back_to_older_shops(db):
+    import pyproj
+    back = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:5174", always_xy=True)
+    x, y = back.transform(127.0683, 37.5464)
+    licenses.load(db, licenses.alley_stores([license_row(x, y)], "OA-18681"), "OA-18681", "2026-12-17")
+    licenses.load(db, [], "OA-18681", "2026-12-18")
+    assert store.alley_stores(db) == []
+
+
+def test_stable_passes_need_nearly_every_row(monkeypatch):
+    import pytest
+    monkeypatch.setattr(licenses.time, "sleep", lambda _: None)
+    with pytest.raises(licenses.FetchError):
+        licenses.fetch_all("k", "S", fetch=lambda *_: ([{"MGTNO": "a"}], 18354))
+
+
+def test_nan_coordinates_are_dropped():
+    assert licenses.lat_lon({"X": "NaN", "Y": "1"}) is None
+    assert licenses.lat_lon({"X": None, "Y": None}) is None
+
+
+def test_short_pages_and_no_data_after_the_first_page_raise(monkeypatch):
+    import pytest
+    full = {"S": {"list_total_count": 2000, "RESULT": {"CODE": "INFO-000"},
+                  "row": [{"MGTNO": str(i)} for i in range(1000)]}}
+    serve(monkeypatch, [{"S": {"list_total_count": 2000, "RESULT": {"CODE": "INFO-000"}, "row": []}}])
+    with pytest.raises(licenses.FetchError, match="short page"):
+        licenses.fetch_pass("k", "S")
+    serve(monkeypatch, [full, {"RESULT": {"CODE": "INFO-200"}}])
+    with pytest.raises(licenses.FetchError, match="INFO-200"):
+        licenses.fetch_pass("k", "S")
+    serve(monkeypatch, [full, {"S": {"list_total_count": 1500, "RESULT": {"CODE": "INFO-000"},
+                                     "row": [{"MGTNO": "x"}] * 500}}])
+    with pytest.raises(licenses.FetchError, match="total changed"):
+        licenses.fetch_pass("k", "S")
+
+
+def test_odd_bodies_raise_fetch_errors(monkeypatch):
+    import pytest
+    for body in ([1, 2], {"RESULT": None}, {"S": {"RESULT": {"CODE": "INFO-000"}, "list_total_count": "abc", "row": []}}):
+        serve(monkeypatch, [body])
+        with pytest.raises(seoul_api.FetchError):
+            seoul_api.page("k", "S", 1, 10)
+
+
+def test_living_days_need_all_24_hours():
+    assert living.parse(living_rows(hours=[21, 22, 23])) == {}
+
+
+def test_dong_range_handles_longer_codes_and_missing_dongs():
+    import pytest
+    dongs = ["11215710", "1121571000", "11215720"]
+    read = lambda i: {"ADMDONG_CD": dongs[i - 1]}
+    assert stay.dong_range("11215710", len(dongs), read) == (1, 1)
+    with pytest.raises(stay.FetchError, match="not found"):
+        stay.dong_range("11215715", len(dongs), read)
+
+
+def test_stay_collect_reads_only_the_dong_range_and_stops_when_complete(monkeypatch):
+    monkeypatch.setattr(stay.time, "sleep", lambda _: None)
+    monkeypatch.setattr(stay, "PAGE", 4)
+    table = ([stay_row(dong="11215700", hour=str(h)) for h in range(5)]
+             + [stay_row(hour=str(h)) for h in range(18, 24)]
+             + [stay_row(dong="11215720", hour=str(h)) for h in range(5)])
+    calls = []
+
+    def request(key, start, end):
+        calls.append((start, end))
+        assert 1 <= start <= end <= len(table)
+        return table[start - 1:end], len(table)
+
+    monkeypatch.setattr(stay, "request", request)
+    rows = stay.collect("k")
+    assert sorted(int(r["ST_TIMEZN_CD"]) for r in rows) == list(range(18, 24))
+    assert max(end for _, end in calls) <= len(table)
+
+
+def test_stay_load_rejects_mixed_days(db):
+    import pytest
+    other = {**stay_row(), "ETL_YMD": "20261213"}
+    with pytest.raises(stay.FetchError):
+        stay.load(db, [stay.cell(stay_row()), stay.cell(other)])
+
+
+def test_manifest_counts_only_its_mode_and_known_tables(db):
+    import pytest
+    living.load(db, living.parse(living_rows()), mode="live")
+    [pop] = [s for s in manifest.build(db)["sources"] if s["source_id"] == "OA-23016"]
+    assert pop["rows"] == 0
+    with pytest.raises(ValueError):
+        manifest.source_entry(db, "x", "x", "x", "seoul_area WHERE false")

@@ -6,6 +6,8 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from psycopg import sql
+
 SEOUL = ZoneInfo("Asia/Seoul")
 SOURCES = (
     ("OA-21224", "행정동별 지하철 총 승차 승객수", "서울특별시", "seoul_subway"),
@@ -21,13 +23,21 @@ SOURCES = (
 )
 
 
-def source_entry(conn, source_id: str, name: str, provider: str, table: str) -> dict:
+TABLES = {source[3] for source in SOURCES}
+
+
+def source_entry(conn, source_id: str, name: str, provider: str, table: str,
+                 mode: str = "snapshot") -> dict:
+    if table not in TABLES:
+        raise ValueError(f"unknown table {table}")
     first, last, rows = conn.execute(
-        f"SELECT min(observed_at), max(observed_at), count(*) FROM public_data.{table} "
-        "WHERE source_id = %s", (source_id,)).fetchone()
+        sql.SQL("SELECT min(observed_at), max(observed_at), count(*) FROM {} "
+                "WHERE source_id = %s AND mode = %s").format(sql.Identifier("public_data", table)),
+        (source_id, mode)).fetchone()
     collected, errors = conn.execute(
-        "SELECT max(collected_at), coalesce(array_agg(error) FILTER (WHERE error IS NOT NULL), "
-        "'{}') FROM public_data.ingest_manifest WHERE source_id = %s", (source_id,)).fetchone()
+        "SELECT max(collected_at), coalesce(array_agg(error ORDER BY collected_at) "
+        "FILTER (WHERE error IS NOT NULL), '{}') FROM public_data.ingest_manifest "
+        "WHERE source_id = %s AND mode = %s", (source_id, mode)).fetchone()
     day = lambda value: value.astimezone(SEOUL).date().isoformat() if value else None
     return {"source_id": source_id, "name": name, "provider": provider,
             "table": f"public_data.{table}",
@@ -39,14 +49,14 @@ def source_entry(conn, source_id: str, name: str, provider: str, table: str) -> 
 def build(conn, mode: str = "snapshot", now: datetime | None = None) -> dict:
     now = (now or datetime.now(SEOUL)).astimezone(SEOUL)
     return {"generated_at": now.isoformat(timespec="seconds"), "mode": mode,
-            "sources": [source_entry(conn, *source) for source in SOURCES]}
+            "sources": [source_entry(conn, *source, mode=mode) for source in SOURCES]}
 
 
 def main(database_url: str, path: str) -> None:
     import psycopg
     with psycopg.connect(database_url) as conn:
         manifest = build(conn)
-    Path(path).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+    Path(path).write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(path, sum(s["rows"] for s in manifest["sources"]), "행")
 
 

@@ -55,15 +55,9 @@ def event_key(row: dict) -> str:
 
 
 def fetch_day(key: str, day: date) -> list[dict]:
-    rows, start = [], 1
-    while True:
-        found, total = seoul_api.page(key, SERVICE, start, start + PAGE - 1,
-                                      f"%20/%20/{day.isoformat()}", label=day.isoformat(), timeout=30)
-        rows += found
-        if start + PAGE > total:
-            return rows
-        start += PAGE
-        time.sleep(PAUSE_SECONDS)
+    rows, _ = seoul_api.paged(key, SERVICE, PAGE, f"%20/%20/{day.isoformat()}", label=day.isoformat(),
+                              timeout=30, pause=lambda: time.sleep(PAUSE_SECONDS))
+    return rows
 
 
 def load(conn, day: date, rows: list[dict], mode: str = "snapshot") -> int:

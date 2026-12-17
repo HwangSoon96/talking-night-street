@@ -426,10 +426,11 @@ def crowd_status(conn, ctx: Ctx, area: str = "POI015") -> dict | None:
 
 
 def alley_stores(conn, mode: str = "snapshot") -> list[dict]:
-    found = rows(conn, "SELECT l.payload FROM public_data.seoul_licenses l "
-                       "WHERE l.area_id = %(area)s AND l.mode = %(mode)s AND l.observed_at = ("
-                       "SELECT max(observed_at) FROM public_data.seoul_licenses m "
-                       "WHERE m.source_id = l.source_id AND m.area_id = l.area_id "
-                       "AND m.mode = l.mode)",
-                 {"area": licenses.AREA_ID, "mode": mode})
-    return sorted((r["payload"] for r in found), key=lambda s: (s["kind"], s["name"]))
+    found = rows(conn, "WITH latest AS (SELECT source_id, max(observed_at) AS observed_at "
+                       "FROM public_data.ingest_manifest WHERE source_id = ANY(%(feeds)s) "
+                       "AND area_id = %(area)s AND mode = %(mode)s AND error IS NULL "
+                       "GROUP BY source_id) "
+                       "SELECT l.payload FROM public_data.seoul_licenses l JOIN latest USING "
+                       "(source_id, observed_at) WHERE l.area_id = %(area)s AND l.mode = %(mode)s",
+                 {"feeds": list(licenses.FEEDS), "area": licenses.AREA_ID, "mode": mode})
+    return sorted((r["payload"] for r in found), key=lambda s: (s["kind"], s["name"], s["id"]))
