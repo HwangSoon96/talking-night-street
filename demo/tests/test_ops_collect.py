@@ -71,3 +71,31 @@ def test_ticket_evidence_falls_back_when_no_payments(db):
     sales.load(db, zero, sales.SALES[1], sales.SALES[0])
     found = store.ticket_evidence(db)
     assert found["ticket"] == 67000 and "저장된 시연값" in found["source"]
+
+
+from api.collect import events
+
+
+def event_row(lat="37.5410", lot="127.0710", start="2026-12-25", end="2026-12-25", title="골목 공연"):
+    return {"TITLE": title, "GUNAME": "광진구", "LAT": lat, "LOT": lot,
+            "STRTDATE": f"{start} 00:00:00.0", "END_DATE": f"{end} 00:00:00.0",
+            "HMPG_ADDR": f"https://culture.seoul.go.kr/x?{title}"}
+
+
+def test_only_single_day_events_near_konkuk_count():
+    assert events.nearby_single_day(event_row())
+    assert not events.nearby_single_day(event_row(end="2026-12-27"))
+    assert not events.nearby_single_day(event_row(lat="37.5812", lot="127.0040"))
+    assert not events.nearby_single_day(event_row(lat="", lot="0"))
+
+
+def test_nearby_event_marks_the_night_as_candidate(db):
+    from datetime import date as day
+    from core.ports import Ctx
+    from core.samples import NIGHT
+    events.load(db, day(2026, 12, 25), [event_row(), event_row(lat="37.58", lot="127.00",
+                                                               title="먼 공연")])
+    ctx = Ctx("x", 1, NIGHT["night"], NIGHT["now"], "owner", "H", "o", 1)
+    found = store.candidate(db, ctx)
+    assert found["event"] is True and "골목 공연" in found["source"]
+    assert "먼 공연" not in found["source"]

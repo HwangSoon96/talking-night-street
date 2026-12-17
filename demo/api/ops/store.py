@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from psycopg import pq
 from psycopg.rows import dict_row, tuple_row
 
-from api.collect import sales, subway
+from api.collect import events, sales, subway
 from api.ops import candidate as candidate_rules
 from api.ops import guide as guide_rules
 from api.ops import report, rules
@@ -334,9 +334,25 @@ def subway_nights(conn, mode: str) -> dict[date, float]:
     return {r["observed_at"].astimezone(SEOUL).date(): r["payload"]["night"] for r in found}
 
 
+def nearby_events(conn, night: date) -> list[dict]:
+    found = rows(conn, "SELECT payload FROM public_data.seoul_events WHERE source_id = %(source)s "
+                       "AND observed_at = %(day)s",
+                 {"source": events.SOURCE_ID, "day": f"{night.isoformat()}T00:00:00+09:00"})
+    return [r["payload"] for r in found if events.nearby_single_day(r["payload"])]
+
+
 def fixture_candidate() -> dict:
     snapshot = fixture()["candidate"]
     return {**snapshot, "source": f"{SUBWAY_SOURCE}, {snapshot['as_of']}까지 8주(저장된 시연값)"}
+
+
+def with_event(found: dict, conn, night: date) -> dict:
+    nearby = nearby_events(conn, night)
+    if not nearby:
+        return found
+    titles = ", ".join(sorted(e["TITLE"] for e in nearby)[:2])
+    return {**found, "event": True,
+            "source": f"{found['source']}; 서울시 문화행사 정보(OA-15486) 건대입구역 1km 안 하루 행사: {titles}"}
 
 
 def candidate(conn, ctx: Ctx, mode: str = "snapshot") -> dict:
@@ -346,13 +362,14 @@ def candidate(conn, ctx: Ctx, mode: str = "snapshot") -> dict:
     else:
         usable = [d for d in nights if d <= now_of(ctx).date()]
         as_of = max(usable) if usable else None
-    ratio = None if as_of is None else candidate_rules.night_ratio(
-        nights, date.fromisoformat(ctx.night), as_of)
+    night = date.fromisoformat(ctx.night)
+    ratio = None if as_of is None else candidate_rules.night_ratio(nights, night, as_of)
     if ratio is None:
-        return fixture_candidate()
+        return with_event(fixture_candidate(), conn, night)
     start = as_of - timedelta(days=candidate_rules.WINDOW_WEEKS * 7 - 1)
-    return {"ratio": ratio, "event": False, "as_of": as_of.isoformat(), "mode": mode,
-            "source": f"{SUBWAY_SOURCE}, {start.isoformat()}~{as_of.isoformat()}"}
+    return with_event({"ratio": ratio, "event": False, "as_of": as_of.isoformat(), "mode": mode,
+                       "source": f"{SUBWAY_SOURCE}, {start.isoformat()}~{as_of.isoformat()}"},
+                      conn, night)
 
 
 def crowd_summary(conn, ctx: Ctx, port: NightPort, mode: str = "snapshot") -> dict:
