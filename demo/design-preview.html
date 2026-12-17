@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>말하는 밤골목 디자인 시안</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+@font-face{font-family:"Sign Fallback";src:local("AppleSDGothicNeo-Bold"),local("Apple SD Gothic Neo Bold"),local("Malgun Gothic Bold"),local("NotoSansKR-Bold")}
+/* 1단계: 값. 화면에서 직접 쓰지 않는다 */
+:root{
+  --navy-950:#101930;--navy-900:#17233f;--navy-800:#22315a;--navy-600:#274690;--navy-300:#b4c0dc;
+  --gray-600:#56617a;--gray-500:#717c92;--gray-200:#dce1ea;--gray-100:#f1f4f8;--white:#ffffff;
+  --lamp-500:#ffb81c;--lamp-100:#fff1cf;--tent-600:#c8402f;--tent-300:#ff9b87;--tent-100:#fdebe8;
+}
+/* 2단계: 역할. 화면은 이 이름만 쓴다 */
+[data-theme=night]{
+  --bg:var(--navy-900);--surface:var(--navy-800);--sunken:var(--navy-950);
+  --text:var(--white);--text-sub:var(--navy-300);--border:#6f80ad;
+  --action:var(--white);--on-action:var(--navy-900);--missed-text:var(--tent-300);
+}
+[data-theme=day]{
+  --bg:var(--gray-100);--surface:var(--white);--sunken:var(--gray-200);
+  --text:var(--navy-900);--text-sub:var(--gray-600);--border:var(--gray-500);
+  --action:var(--navy-600);--on-action:var(--white);--missed-text:var(--tent-600);
+}
+:root{--lit:var(--lamp-500);--on-lit:var(--navy-900);--missed:var(--tent-600);--on-missed:var(--white);
+  --sign:"Do Hyeon","Sign Fallback","Pretendard Variable","Apple SD Gothic Neo",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.6 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;background:var(--gray-100);color:var(--navy-900)}
+button{font:inherit;color:inherit;cursor:pointer}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}
+a{color:var(--navy-600)}
+[data-theme]{background:var(--bg);color:var(--text)}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.wrap{max-width:1120px;margin:auto;padding:0 20px}
+
+/* 시연 무대 */
+.stage{padding:36px 0 56px}
+.stage h1{font:400 clamp(32px,4.6vw,54px)/1.15 var(--sign);text-wrap:balance}
+.guide{display:flex;gap:12px 20px;align-items:center;flex-wrap:wrap;margin:22px 0 24px;min-height:52px}
+.guide p{font-size:19px;font-weight:700;flex:1 1 300px}
+.guide small{display:block;font-size:15px;font-weight:500;color:var(--text-sub)}
+.small-btn{min-height:44px;padding:0 16px;border:1px solid var(--border);border-radius:8px;background:none;font-weight:700;font-size:16px}
+.tabs{display:none}
+.phones{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start}
+.device>h2{font-size:17px;margin-bottom:10px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.device>h2 span{font-weight:500;font-size:15px;color:var(--text-sub)}
+.phone{height:750px;overflow:auto;border-radius:26px;border:1px solid var(--navy-600);padding:20px 18px;display:flex;flex-direction:column;gap:16px;scrollbar-width:thin}
+.device[data-now=true] .phone{box-shadow:0 0 0 3px var(--white)}
+.fake{font-size:14px;color:var(--text-sub)}
+.voice{font:400 27px/1.25 var(--sign);text-wrap:pretty}
+.crowd{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--text-sub)}
+.crowd b{background:var(--missed);color:var(--on-missed);border-radius:5px;padding:1px 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:44px;min-width:44px;padding:0 9px;border:1px solid var(--border);border-radius:8px;background:none;font-weight:700;font-size:16px}
+.chip[aria-pressed=true]{background:var(--action);color:var(--on-action);border-color:var(--action)}
+[data-hint=true]{outline:3px dashed var(--text);outline-offset:4px}
+
+/* 간판 기둥: 이 시안의 주인공 */
+.pole{position:relative;display:grid;gap:8px;padding:0 10px}
+.pole::before,.pole::after{content:"";position:absolute;top:-6px;bottom:-14px;width:5px;background:#7282ad}
+.pole::before{left:0}.pole::after{right:0}
+.sign{position:relative;z-index:1;width:calc(100% + 20px);margin:0 -10px;padding:12px 16px 11px;border:0;border-radius:5px;background:var(--lit);color:var(--on-lit);text-align:left;display:grid;grid-template-columns:1fr auto;gap:0 10px;box-shadow:0 0 24px rgb(255 184 28/.28)}
+.sign .name{font:400 33px/1.15 var(--sign)}
+.sign .until{text-align:right;font-weight:700;font-size:16px;line-height:1.2;align-self:center}
+.sign .until b{font:400 27px/1 var(--sign);font-variant-numeric:tabular-nums}
+.sign .seen{font-size:15px;font-weight:500;align-self:end}
+.sign .go{font-size:16px;font-weight:800;text-align:right;text-decoration:underline;text-underline-offset:4px;align-self:end}
+button.sign:hover{background:#ffc544}
+.phone>.sign,.mirror .sign{width:100%;margin:0}
+.sign:focus-visible{outline-color:var(--white)}
+.sign.off{background:#33426c;color:#e4e9f5;box-shadow:none}
+.sign.on-now{animation:on .9s steps(1) both}
+.sign.off-now{animation:off .8s steps(1) both;pointer-events:none}
+@keyframes on{0%{background:#33426c;color:#e4e9f5;box-shadow:none}25%{background:var(--lit);color:var(--on-lit)}35%{background:#33426c;color:#e4e9f5}55%,100%{background:var(--lit);color:var(--on-lit)}}
+@keyframes off{0%{background:var(--lit);color:var(--on-lit)}25%{background:#33426c;color:#e4e9f5;box-shadow:none}40%{background:var(--lit);color:var(--on-lit)}60%,100%{background:#33426c;color:#e4e9f5;box-shadow:none}}
+
+.primary{width:100%;min-height:56px;border:0;border-radius:10px;background:var(--action);color:var(--on-action);font-weight:800;font-size:18px;padding:8px 14px}
+.quiet{width:100%;min-height:48px;border:1px solid var(--border);border-radius:10px;background:none;font-weight:700;font-size:16px}
+.road{width:100%;height:330px;display:block}
+.road text{font:400 19px var(--sign)}
+.road .lamp{animation:lamp .4s both}.road .lamp:nth-of-type(2){animation-delay:.25s}.road .lamp:nth-of-type(3){animation-delay:.5s}.road .lamp:nth-of-type(4){animation-delay:.75s}
+@keyframes lamp{from{fill:#33426c}}
+
+/* 사장님 */
+.mirror{background:var(--navy-900);margin:-20px -18px 0;padding:16px 18px 18px;color:var(--white)}
+.mirror p{font-size:15px;margin-bottom:8px;color:var(--navy-300)}
+.big{width:100%;min-height:78px;border:2px solid var(--border);border-radius:12px;background:var(--surface);padding:10px 18px;text-align:left;font-size:22px;font-weight:800;line-height:1.3}
+.big small{display:block;font-size:15px;font-weight:500;color:var(--text-sub)}
+.big.primary{border-color:var(--action);background:var(--action);color:var(--on-action);min-height:104px;font-size:28px}
+.big.primary small{color:inherit}
+.stack{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:1fr auto;gap:8px}
+.row .quiet{width:72px;min-height:78px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+
+/* 상인회 */
+.fact{display:grid;grid-template-columns:62px 1fr;gap:4px 14px;padding:14px 0;border-top:1px solid var(--gray-200)}
+.fact .n{grid-row:span 2;height:62px;display:grid;place-items:center;border-radius:5px;font:400 34px/1 var(--sign);font-variant-numeric:tabular-nums}
+.n.missed{background:var(--missed);color:var(--on-missed)}.n.lit{background:var(--lit);color:var(--on-lit)}
+.n.zero{background:var(--sunken);color:var(--text)}
+.fact h3{font-size:17px;line-height:1.4}.fact p{font-size:15px;line-height:1.5;color:var(--text-sub)}
+.next{background:var(--surface);border-radius:10px;padding:14px 16px}.next h3{font-size:16px}
+.next p{font-size:17px;line-height:1.5}
+
+/* 설명 */
+.doc{padding:24px 0 80px}
+.doc section{padding:44px 0 0}
+.doc h2{font:400 32px/1.25 var(--sign);margin-bottom:12px}
+.doc section>p{max-width:42em;margin-bottom:14px}
+.story{display:grid;grid-template-columns:1fr 1fr;margin:20px 0}
+.story div{padding:26px 24px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.story b{font:400 30px/1.2 var(--sign)}
+.story .a{background:var(--tent-600);color:#fff}.story .b{background:var(--lamp-500);color:var(--navy-900)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:16px}
+th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--gray-200)}
+th{font-size:15px;color:var(--gray-600)}td:first-child{font-weight:700}
+.sw{display:inline-block;width:22px;height:22px;border-radius:4px;vertical-align:-5px;margin-right:8px;border:1px solid var(--gray-500)}
+.pairbox{display:inline-block;padding:4px 12px;border-radius:5px;font-weight:700}
+.types{display:grid;gap:14px}.types p{border-bottom:1px solid var(--gray-200);padding-bottom:14px}
+.types small{display:block;font:500 15px/1.5 "Pretendard Variable",sans-serif;color:var(--gray-600)}
+.states{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;padding:24px;border-radius:12px}
+.states p{font-size:15px;margin-top:8px;color:var(--text-sub)}.states .sign{width:100%;margin:0}
+.bul li{padding:9px 0;border-bottom:1px solid var(--gray-200);max-width:48em}
+@media(max-width:960px){
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:14px;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+  .tabs button{min-height:48px;border:0;background:none;font-weight:700}
+  .tabs button[aria-pressed=true]{background:var(--action);color:var(--on-action)}
+  .phones{grid-template-columns:minmax(0,420px);justify-content:center}
+  .tabs [data-hint=true]{outline-offset:-5px}.device{display:none}.device[data-tab=true]{display:block}.phone{height:auto;min-height:640px}
+}
+@media(max-width:640px){
+  .wrap{padding:0 14px}.stage{padding-top:22px}.guide{margin:14px 0}.story{grid-template-columns:1fr}
+  .doc thead{display:none}.doc tr{display:block;padding:12px 0;border-bottom:1px solid var(--gray-200)}.doc td{display:block;border:0;padding:3px 0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div class="stage" data-theme="night"><div class="wrap">
+  <h1>한 가게가 놓친 손님을 골목이 이어받는다</h1>
+  <div class="guide"><p id="guide" aria-live="polite"></p><button class="small-btn" id="reset" type="button">처음부터</button></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="phones">
+    <div class="device" data-id="owner"><h2>사장님 <span>한식집</span></h2><div class="phone" data-theme="day" id="owner"></div></div>
+    <div class="device" data-id="guest"><h2>손님 <span>야장 가게의 QR로 들어옴</span></h2><div class="phone" data-theme="night" id="guest"></div></div>
+    <div class="device" data-id="office"><h2>상인회 <span>이번 밤, 진행 중</span></h2><div class="phone" data-theme="day" id="office"></div></div>
+  </div>
+</div></div>
+
+<div class="doc"><div class="wrap">
+  <section>
+    <h2>빨강은 놓친 손님, 노랑은 불 켜진 가게</h2>
+    <p>서비스의 한 문장을 두 색으로 옮겼습니다. 이 두 색은 장식이나 일반 버튼에 쓰지 않습니다. 그래서 화면에 노랑이 보이면 언제나 “지금 갈 수 있는 곳” 또는 “이어진 손님”입니다.</p>
+    <div class="story"><div class="a"><b>놓친 손님</b><span>혼잡한 야장, 만석, 미충족 탐색, 돌려보낸 팀</span></div><div class="b"><b>이어받은 골목</b><span>주문 가능한 가게, 길 찾기, 도착 확인</span></div></div>
+    <div class="scroll"><table><thead><tr><th>색</th><th>값</th><th>역할</th></tr></thead><tbody>
+      <tr><td><i class="sw" style="background:#ffb81c"></i>가로등</td><td>#FFB81C</td><td>켜진 가게와 이어진 기록에만</td></tr>
+      <tr><td><i class="sw" style="background:#c8402f"></i>천막</td><td>#C8402F</td><td>혼잡과 놓친 손님에만</td></tr>
+      <tr><td><i class="sw" style="background:#17233f"></i>밤하늘</td><td>#17233F</td><td>손님 화면 바탕, 낮 화면의 글자</td></tr>
+      <tr><td><i class="sw" style="background:#274690"></i>골목</td><td>#274690</td><td>낮 화면의 가장 중요한 버튼 하나</td></tr>
+      <tr><td><i class="sw" style="background:#f1f4f8"></i>새벽</td><td>#F1F4F8</td><td>사장님과 상인회 화면 바탕</td></tr>
+    </tbody></table></div>
+  </section>
+  <section>
+    <h2>글자와 바탕의 명암비</h2>
+    <p>이 표는 화면을 열 때 실제 색으로 계산합니다. 본문 기준은 4.5:1 이상입니다.</p>
+    <div class="scroll"><table><thead><tr><th>쓰이는 곳</th><th>보기</th><th>명암비</th></tr></thead><tbody id="contrast"></tbody></table></div>
+  </section>
+  <section>
+    <h2>밤에는 간판을 읽는다</h2>
+    <p>손님 화면의 가게 목록은 건물 앞에 층층이 달린 간판입니다. 열면 켜지고, 만석이면 꺼집니다. 밤에 잠깐 볼 때는 밝은 바탕의 어두운 글자가 더 잘 읽힌다는 연구에 따라, 중요한 정보는 모두 켜진 간판 위에 둡니다.</p>
+    <div class="states" data-theme="night">
+      <div><div class="sign"><span class="name">국수집</span><span class="until"><b>23:40</b><br>까지 주문</span></div><p>주문 가능. 손님 화면에 보입니다.</p></div>
+      <div><div class="sign off"><span class="name">한식집</span><span class="until">만석</span></div><p>만석이나 재료 소진. 꺼진 뒤 손님 목록에서 사라집니다.</p></div>
+      <div><div class="sign off"><span class="name">한식집</span><span class="until">아직 안 열었어요</span></div><p>확인 전. 손님에게 보여 주지 않습니다.</p></div>
+    </div>
+  </section>
+  <section>
+    <h2>사람마다 다른 화면</h2>
+    <div class="scroll"><table><thead><tr><th>사용자</th><th>보는 상황</th><th>가장 먼저 보이는 것</th><th>화면 원칙</th></tr></thead><tbody>
+      <tr><td>손님</td><td>밤길에 서서 잠깐</td><td>켜진 가게와 마지막 주문</td><td>목록이 먼저, 길은 가게를 고른 뒤에</td></tr>
+      <tr><td>사장님</td><td>바쁜 주방, 젖은 손</td><td>손님에게 보이는 우리 간판</td><td>높이 78px 이상의 버튼, 한 번에 끝내기, 언제든 되돌리기</td></tr>
+      <tr><td>상인회</td><td>다음 날 책상 앞</td><td>놓친 기록과 이어진 기록</td><td>숫자마다 뜻과 다음 할 일을 함께</td></tr>
+    </tbody></table></div>
+  </section>
+  <section>
+    <h2>글꼴은 두 가지</h2>
+    <div class="types">
+      <p><span style="font:400 40px/1.2 var(--sign)">국수집 23:40까지</span><small>Do Hyeon 27~54px. 간판, 골목의 말, 큰 숫자에만 씁니다.</small></p>
+      <p><span style="font-size:22px;font-weight:800">돌려보낸 손님 +1팀</span><small>Pretendard 800, 18~28px. 버튼.</small></p>
+      <p>걸어서 8분이면 도착해요. 22:27에 사장님이 확인했어요.<small>Pretendard 400~500, 본문 17px. 보조 글자도 14px보다 작게 쓰지 않습니다.</small></p>
+    </div>
+  </section>
+  <section>
+    <h2>심사장에서 보여 주는 법</h2>
+    <ul class="bul">
+      <li>세 화면을 나란히 띄웁니다. 사장님이 누르면 손님 화면의 간판이 바로 켜지고 꺼집니다.</li>
+      <li>첫 장면은 간판 하나가 켜지는 순간입니다. 움직임은 여기에 집중하고 다른 곳은 조용하게 둡니다.</li>
+      <li>위쪽 안내가 다음에 누를 것을 한 번에 하나씩 알려 줍니다.</li>
+      <li>본선 앱에서는 글꼴을 서버에 함께 올리고 영상도 준비합니다. 행사장 인터넷이 끊겨도 보여 줄 수 있어야 합니다.</li>
+    </ul>
+  </section>
+  <section>
+    <h2>근거와 한계</h2>
+    <ul class="bul">
+      <li><a href="https://pubmed.ncbi.nlm.nih.gov/28166901/">훑어 읽기 연구(2017)</a>와 <a href="https://www.nngroup.com/articles/dark-mode/">Nielsen Norman Group 정리</a>: 어두운 곳에서도 밝은 바탕의 어두운 글자가 유리했습니다. 우리 간판 화면을 직접 시험한 결과는 아닙니다.</li>
+      <li><a href="https://www.khan.co.kr/article/202112130806001">서울디지털재단 고령층 접근성 표준 보도</a>: 글자 14포인트 이상, 복잡한 글꼴 피하기, 익숙한 말 쓰기를 권합니다. 이 시안의 본문은 17px, 보조 글자는 14~16px이라 이 기준을 모두 채운다고 말할 수는 없습니다.</li>
+      <li><a href="https://github.com/daangn/seed-design">당근 SEED</a>: 색의 값과 역할을 나누는 구조를 참고했습니다.</li>
+      <li>달빛야장의 공식 로고와 색은 찾지 못했습니다. 공식 색이 있으면 겹치지 않는지 확인해야 합니다.</li>
+      <li>손님 의향 화면은 판정에 쓸지 정해지지 않아 넣지 않았습니다. ‘확인 안 됨’은 업종별로 세는 안으로 그렸습니다.</li>
+    </ul>
+  </section>
+</div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id), NUM=['한','한','두','세','네'];
+const SHOPS=[{id:'noodle',name:'국수집',kind:'국수',last:'23:40',seen:'22:27'},{id:'cafe',name:'카페',kind:'카페',last:'23:30',seen:'22:24'},{id:'korean',name:'한식집',kind:'한식',last:'23:30',seen:'22:30'},{id:'snack',name:'분식집',kind:'분식',last:'23:20',seen:'22:18'}];
+let S,tab='owner',timer;
+const fresh=()=>({mine:'wait',fullOnce:false,want:'아무거나',view:'list',pick:null,unmet:{},unknown:{},away:0,routes:{},arrive:{},flash:null});
+const open=()=>SHOPS.filter(s=>s.id!=='korean'||S.mine==='open');
+const sum=o=>Object.keys(o).length;
+const steps=()=>[
+  [S.mine!=='wait'||S.fullOnce,'owner','사장님 화면에서 ‘열었어요’를 눌러 보세요','손님 화면에 간판 하나가 켜집니다'],
+  [S.fullOnce,'owner','이번에는 ‘만석’을 눌러 보세요','손님이 헛걸음하지 않게 간판이 꺼집니다'],
+  [S.unmet['한식'],'guest','손님 화면에서 ‘한식’을 찾아보세요','찾았지만 못 먹은 수요가 기록됩니다'],
+  [sum(S.routes),'guest','대신 켜져 있는 국수집을 눌러 보세요','놓친 손님을 옆 가게가 이어받습니다'],
+  [sum(S.arrive),'guest','‘가게 QR 찍기’를 눌러 도착해 보세요','도착했다는 기록이며 결제는 아닙니다'],
+  [false,'office','상인회 화면에 방금 누른 기록이 남았어요','다음 달에 무엇을 바꿀지 정할 근거가 됩니다']];
+const step=()=>{const a=steps(),i=a.findIndex(s=>!s[0]);return{i,s:a[i]}};
+const hint=(i,ok=true)=>step().i===i&&ok?' data-hint="true"':'';
+
+function ownerView(){
+  const on=S.mine==='open',full=S.mine==='full'||S.mine==='soldout';
+  const label={wait:'아직 안 열었어요',full:'만석',soldout:'재료 소진',closed:'영업 끝'}[S.mine];
+  return `<div class="mirror"><p>손님에게는 지금 이렇게 보여요</p><div class="sign ${on?'':'off'} ${S.flash==='on'?'on-now':''}"><span class="name">한식집</span><span class="until">${on?'<b>23:30</b><br>까지 주문':label}</span></div></div>
+  <p class="voice">${on?'사장님, 간판을 켰어요.':full?'손님을 다른 집으로 안내할게요.':S.mine==='closed'?'오늘도 고생하셨어요.':'사장님, 오늘은 네 집이 함께 열기로 했어요.'}</p>
+  <div class="stack">${S.mine==='wait'||S.mine==='closed'?`<button class="big primary" data-do="open"${hint(0)}>열었어요<small>누르면 손님 화면에 간판이 켜져요</small></button>`:
+   full?`<button class="big primary" data-do="open">다시 받아요<small>누르면 간판이 다시 켜져요</small></button>`:
+   `<button class="big" data-do="full"${hint(1)}>만석<small>자리가 나면 다시 켤 수 있어요</small></button><button class="big" data-do="soldout">재료 소진<small>잘못 눌러도 되돌릴 수 있어요</small></button>`}
+   <div class="row"><button class="big" data-do="away">돌려보낸 손님 +1팀<small>오늘 ${S.away}팀</small></button><button class="quiet" data-do="back" aria-label="돌려보낸 손님 한 팀 빼기" ${S.away?'':'disabled'}>빼기</button></div></div>
+  ${on||full?'<div class="pair" style="grid-template-columns:1fr"><button class="quiet" data-do="close">닫았어요</button></div>':''}<p class="fake">가상 가게의 시연 화면이에요. 금요일 22:30</p>`;
+}
+function signs(){
+  const list=open();let all=S.flash==='off'?SHOPS:list;
+  return `<div class="pole">${all.map(s=>`<button class="sign ${s.id==='korean'&&S.flash?S.flash+'-now':''} ${s.id==='korean'&&S.flash==='off'?'off':''}" data-go="${s.id}"${s.id==='noodle'?hint(3):''}><span class="name">${s.name}</span><span class="until"><b>${s.last}</b><br>까지 주문</span><span class="seen">${s.seen}에 사장님 확인</span><span class="go">길 찾기</span></button>`).join('')}</div>`;
+}
+function guestView(){
+  const p=SHOPS.find(s=>s.id===S.pick);
+  if(S.view==='route')return `<p class="voice">${p.name}까지 걸어서 8분이에요.</p>
+   <svg class="road" viewBox="0 0 300 330" role="img" aria-label="야장에서 ${p.name}까지 가는 길 약도"><path d="M70 292 V205 H215 V74" fill="none" stroke="#22315a" stroke-width="40" stroke-linejoin="round"/><path d="M70 292 V205 H215 V74" fill="none" stroke="#b4c0dc" stroke-width="3" stroke-dasharray="3 10" stroke-linecap="round"/><circle class="lamp" cx="36" cy="236" r="8" fill="#ffb81c"/><circle class="lamp" cx="120" cy="171" r="8" fill="#ffb81c"/><circle class="lamp" cx="182" cy="171" r="8" fill="#ffb81c"/><circle class="lamp" cx="249" cy="126" r="8" fill="#ffb81c"/><rect x="20" y="284" width="100" height="38" rx="4" fill="#c8402f"/><text x="70" y="310" fill="#fff" text-anchor="middle">야장</text><rect x="150" y="30" width="130" height="46" rx="4" fill="#ffb81c"/><text x="215" y="60" fill="#17233f" text-anchor="middle">${p.name}</text></svg>
+   <p>마지막 주문은 <b>${p.last}</b>이고, 22:38쯤 도착해요.</p><div class="stack" style="margin-top:auto"><button class="primary" data-arrive="${p.id}"${hint(4)}>가게 QR 찍기</button><button class="quiet" data-list>다른 가게 보기</button></div><p class="fake">길을 설명하는 약도예요. 실제 지도는 아니에요.</p>`;
+  if(S.view==='arrived')return `<p class="voice">잘 오셨어요. ${p.name}이에요.</p><div class="sign"><span class="name">${p.name}</span><span class="until"><b>${p.last}</b><br>까지 주문</span></div><p>도착한 기록을 남겼어요. 이름과 연락처는 받지 않아요.</p><button class="quiet" data-list style="margin-top:auto">골목 다시 보기</button><p class="fake">가상 가게의 시연 화면이에요.</p>`;
+  const n=open().length,match=S.want==='아무거나'||open().some(s=>s.kind===S.want),unk=!match&&(S.mine==='wait');
+  const msg=S.want==='아무거나'?`저희 골목은 지금 ${NUM[n]} 집이 켜져 있어요.`:match?`${S.want}, 지금 주문할 수 있어요.`:unk?'한식집은 아직 열었는지 확인되지 않았어요.':'지금은 주문 가능한 한식집이 없어요.';
+  return `<p class="crowd"><b>붐빔</b> 건대입구역, 22:25 기준</p><div><p class="voice">${msg}</p><p>${match?'걸어서 약 8분이면 도착해요.':'대신 이 집들은 주문을 받고 있어요.'}</p></div>
+  <div class="chips" role="group" aria-label="찾는 음식">${['아무거나','한식','국수','분식','카페'].map(k=>`<button class="chip" data-want="${k}" aria-pressed="${S.want===k}"${k==='한식'?hint(2,S.mine==='full'||S.mine==='soldout'):''}>${k}</button>`).join('')}</div>
+  ${signs()}<p class="fake" style="margin-top:auto">가상 가게와 가상 혼잡도예요. 본선에서는 서울 실시간 도시데이터를 써요.</p>`;
+}
+function fact(n,cls,t,d){return `<div class="fact"><span class="n ${n?cls:'zero'}">${n}</span><h3>${t}</h3><p>${d}</p></div>`}
+function officeView(){
+  const u=sum(S.unmet),r=Object.values(S.routes),a=sum(S.arrive);
+  const next=u?`한식을 찾다 못 찾은 탐색이 ${u}건이에요. 이런 기록이 쌓이면 한식 가게 추가 모집을 검토해 보세요.`:S.away?`돌려보낸 손님이 ${S.away}팀이에요. 어느 시간에 몰리는지 살펴보세요.`:'아직 기록이 적어요. 조금 더 지켜볼게요.';
+  return `<p class="voice">${(u||S.away)&&a?'놓친 손님도, 이어진 손님도 있어요.':u||S.away?'오늘 밤 놓친 손님이 보여요.':'오늘 밤의 기록을 세고 있어요.'}</p><div>
+  ${fact(u,'missed','미충족 탐색',u?'한식을 찾았지만 주문할 곳이 없었어요':'찾는 음식이 없었던 경우를 세요')}
+  ${fact(S.away,'missed','돌려보낸 손님','사장님이 직접 누른 팀 수예요')}
+  ${fact(r.length,'lit','길 찾기로 이어짐',r.length?`야장 가게에서 ${r.join(', ')}으로`:'가게에서 가게로 이어진 기록이에요')}
+  ${fact(a,'lit','도착 확인',a?'가게 QR을 찍었어요. 결제 수는 아니에요':'도착해서 가게 QR을 찍은 기록이에요')}</div>
+  <div class="next"><h3>다음에 정할 것</h3><p>${next}</p></div><p class="fake" style="margin-top:auto">가상 자료예요. 한 손님이 여러 기록을 남길 수 있어 서로 더하지 않아요.</p>`;
+}
+function draw(focus){
+  for(const [id,f] of [['owner',ownerView],['guest',guestView],['office',officeView]]){const el=$(id),top=el.scrollTop;el.innerHTML=f();el.scrollTop=top}
+  const {i,s}=step(), reopen=i===2&&S.mine==='open';
+  const w=reopen?['','owner','‘만석’을 한 번 더 눌러 주세요','한식집이 꺼진 상태에서 찾아볼게요']:s;
+  $('guide').innerHTML=`${w[2]}<small>${w[3]}</small>`;
+  document.querySelectorAll('.device').forEach(d=>{d.dataset.now=d.dataset.id===w[1];d.dataset.tab=d.dataset.id===tab});
+  $('tabs').innerHTML=[['owner','사장님'],['guest','손님'],['office','상인회']].map(([k,l])=>`<button type="button" data-tab="${k}" aria-pressed="${tab===k}"${w[1]===k&&tab!==k?' data-hint="true"':''}>${l}</button>`).join('');
+  if(focus)document.querySelector(focus)?.focus({preventScroll:true});
+}
+function flash(k){S.flash=k;clearTimeout(timer);timer=setTimeout(()=>{S.flash=null;draw()},950)}
+function search(k){S.want=k;if(k==='아무거나'||open().some(s=>s.kind===k))return;(S.mine==='wait'?S.unknown:S.unmet)[k]=1}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;let f;
+  if(b.id==='reset'){clearTimeout(timer);S=fresh();tab='owner'}
+  else if(d.tab){tab=d.tab;f=`#tabs [data-tab=${tab}]`}
+  else if(d.do){const a=d.do;f=`[data-do=${a}]`;
+    if(a==='open'){S.mine='open';flash('on');f='[data-do=full]'}
+    if(a==='full'||a==='soldout'){S.mine=a;S.fullOnce=true;flash('off');f='[data-do=open]'}
+    if(a==='close'){const was=S.mine==='open';S.mine='closed';if(was)flash('off');f='[data-do=open]'}
+    if(a==='away')S.away++;if(a==='back')S.away=Math.max(0,S.away-1)}
+  else if(d.want){search(d.want);f=`[data-want="${d.want}"]`}
+  else if(d.go){const s=SHOPS.find(x=>x.id===d.go);S.pick=s.id;S.view='route';S.routes[s.id]=s.name;f='[data-arrive]'}
+  else if(d.arrive){S.arrive[d.arrive]=1;S.view='arrived';f='#guest [data-list]'}
+  else if('list' in d){S.view='list';S.want='아무거나';f='[data-want]'}
+  else return;
+  draw(f);
+});
+/* 명암비: 선언한 색에서 바로 계산 */
+const lum=h=>{const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*c[0]+.7152*c[1]+.0722*c[2]};
+const ratio=(a,b)=>{const[x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return(x+.05)/(y+.05)};
+$('contrast').innerHTML=[['켜진 간판','#17233f','#ffb81c'],['꺼진 간판','#e4e9f5','#33426c'],['놓친 손님','#ffffff','#c8402f'],['밤 화면 본문','#ffffff','#17233f'],['밤 화면 보조 글자','#b4c0dc','#17233f'],['밤 화면 버튼','#17233f','#ffffff'],['낮 화면 본문','#17233f','#f1f4f8'],['낮 화면 보조 글자','#56617a','#f1f4f8'],['낮 화면 주요 버튼','#ffffff','#274690']].map(([n,f,b])=>{const r=ratio(f,b);return`<tr><td>${n}</td><td><span class="pairbox" style="color:${f};background:${b}">국수집 23:40</span></td><td>${r.toFixed(1)}:1 ${r>=4.5?'통과':'미달'}</td></tr>`}).join('');
+S=fresh();draw();
+</script>
+</body></html>

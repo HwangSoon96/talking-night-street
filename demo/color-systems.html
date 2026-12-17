@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시간과 날씨를 따르는 색 일곱 벌</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ececee;color:#111217;font:18px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0}ul{padding:0;list-style:none}button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0;touch-action:manipulation}a{color:inherit}
+:focus-visible{outline:4px solid #3b6cff;outline-offset:3px}
+.wrap{max-width:1240px;margin:auto;padding:36px 24px 80px}
+h1{font-size:40px;line-height:1.2;font-weight:700;letter-spacing:-.035em;margin-bottom:20px}
+h2{font-size:27px;letter-spacing:-.03em;line-height:1.3;font-weight:700}
+svg{display:block;flex:none}
+
+/* 한눈에 고르기 */
+.minis{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-bottom:34px}
+.mini{position:relative;text-align:center;border-radius:26px;padding:12px 0}.mini.on{background:#fff}
+.mini .box{height:326px;width:150px;margin:0 auto 10px;position:relative;overflow:hidden;border-radius:24px}
+.mini .ph{position:absolute;left:0;top:0;margin:0;transform:scale(.4144);transform-origin:0 0;box-shadow:none}
+.mini button.pick{font-weight:650;position:static;min-height:34px}.mini button.pick::after{content:"";position:absolute;inset:0;border-radius:26px}
+
+.ctl{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;margin:18px 0 26px}.grp{display:flex;gap:6px;flex-wrap:wrap}
+.grp button{min-height:50px;padding:0 20px;border-radius:25px;background:#fff;font-weight:600}.grp [aria-pressed=true]{background:#111217;color:#fff}
+.head p{max-width:760px;color:#3f414c;margin-top:6px}
+.stage{display:flex;gap:12px;justify-content:space-between}.col>h3{font-size:18px;font-weight:650;margin:0 0 12px 8px}
+
+/* 기기: 색은 모두 역할 변수로만 쓴다 */
+.ph{position:relative;width:362px;height:790px;border-radius:54px;overflow:hidden;isolation:isolate;box-shadow:0 0 0 9px #0b0b0e,0 0 0 10px #3a3a42,0 34px 60px -18px rgb(20 20 40/.38);margin:10px;display:flex;flex-direction:column;font-size:20px;line-height:1.42;color:var(--ink);background:var(--sky);text-align:left}
+.ph::before{content:"";position:absolute;z-index:9;left:50%;top:13px;width:108px;height:31px;border-radius:16px;background:#000;transform:translateX(-50%)}
+.sb{padding:15px 34px 0;font-size:17px;font-weight:650;height:50px;flex:none}
+.wx{display:flex;align-items:center;justify-content:space-between;padding:8px 22px 0;height:96px;flex:none}.wx b{display:block;font-size:25px;letter-spacing:-.03em;line-height:1.25}
+.ttl{padding:8px 22px 0;font-size:43px;font-weight:800;letter-spacing:-.055em;line-height:1.16}
+.sign{margin:16px 14px 0;border-radius:28px;padding:15px 22px 17px;font-weight:600}
+.sign .n{font-size:88px;font-weight:800;letter-spacing:-.05em;line-height:1.04;font-variant-numeric:tabular-nums}.sign .n small{font-size:38px;margin-left:5px}.sign .m{font-size:31px;font-weight:800;letter-spacing:-.04em;line-height:1.28}
+.sign.on{background:var(--lit);color:var(--litInk);box-shadow:0 0 44px color-mix(in srgb,var(--lit) 45%,transparent)}
+.sign.off{background:var(--card);color:var(--cardInk);box-shadow:inset 0 0 0 4px var(--cardInk)}
+.sign.calm{background:var(--card);color:var(--cardInk)}
+.base .sign.on{background:#0a0a12;color:#fff;box-shadow:none}.base .sign.on .n{color:var(--lit)}
+.lane{display:grid;grid-template-columns:repeat(4,1fr);margin:18px 14px 0;padding:14px 4px 12px;border-radius:24px;background:var(--card);color:var(--cardInk);text-align:center;font-size:19px;font-weight:700;line-height:1.3}
+.lane i{display:grid;place-items:center;width:34px;height:34px;margin:0 auto 6px;border-radius:11px;background:var(--lit);color:var(--litInk);box-shadow:inset 0 0 0 2px var(--litInk)}.lane .x i{background:none;color:var(--cardInk);box-shadow:inset 0 0 0 4px var(--cardInk)}.lane .y i{background:var(--cardInk);color:var(--card);box-shadow:none}.lane small{display:block;font-size:19px;font-weight:500}
+.rows{margin:12px 14px 0;border-radius:24px;background:var(--card);color:var(--cardInk);padding:6px 20px}.rows li{display:flex;justify-content:space-between;align-items:center;min-height:56px}.rows li+li{border-top:2px solid color-mix(in srgb,var(--cardInk) 22%,transparent)}.rows b{font-size:23px;letter-spacing:-.03em}
+.foot{margin-top:auto;padding:12px 14px 22px;display:grid;gap:12px}
+.bt{width:100%;min-height:66px;padding:8px 14px;font-size:23px;font-weight:750;letter-spacing:-.025em;border-radius:22px;background:var(--card);color:var(--cardInk);box-shadow:inset 0 0 0 2px var(--cardInk)}.bt.m{background:var(--btn);color:var(--btnInk);box-shadow:none}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.done{display:flex;align-items:center;gap:12px;min-height:66px;border-radius:22px;background:var(--card);color:var(--cardInk);padding:6px 8px 6px 18px;font-weight:650}.done p{flex:1;line-height:1.28}.done button{min-height:56px;padding:0 16px;border-radius:18px;font-weight:700;box-shadow:inset 0 0 0 2px var(--cardInk)}
+
+/* 유리: 이전 시안의 떠 있는 유리 막대, 빛 번짐, 전구 같은 불빛 */
+.glass .ph{background:var(--bloom)}
+.glass .sign.calm,.glass .sign.off,.glass .lane,.glass .rows,.glass .foot{background:linear-gradient(155deg,var(--spec),transparent 42%),var(--glass);color:var(--cardInk);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);box-shadow:inset 0 0 0 1px var(--rim),inset 0 1.5px 0 var(--rimTop),0 12px 30px -14px rgb(10 8 30/.4)}
+.glass .sign.off{box-shadow:inset 0 0 0 4px var(--cardInk),0 12px 30px -14px rgb(10 8 30/.4)}
+.glass .sign{border-radius:34px}.glass .lane,.glass .rows{border-radius:32px}
+.glass .sign.on{background:radial-gradient(95% 120% at 50% 0,color-mix(in oklab,var(--lit),#fff 62%),var(--lit) 58%,color-mix(in oklab,var(--lit),var(--litInk) 9%));box-shadow:0 0 60px color-mix(in srgb,var(--lit) 55%,transparent),inset 0 0 18px rgb(255 255 255/.65),inset 0 2px 1px rgb(255 255 255/.8)}
+.glass .base .sign.on,.glass .base.ph .sign.on{background:radial-gradient(circle,#1d1d2b 1.6px,transparent 2px) 0 0/8px 8px,#08080f;box-shadow:inset 0 0 0 1px rgb(255 255 255/.14),0 14px 34px -12px rgb(60 10 0/.5)}.glass .base .sign.on .n{text-shadow:0 0 24px rgb(255 190 50/.5)}
+.glass .lane{position:relative}.glass .lane::before{content:"";position:absolute;left:12.500%;right:12.500%;top:30px;height:3px;background:var(--cardInk);opacity:.4}
+.glass .lane i{position:relative;box-shadow:0 0 20px var(--lit),inset 0 0 0 2px var(--litInk);background:radial-gradient(circle at 50% 30%,#fffbe6,var(--lit) 68%);border-radius:12px}.glass .lane .x i{background:var(--solid);box-shadow:inset 0 0 0 4px var(--cardInk)}.glass .lane .y i{background:var(--cardInk);color:var(--solid);box-shadow:none}
+.glass .foot{margin:auto 12px 18px;padding:9px;border-radius:40px}
+.glass .bt{border-radius:32px;background:color-mix(in srgb,var(--cardInk) 10%,transparent)}.glass .bt.m{background:var(--btn)}.glass .two{gap:9px}
+.glass .done{background:none;border-radius:32px}.glass .done button{border-radius:28px}
+
+@media(prefers-reduced-transparency:reduce){.glass .sign.calm,.glass .sign.off,.glass .lane,.glass .rows,.glass .foot{background:var(--solid);-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+/* 하늘 지도 */
+.below{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:44px;margin-top:50px;align-items:start}
+.map{display:grid;grid-template-columns:auto repeat(4,1fr);gap:8px;align-items:center;margin-top:14px}.map span{font-weight:600;padding-right:8px}.map .h{text-align:center;padding:0}
+.map button{height:92px;border-radius:20px;background:var(--sky);color:var(--ink);font-weight:700;font-size:18px}.map .sel{box-shadow:0 0 0 3px #ececee,0 0 0 6px #111217}
+table{border-collapse:collapse;width:100%;margin-top:8px}td,th{text-align:left;padding:11px 12px 11px 0;border-top:1px solid #c6c7cf;vertical-align:middle;font-weight:400}th{font-weight:650;white-space:nowrap}.sw{display:flex;gap:5px}.sw i{width:40px;height:30px;border-radius:9px;box-shadow:inset 0 0 0 1px rgb(0 0 0/.18)}td:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.ref{margin-top:34px;max-width:860px;color:#3f414c}
+.gray .ph,.gray .map button{filter:grayscale(1)}.dim .ph{filter:blur(1.5px) contrast(.72) sepia(.28)}
+@media(max-width:1210px){.stage,.minis{overflow-x:auto;justify-content:flex-start}.stage{scroll-snap-type:x mandatory;padding-bottom:50px}.col{scroll-snap-align:center;flex:none}.minis{grid-template-columns:repeat(7,170px);padding:4px 0 8px}}
+@media(max-width:820px){.wrap{padding:24px 12px 60px}h1{font-size:30px}.below{grid-template-columns:minmax(0,1fr)}.map{gap:6px}.map button{height:64px;font-size:17px;border-radius:15px}table{font-size:17px}td,th{padding-right:8px}.sw{gap:3px}.sw i{width:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>시간과 날씨를 따르는 색 일곱 벌</h1>
+  <div class="minis" id="minis"></div>
+  <div class="head" id="head"></div>
+  <div class="ctl" id="ctl"></div>
+  <div class="stage" id="stage"></div>
+  <div class="below"><section><h2>하늘 지도</h2><div class="map" id="map"></div></section><section><h2>색의 역할</h2><table id="roles"></table></section></div>
+  <p class="ref" id="ref"></p>
+  <p id="live" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+</div>
+<script>
+const $=i=>document.getElementById(i);
+/* ---------- 색 계산 ---------- */
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255),lin=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4,gam=v=>v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055;
+const hex=a=>'#'+a.map(v=>Math.round(Math.min(1,Math.max(0,v))*255).toString(16).padStart(2,'0')).join('');
+const lum=h=>{const[r,g,b]=rgb(h).map(lin);return .2126*r+.7152*g+.0722*b},con=(a,b)=>{const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+const lab=h=>{const[r,g,b]=rgb(h).map(lin),l=Math.cbrt(.4122214708*r+.5363325363*g+.0514459929*b),m=Math.cbrt(.2119034982*r+.6806995451*g+.1073969566*b),s=Math.cbrt(.0883024619*r+.2817188376*g+.6299787005*b);return[.2104542553*l+.793617785*m-.0040720468*s,1.9779984951*l-2.428592205*m+.4505937099*s,.0259040371*l+.7827717662*m-.808675766*s]};
+const unl=([L,a,b])=>{const l=(L+.3963377774*a+.2158037573*b)**3,m=(L-.1055613458*a-.0638541728*b)**3,s=(L-.0894841775*a-1.291485548*b)**3;return[4.0767416621*l-3.3077115913*m+.2309699292*s,-1.2684380046*l+2.6097574011*m-.3413193965*s,-.0041960863*l-.7034186147*m+1.707614701*s]};
+const back=c=>{let k=1;for(;k>0;k-=.04){const u=unl([c[0],c[1]*k,c[2]*k]);if(u.every(v=>v>-.002&&v<1.002))return hex(u.map(gam))}return hex(unl([c[0],0,0]).map(gam))};
+const mix=(a,b,t)=>{const x=lab(a),y=lab(b);return back(x.map((v,i)=>v+(y[i]-v)*t))};
+/* 글자가 놓이는 모든 색점에서 7:1이 될 때까지 바탕의 밝기만 옮긴다. 색상은 건드리지 않는다. */
+const push=(c,ink,min)=>{const up=lum(ink)<.2,o=lab(c);let h=c;for(let i=0;i<60&&con(h,ink)<min;i++){o[0]=Math.min(1,Math.max(0,o[0]+(up?.01:-.01)));h=back(o)}return h};
+
+/* ---------- 색 시스템: 시간 3 × 날씨 4, 색점은 위·가운데·아래 ---------- */
+const W={sun:'맑음',cloud:'흐림',rain:'비',snow:'눈'},T={dusk:'해 질 녘',night:'밤',day:'낮'};
+const SYS={
+ base:{n:'지금 색',t:'골목 불빛',p:'시간만 따릅니다. 간판을 켜면 화면 전체가 노랗게 물들고, 날씨는 색에 나타나지 않습니다. 비교 기준으로 두었습니다.',kind:'base',lit:'#FFCF4D',di:'#1C0F00',
+  sky:{dusk:['#5D3FD0 #4A2D9C #17152B'],night:['#FFC93D #FFB42B #E97A3A'],day:['#FFC93D #FFB42B #E97A3A']},r:'이전 시안의 모두 합친 안에서 가져온 색입니다.'},
+ sky:{n:'서울 하늘',t:'창밖을 그대로 옮긴 색',p:'화면의 바탕이 지금 창밖 하늘입니다. 맑은 낮은 파랗고, 해가 지면 살구색, 비가 오면 청회색으로 가라앉습니다. 노란 간판은 날씨가 바뀌어도 그대로입니다.',kind:'grad',lit:'#FFD23F',di:'#10192B',
+  sky:{dusk:['#F39C86 #FFC08E #FFE3B8','#C9A9B5 #DDBFBE #EFDCD0','#2F4262 #46527A #5D5474','#B9BEDD #D6CFE3 #F3E3E6'],night:['#0B1A4A #1C2F73 #3A3F86','#1E2636 #2E3749 #3F4859','#0C2433 #153B4D #22525F','#2B3A66 #46558A #5A6592'],day:['#6FB4F2 #A9D3F7 #E6F2FB','#A9B8C9 #C5D0DB #E6EBF0','#8FA6BC #AEBFCE #D5DEE6','#D3E2F0 #E6EEF6 #FAFCFE']},
+  r:'<a href="https://www.behance.net/gallery/245180751/Samsung-Weather-App">Samsung Weather App</a>의 시간과 날씨마다 달라지는 하늘, <a href="https://www.behance.net/gallery/257873683/Skycast-Weather-App-Concept">Skycast</a>의 낮은 채도를 참고했습니다.'},
+ aqua:{n:'물빛 2027',t:'내년 유행색 두 개와 주황 간판',p:'Pantone 2027년 색인 아쿠아와 WGSN 2027년 색인 선명한 파랑을 낮과 밤에 나눠 썼습니다. 간판은 반대편 색인 주황이라 파란 바탕에서 가장 먼저 보입니다.',kind:'grad',lit:'#FF8A2B',di:'#071B33',
+  sky:{dusk:['#FFB38A #FFD2B0 #CFEDEA','#B5C9D6 #CFDCE2 #EFE3DA','#1F3FA8 #2C57C4 #22709B','#BFD9F2 #DDEBF7 #FFE9DC'],night:['#1B2BB8 #2236D6 #1E5FB0','#1D2A6B #2B3A85 #38508F','#06364A #0B5468 #11707C','#2A3FA8 #4159BC #4C78AC'],day:['#87CED2 #BFE7E6 #F1FAF8','#A9CFD1 #CBE0E0 #EDF3F2','#5FB9C4 #93D2D6 #CDEBEA','#D5F0F0 #E9F8F7 #FFFFFF']},
+  r:'<a href="https://www.washingtonpost.com/style/2026/12/01/pantone-names-aqua-splash-color-year-2027/">Pantone 2027 Aqua Splash</a>, <a href="https://www.wgsn.com/en/wgsn/press/press-releases/wgsn-and-coloro-reveal-colour-year-2027-luminous-blue-and-s-s-27-key">WGSN 2027 Luminous Blue와 Energy Orange</a>를 참고했습니다. 화면 값은 우리가 어림해 정한 것이며 공식 색상값이 아닙니다.'},
+ paper:{n:'색종이 간판',t:'오려 붙인 색면 위의 유리',p:'번지는 빛 대신 평평한 색면과 큰 도형을 씁니다. 유리 카드 뒤로 동그라미가 비쳐, 일곱 벌 가운데 유리의 형태가 가장 잘 보입니다.',kind:'flat',lit:'#F5B93A',di:'#17171C',sun:'#F0B043',cl:'#8E9A73',dr:'#3F4C8C',
+  sky:{dusk:['#EBA27A #EBA27A #F3C9A6','#CBC6AB #CBC6AB #DEDAC6','#434B80 #434B80 #333A68','#EBCFBC #EBCFBC #F6E8DC'],night:['#1F2747 #1F2747 #161C36','#494D43 #494D43 #373A33','#24406B #24406B #1A3054','#3B4F58 #3B4F58 #2C3D45'],day:['#CFE5F5 #CFE5F5 #F6EFE4','#D5D3E2 #D5D3E2 #EAE8F0','#A9BAD2 #A9BAD2 #CBD6E5','#F6EFE4 #F6EFE4 #FFFFFF']},
+  r:'<a href="https://www.behance.net/gallery/259041859/Beito-Weather-Tradition-App-Inspired-by-Ikko-Tanaka">Beito</a>가 다나카 잇코의 포스터에서 가져온 평평한 색면과 날씨 도형을 참고했습니다.'},
+ neon:{n:'젖은 네온',t:'비 오는 밤이 가장 예쁜 색',p:'진한 색이 서로 번지는 바탕입니다. 비가 오면 젖은 길에 비친 네온처럼 파랑과 자주가 깊어집니다. 일곱 벌 가운데 발표 화면에서 가장 화려합니다.',kind:'mesh',lit:'#FFE94A',di:'#1A0B2E',
+  sky:{dusk:['#FF9DBB #FFB27C #FFD98A','#BFA5E6 #D9B0DC #F3C9D4','#2A1E8C #5A23A8 #8A1F7E','#C9C4FF #F0C8F0 #FFE0E6'],night:['#2A0E6E #6A1590 #98184F','#2A2350 #453064 #5E3A66','#061A7A #1230C8 #7A1296','#2C2F8F #4A40AE #7A3F9E'],day:['#FFB6DB #FFCE80 #C6E6FF','#D9C6F0 #C9D2F5 #F2E4F5','#9CC0FF #B4D0FF #CFC2FF','#E6E9FF #F7E6FF #FFFFFF']},
+  r:'<a href="https://www.behance.net/gallery/259541861/Nature-Weather-App-UIUX-Design-Mobile-iPad">Nature</a>의 날씨마다 다른 진한 색 번짐을 참고했습니다.'},
+ lime:{n:'안개와 라임',t:'밤에도 밝은 바탕, 색은 간판 하나뿐',p:'시간과 날씨는 회색의 온도로만 드러나고, 진한 색은 켜진 간판에만 씁니다. 언제나 밝은 바탕에 어두운 글자라 글 읽기에 가장 유리합니다. 어두운 가게에서는 눈부실 수 있습니다.',kind:'grad',lit:'#CFFB3C',di:'#14170F',
+  sky:{dusk:['#F3E4D0 #F6ECDF #FCF8F1','#E2DCDA #EBE7E5 #F5F3F2','#C6CDE4 #D6DCEC #EBEEF6','#E3E2F4 #EDECF8 #F9F8FD'],night:['#CFD1F0 #DEE0F6 #F1F2FA','#CDD0D8 #DCDEE4 #ECEDF0','#B5C3DA #CBD5E5 #E6EBF2','#D6E2F6 #E6EEFA #F7F9FD'],day:['#EEF1E4 #F4F6EE #FFFFFF','#E0E4E6 #E9ECEE #F4F5F6','#D0DBE4 #DEE7ED #EFF3F5','#F0F4FB #F8FAFD #FFFFFF']},
+  r:'<a href="https://www.behance.net/gallery/250116953/Suno-Brand-Product-Design">Suno</a>의 무채색에 라임 하나, <a href="https://www.behance.net/gallery/257873683/Skycast-Weather-App-Concept">Skycast</a>의 안개 같은 회청색을 참고했습니다.'},
+ pocha:{n:'포장마차',t:'천막의 주황, 소주병의 초록',p:'우리나라 밤 골목에 실제로 있는 색입니다. 맑은 밤은 불 켜진 천막처럼 붉은 주황, 비 오는 밤은 소주병처럼 깊은 초록입니다. 간판은 천막 안 알전구의 연노랑입니다.',kind:'grad',lit:'#FFE27A',di:'#2A0E05',
+  sky:{dusk:['#F59A62 #FBB27A #FFD9AE','#DDAE95 #E8C3AD #F3DCCB','#1E5B3E #28694A #3A7048','#F0B5AE #F7CBC4 #FDE7E1'],night:['#B3200E #A82A0C #7C1A12','#4A2A20 #63392B #6E4232','#0E3D2A #17563A #1F6B45','#6B2338 #862C46 #8F3A50'],day:['#F3E3C8 #F8EDDA #FDF8EE','#E0D3C6 #EBE1D7 #F5EFE9','#A9C9A9 #C5DBC3 #E4EFE1','#F1DAD2 #F8E8E2 #FFF8F5']},
+  r:'WGSN 2027년 봄여름 색 가운데 <a href="https://www.wgsn.com/en/wgsn/press/press-releases/wgsn-and-coloro-reveal-colour-year-2027-luminous-blue-and-s-s-27-key">주황, 초록, 흙색</a>의 조합을 우리 골목의 물건으로 바꿔 본 안입니다. 특정 작품을 따르지 않았습니다.'}
+};
+/* 유리 뒤에서 번지는 빛 두 개. 켜진 간판의 색은 쓰지 않는다. */
+const GL={base:['#8A5BFF','#D0408A'],sky:['#4F7BFF','#9A6BFF'],aqua:['#19C7D4','#5B6BFF'],paper:['#F0B043','#D4603F'],neon:['#FF3FA4','#2F7BFF'],lime:['#AFBDF5','#F3CDB8'],pocha:['#FF6A2B','#E0345E']};
+const over=(c,t,a)=>{const x=rgb(c),y=rgb(t);return hex(x.map((v,i)=>v*(1-a)+y[i]*a))},rgba=(h,a)=>`rgb(${rgb(h).map(v=>Math.round(v*255)).join(' ')}/${a.toFixed(2)})`;
+const WK=Object.keys(W),memo={};
+function pal(id,t,w,off){
+ const key=id+t+w+!!off+S.mat;if(memo[key])return memo[key];
+ const s=SYS[id];let a=(id==='base'&&off?'#17182A #10111E #0D0E1A':(s.sky[t][WK.indexOf(w)]||s.sky[t][0])).split(' ');
+ const di=s.di,li='#FFFFFF',worst=i=>Math.min(...a.map(c=>con(c,i))),ink=worst(di)>=worst(li)?di:li,dark=ink===li;
+ a=a.map(c=>push(c,ink,7));
+ const card=push(dark?mix(a[2],'#05060C',.55):mix('#FFFFFF',a[1],.12),ink,9),btn=dark?'#FFFFFF':di,btnInk=dark?di:'#FFFFFF';
+ const sky=s.kind==='flat'?`linear-gradient(${a[0]} 0 74%,${a[2]} 74%)`:s.kind==='mesh'?`radial-gradient(90% 46% at 8% 6%,${a[0]},transparent),radial-gradient(90% 50% at 100% 38%,${a[1]},transparent),radial-gradient(120% 60% at 30% 100%,${a[2]},transparent),${mix(a[0],a[2],.5)}`:`linear-gradient(170deg in oklab,${a[0]},${a[1]} 48%,${a[2]})`;
+ const low=Math.min(...a.map(c=>con(c,ink)),con(mix(a[0],a[2],.5),ink));
+ const amber=id==='base'&&t!=='dusk'&&!off,cd=dark||amber,cInk=cd?li:di,amt={sun:.6,cloud:.16,rain:.24,snow:.3}[id==='base'?'sun':w];
+ let deep=cd?mix(a[2],'#07070F',.5):mix('#FFFFFF',a[2],.4),g=GL[id].map((c,i)=>push(mix(a[i+1],c,amt),cInk,4.5));if(amber){deep='#0D0E1A';g=['#8A3A52','#4A2468']}
+ /* 유리의 짙기: 가장 불리한 뒤 배경과 반사광까지 겹쳐도 7:1이 되는 가장 옅은 값 */
+ const tint=cd?mix(deep,'#05050C',.35):'#FFFFFF',behind=(amber?['#E97A3A','#6B2C58']:a).concat(deep,g);let al=cd?.3:.4;const worstG=()=>Math.min(...behind.map(c=>con(over(over(c,tint,al),cInk,.12),cInk)));while(al<.96&&worstG()<7)al+=.02;
+ const orb=s.kind==='flat'?`radial-gradient(circle at 88% 47%,${g[0]} 0 118px,transparent 119px),radial-gradient(circle at 6% 74%,${g[1]} 0 96px,transparent 97px),`:`radial-gradient(95% 34% at 104% 52%,${g[0]},transparent),radial-gradient(120% 40% at -8% 82%,${g[1]},transparent),radial-gradient(90% 26% at 92% 104%,${g[0]},transparent),`;
+ const bloom=amber?`radial-gradient(130% 68% at 50% 0,#FFC93D 0,#FFB42B 50%,#E97A3A 69%,#6B2C58 86%,transparent),radial-gradient(120% 42% at 104% 84%,#4A2468,transparent),radial-gradient(90% 30% at -8% 102%,#5E2440,transparent),#0D0E1A`:s.kind==='flat'?orb+a[0]:orb+`radial-gradient(130% 78% at 50% 0,${a[0]} 0,${a[1]} 46%,${a[2]} 72%,transparent),${deep}`;
+ const gl=S.mat==='glass';
+ return memo[key]={a,ink,dark,card:gl?over(deep,tint,al):card,cInk:gl?cInk:ink,cardLow:gl?worstG():con(card,ink),al,btn:gl?(cd?'#FFFFFF':di):btn,btnInk:gl?(cd?di:'#FFFFFF'):btnInk,sky,lit:s.lit,litInk:di,low,css:(gl?`--bloom:${bloom};--glass:${rgba(tint,al)};--solid:${over(deep,tint,al)};--spec:rgb(255 255 255/${cd?.12:.6});--rim:rgb(255 255 255/${cd?.22:.75});--rimTop:rgb(255 255 255/${cd?.5:1});`:'')+`--sky:${sky};--ink:${ink};--card:${card};--cardInk:${gl?cInk:ink};--btn:${gl?(cd?'#FFFFFF':di):btn};--btnInk:${gl?(cd?di:'#FFFFFF'):btnInk};--lit:${s.lit};--litInk:${di}`};
+}
+/* ---------- 날씨 그림: 색 말고 모양과 글로도 알린다 ---------- */
+function art(id,t,w,p){const s=SYS[id],f=s.kind==='flat',sun=f?s.sun:p.dark?'#FFF3C4':p.ink,c=f?(p.dark?'#C9CFB4':s.cl):p.ink,d=f?(p.dark?'#DDE3FF':s.dr):p.ink,k=p.a[0];
+ const ball=t==='night'?`<path d="M74 10a30 30 0 1030 38A26 26 0 0174 10z" fill="${sun}"/>`:f?`<circle cx="76" cy="38" r="32" fill="${sun}"/>`:`<g stroke="${p.ink}" stroke-width="5" stroke-linecap="round">${[0,45,90,135,180,225,270,315].map(d=>`<path d="M76 10V4" transform="rotate(${d} 76 40)"/>`).join('')}<circle cx="76" cy="40" r="19" fill="#FFF6D6"/></g>`;
+ const cl=(x=0,y=0)=>`<path transform="translate(${x} ${y})" d="M30 52a15 15 0 010-30 21 21 0 0140-5 17.500 17.500 0 0120 35z" fill="${c}" stroke="${k}" stroke-width="4"/>`;
+ return`<svg width="118" height="80" viewBox="0 0 118 80" aria-hidden="true">${w==='sun'?ball:w==='cloud'?`<g transform="translate(14 -4)">${ball}</g>${cl(-6,12)}`:w==='rain'?`${cl(6,-4)}<g stroke="${d}" stroke-width="6" stroke-linecap="round"><path d="M40 57l-5 15M62 57l-5 15M84 57l-5 15"/></g>`:`${cl(6,-4)}<g fill="${d}"><circle cx="38" cy="60" r="5"/><circle cx="62" cy="60" r="5"/><circle cx="86" cy="60" r="5"/><circle cx="50" cy="74" r="5"/><circle cx="74" cy="74" r="5"/></g>`}</svg>`}
+/* ---------- 화면 ---------- */
+const S={id:'sky',w:'sun',st:'open',go:'',view:'',mat:'glass'},tmp={sun:'3도',cloud:'2도',rain:'5도',snow:'영하 1도'},say={sun:'맑아요',cloud:'흐려요',rain:'비가 와요',snow:'눈이 와요'};
+const bt=(a,t,m)=>`<button type="button" data-a="${a}" class="bt ${m?'m':''}">${t}</button>`,ck='<svg width="20" height="20" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.500l4.500 4.500L18 6"/></svg>';
+const undo=(t,a)=>`<div class="done"><p>${t}</p><button type="button" data-a="${a}">되돌리기</button></div>`;
+function phone(id,t,w,st=S.st){
+ const full=st==='full',p=pal(id,t,w,t==='night'&&full),bad=w==='rain'||w==='snow';
+ const top=`<div class="sb">${{dusk:'5:00',night:'10:31',day:'11:00'}[t]}</div><div class="wx"><p><b>${say[w]}</b>${tmp[w]}</p>${art(id,t,w,p)}</div>`;
+ const body={
+  dusk:()=>`<div class="ttl">${bad?'그래도 오늘<br>여실까요?':'오늘 밤<br>여시나요?'}</div><div class="sign calm"><div class="m">이웃 두 집이<br>열겠다고 했어요</div><p style="margin-top:6px">3집 이상이면 여는 약속이에요.</p></div><ul class="lane">${[['국수집','y','열어요'],['분식집','y','열어요'],['카페','x','아직'],['우리',S.go==='go'?'y':'x',S.go==='go'?'열어요':S.go==='rest'?'쉬어요':'아직']].map(([n,c,s])=>`<li class="${c}"><i>${c==='y'?ck:''}</i>${n}<small>${s}</small></li>`).join('')}</ul><div class="foot">${S.go?undo(S.go==='go'?'열기로 했어요.':'오늘은 쉬기로 했어요.','undo'):`<div class="two">${bt('go','열게요')}${bt('rest','쉴게요')}</div>`}</div>`,
+  night:()=>`<div class="ttl">${full?'만석':'손님 받는 중'}</div><div class="sign ${full?'off':'on'}">${full?'<div class="m">손님을 옆 가게로<br>안내하고 있어요</div><p style="margin-top:6px">자리가 나면 아래를 눌러 주세요.</p>':'<p>마지막 주문까지</p><div class="n">59<small>분</small></div><p>2팀이 오고 있어요</p>'}</div><ul class="lane">${['국수집','한식집','분식집','카페'].map(n=>{const x=full&&n==='한식집';return`<li class="${x?'x':''}"><i></i>${n}<small>${x?'꺼짐':'켜짐'}</small></li>`}).join('')}</ul><div class="foot">${full?bt('open','다시 손님 받기',1):bt('full','만석이에요',1)}</div>`,
+  day:()=>`<div class="ttl"><span style="display:block;font-size:22px;letter-spacing:-.02em;font-weight:700;margin-bottom:4px">어젯밤 더 연 시간은</span>손해가 아니에요</div><div class="sign calm"><p>사장님이 적어 주신 금액</p><div class="n" style="font-size:62px;margin-top:4px">7만 원<small style="font-size:29px">넘음</small></div></div><ul class="rows"><li>넘겨야 할 금액<b>3만 6천 원</b></li><li>밤골목을 보고 온 손님<b>4팀</b></li></ul><div class="foot">${bt('none','다음 금요일도 물어봐 주세요',1)}</div>`}[t]();
+ return`<div class="ph ${SYS[id].kind}" data-t="${t}" style="${p.css}">${top}${body}</div>`}
+function minis(){$('minis').innerHTML=Object.keys(SYS).map(k=>`<div class="mini ${k===S.id?'on':''}"><div class="box" inert>${phone(k,'night',S.w)}</div><button type="button" class="pick" data-id="${k}" aria-pressed="${k===S.id}">${SYS[k].n}</button></div>`).join('')}
+function draw(){
+ const s=SYS[S.id],x=$('stage').scrollLeft,y=$('minis').scrollLeft;minis();$('minis').scrollLeft=y;
+ $('head').innerHTML=`<h2>${s.n}: ${s.t}</h2><p>${s.p}</p>`;
+ const g=(l,a)=>`<div class="grp" role="group" aria-label="${l}">${a}</div>`,b=(d,v,t,on)=>`<button type="button" data-${d}="${v}" aria-pressed="${on}">${t}</button>`;
+ $('ctl').innerHTML=g('날씨',WK.map(k=>b('w',k,W[k],S.w===k)).join(''))+g('카드 재질',b('mat','glass','유리',S.mat==='glass')+b('mat','solid','막힌 카드',S.mat==='solid'))+g('보기 방식',b('view','gray','흑백으로 보기',S.view==='gray')+b('view','dim','침침한 눈으로 보기',S.view==='dim'));
+ $('stage').innerHTML=[['dusk','금요일 오후 5시, 열지 묻기'],['night','금요일 밤, 영업 중'],['day','토요일 낮, 어젯밤']].map(([t,n])=>`<section class="col"><h3>${n}</h3>${phone(S.id,t,S.w)}</section>`).join('');$('stage').scrollLeft=x;
+ $('map').innerHTML='<span></span>'+WK.map(k=>`<span class="h">${W[k]}</span>`).join('')+Object.keys(T).map(t=>`<span>${T[t]}</span>`+WK.map(w=>`<button type="button" data-w="${w}" style="${pal(S.id,t,w).css}" class="${w===S.w?'sel':''}" aria-label="${T[t]}, ${W[w]}">가나</button>`).join('')).join('');
+ const P=Object.keys(T).map(t=>pal(S.id,t,S.w)),n=v=>v.toFixed(1)+':1',m=f=>n(Math.min(...P.map(f))),sw=a=>`<div class="sw">${[...new Set(a)].map(c=>`<i style="background:${c}" title="${c}"></i>`).join('')}</div>`;
+ $('roles').innerHTML=`<tr><th>역할</th><th>색</th><th>언제 바뀌나</th><th>글자 대비</th></tr>`+[['하늘',P.map(p=>p.a[0]),S.id==='base'?'시간':'시간과 날씨',m(p=>p.low)],[S.mat==='glass'?'유리 카드':'카드',P.map(p=>p.card),'하늘을 따라감',m(p=>p.cardLow)],['주요 버튼',P.map(p=>p.btn),'낮과 밤',m(p=>con(p.btn,p.btnInk))],['켜진 간판',[s.lit],'바뀌지 않음',S.id==='base'?n(con(s.lit,'#0A0A12')):n(con(s.lit,s.di))]].map(r=>`<tr><th>${r[0]}</th><td>${sw(r[1])}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+ $('ref').innerHTML=s.r;document.body.className=S.view+' '+S.mat}
+let last=0;
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;let q='';
+ if(d.id){S.id=d.id;q=`[data-id=${d.id}]`;history.replaceState(null,'','#'+d.id)}else if(d.w){S.w=d.w;q=(b.closest('.map')?`.map [aria-label="${b.getAttribute('aria-label')}"]`:`.ctl [data-w=${d.w}]`)}else if(d.mat){S.mat=d.mat;q=`[data-mat=${d.mat}]`}else if(d.view){S.view=S.view===d.view?'':d.view;q=`[data-view=${d.view}]`}
+ else if(d.a&&d.a!=='none'){const now=Date.now();if(now-last<900)return;last=now;if(d.a==='go'||d.a==='rest')S.go=d.a;else if(d.a==='undo')S.go='';else S.st=d.a;const t=b.closest('.ph').dataset.t;q=`#stage [data-t=${t}] .foot button`;$('live').textContent=d.a==='full'?'만석으로 바꿨어요':d.a==='open'?'다시 손님을 받아요':d.a==='undo'?'되돌렸어요':d.a==='go'?'열기로 했어요':'오늘은 쉬기로 했어요'}else return;
+ draw();document.querySelector(q)?.focus({preventScroll:true})});
+if(SYS[location.hash.slice(1)])S.id=location.hash.slice(1);
+draw();
+</script>
+</body></html>

@@ -1,10 +1,11 @@
 import http from "node:http";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.PORT || 3001);
 
 // Optional .env.local loader for local execution without dependencies
 function loadLocalEnv() {
@@ -35,6 +36,7 @@ function loadLocalEnv() {
 }
 
 loadLocalEnv();
+const KAKAO_KEY = process.env.NEXT_PUBLIC_KAKAO_JS_KEY || process.env.NEXT_PUBLIC_KAKAO_MAP_KEY || "";
 
 function formatWon(amount) {
   const rounded = Math.round(amount / 1000) * 1000;
@@ -97,13 +99,29 @@ const server = http.createServer(async (req, res) => {
   if (req.method === "GET" && (url.pathname === "/" || url.pathname === "/index.html")) {
     const htmlPath = path.join(__dirname, "kakao-live.html");
     const raw = fs.readFileSync(htmlPath, "utf8");
-    const kakaoKey = process.env.NEXT_PUBLIC_KAKAO_MAP_KEY || "";
+    const kakaoKey = KAKAO_KEY;
     const injected = raw.replace(
       "__INJECT_KAKAO_MAP_KEY__",
       JSON.stringify(kakaoKey)
     );
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(injected);
+    return;
+  }
+
+  // 사장님과 손님을 함께 보는 시안: 카카오맵 키와, QR에 넣을 이 노트북의 와이파이 주소를 넣어 준다
+  if (req.method === "GET" && url.pathname === "/service.html") {
+    const raw = fs.readFileSync(path.join(__dirname, "service.html"), "utf8");
+    const lan = Object.values(os.networkInterfaces()).flat().find((n) => n && n.family === "IPv4" && !n.internal);
+    const values = `window.__KAKAO_KEY__=${JSON.stringify(KAKAO_KEY)};window.__LAN__=${JSON.stringify(lan ? `http://${lan.address}:${PORT}` : "")}`;
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(raw.replace("<!--KAKAO_KEY-->", () => `<script>${values}</script>`));
+    return;
+  }
+  const STATIC = { "/guest.html": "text/html", "/office.html": "text/html", "/vendor/qrcode.js": "text/javascript" };
+  if (req.method === "GET" && Object.hasOwn(STATIC, url.pathname)) {
+    res.writeHead(200, { "Content-Type": `${STATIC[url.pathname]}; charset=utf-8` });
+    res.end(fs.readFileSync(path.join(__dirname, url.pathname)));
     return;
   }
 
@@ -159,7 +177,7 @@ const server = http.createServer(async (req, res) => {
     res.end(
       JSON.stringify({
         ok: true,
-        kakaoKeyConfigured: Boolean(process.env.NEXT_PUBLIC_KAKAO_MAP_KEY),
+        kakaoKeyConfigured: Boolean(KAKAO_KEY),
       })
     );
     return;

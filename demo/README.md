@@ -4,9 +4,17 @@
 
 - **실제 카카오맵 라이브 데모 (권장 · 설치 없이 즉시 실행)**: [`server.mjs`](./server.mjs) + [`kakao-live.html`](./kakao-live.html)
   ```bash
-  # 프로젝트 루트 또는 apps/web/.env.local 에 NEXT_PUBLIC_KAKAO_MAP_KEY 설정 후:
+  # 프로젝트 루트 또는 apps/web/.env.local 에 NEXT_PUBLIC_KAKAO_JS_KEY 설정 후:
   node demo/server.mjs
   ```
+- **사장님·QR·손님 한 번에 보기 (실제 카카오맵)**: [`service.html`](./service.html). 3000번 주소로 열어야 지도가 나옵니다.
+  ```bash
+  PORT=3000 node demo/server.mjs   # http://localhost:3000/service.html
+  ```
+  시연 순서: `조건과 비용`에서 3집으로 낮추고 저장 → `함께 열지 결정` → `문 열기 전`에서 "열었어요" → 손님 화면의 예시 문장 → 한식집 "길 찾기" → 사장님 "만석이에요" → "국수집 보기" → 국수집 "길 찾기" → 가운데 QR 두 번 → `상인회 화면`
+  QR 생성은 [`vendor/qrcode.js`](./vendor/qrcode.js)(Kazuhiko Arase, MIT), 아이콘은 Phosphor Icons(MIT)입니다.
+  태블릿 화면: 위쪽 `사장님 태블릿`, `손님 태블릿`, `세로로`로 바꿔 봅니다. 실제 태블릿에서는 `service.html?app=owner#hi`(사장님), `service.html?app&from=yajang`(손님)을 열면 크기와 방향에 맞춰 바뀝니다.
+- **상인회 밤 기록 (별도 페이지)**: [`office.html`](./office.html). 같은 서버에서 http://localhost:3000/office.html 로 엽니다. 같은 브라우저의 `service.html`에서 누른 길 찾기, 만석, 도착이 "방금 시연에서 누른 밤"으로 나옵니다. 다른 기기와는 이어지지 않습니다.
 - **Next.js 전체 웹앱**: [`../apps/web/`](../apps/web/) (`npm install && npm run dev`)
 - **오프라인 단독 실행 프로토타입 (API 키 없이 열기)**: [`index.html`](./index.html)
 - **참고 (이전 2대 휴대폰 폼 버전)**: [`Main.dc.html`](./Main.dc.html) + [`canvas.json`](./canvas.json)

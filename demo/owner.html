@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>말하는 밤골목 사장님</title>
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+@font-face{font-family:"Sign Fallback";src:local("AppleSDGothicNeo-Bold"),local("Apple SD Gothic Neo Bold"),local("Malgun Gothic Bold"),local("NotoSansKR-Bold")}
+:root{
+  --navy-900:#17233f;--navy-700:#33426c;--navy-600:#274690;--navy-300:#b4c0dc;--navy-100:#e4e9f5;
+  --gray-600:#56617a;--gray-500:#717c92;--gray-200:#dce1ea;--gray-100:#f1f4f8;--white:#fff;--lamp:#ffb81c;--tent:#c8402f;
+  --bg:var(--gray-100);--surface:var(--white);--text:var(--navy-900);--text-sub:var(--gray-600);--border:var(--gray-500);--line:var(--gray-200);
+  --night:var(--navy-900);--on-night:var(--white);--on-night-sub:var(--navy-300);
+  --action:var(--navy-600);--on-action:var(--white);
+  --lit:var(--lamp);--on-lit:var(--navy-900);--unlit:var(--navy-700);--on-unlit:var(--navy-100);--missed:var(--tent);
+  --sign:"Do Hyeon","Sign Fallback","Pretendard Variable",sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--line);color:var(--text);font:19px/1.5 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+button,select{font:inherit;color:inherit}button{cursor:pointer}
+h1,h2,h3,p,ul,dl,dd{margin:0}ul{padding:0;list-style:none}
+:focus-visible{outline:3px solid var(--navy-600);outline-offset:3px}.voice:focus-visible{outline:none}
+.desk{display:grid;grid-template-columns:390px minmax(0,460px);gap:64px;justify-content:center;align-items:start;padding:28px 24px}
+
+/* 앱 */
+.app{height:844px;display:flex;flex-direction:column;background:var(--bg);border-radius:34px;overflow:hidden;box-shadow:0 18px 50px rgb(23 35 63/.22)}
+.head{background:var(--night);color:var(--on-night);padding:16px 20px 18px;flex:none}
+.head :focus-visible{outline-color:var(--white)}
+.top{display:flex;justify-content:space-between;color:var(--on-night-sub);margin-bottom:12px;font-variant-numeric:tabular-nums}
+.sign{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:92px;padding:12px 18px;border-radius:6px;background:var(--unlit);color:var(--on-unlit)}
+.sign .name{font:400 44px/1.05 var(--sign);white-space:nowrap}
+.sign .state{text-align:right;font-weight:700;line-height:1.3}
+.sign .state b{display:block;font:400 32px/1 var(--sign)}
+.sign.lit{background:var(--lit);color:var(--on-lit);box-shadow:0 0 30px rgb(255 184 28/.34)}
+.sign.turn-on{animation:on .9s steps(1) both}.sign.turn-off{animation:off .8s steps(1) both}
+@keyframes on{0%{background:var(--unlit);color:var(--on-unlit)}25%{background:var(--lit);color:var(--on-lit)}35%{background:var(--unlit);color:var(--on-unlit)}55%,100%{background:var(--lit);color:var(--on-lit)}}
+@keyframes off{0%{background:var(--lit);color:var(--on-lit)}25%{background:var(--unlit);color:var(--on-unlit)}40%{background:var(--lit);color:var(--on-lit)}60%,100%{background:var(--unlit);color:var(--on-unlit)}}
+.near{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.near li{background:var(--unlit);color:var(--on-unlit);border-radius:5px;padding:6px 4px;text-align:center;font:400 22px/1.2 var(--sign)}
+.near li.lit{background:var(--lit);color:var(--on-lit)}
+.near small{display:block;font:500 19px/1.2 "Pretendard Variable",Pretendard,sans-serif}
+
+.body{flex:1;overflow:auto;padding:22px 20px 24px;display:flex;flex-direction:column;gap:18px}
+.voice{font:400 31px/1.28 var(--sign);text-wrap:pretty}
+.sub{color:var(--text-sub)}
+.dock{flex:none;padding:14px 20px 22px;background:var(--surface);border-top:1px solid var(--line);display:grid;gap:10px}
+.dock:empty{display:none}
+.btn{width:100%;min-height:60px;padding:10px 16px;border-radius:12px;border:2px solid var(--border);background:var(--surface);font-weight:800;font-size:21px;line-height:1.3}
+.btn.fill{background:var(--action);color:var(--on-action);border-color:var(--action)}
+.btn.tall{min-height:92px;font-size:28px}
+.btn:hover{border-color:var(--text)}
+.link{min-height:48px;border:0;background:none;padding:0;font-weight:700;text-decoration:underline;text-underline-offset:5px;text-align:left}
+
+/* 조건 문장 */
+.deal{background:var(--surface);border-radius:14px;padding:18px}
+.deal h2{font-size:21px;line-height:1.4;margin-bottom:12px}
+.stepper{display:grid;grid-template-columns:64px 1fr 64px;align-items:center;text-align:center}
+.stepper button,.minus{height:64px;border:2px solid var(--border);border-radius:12px;background:var(--surface);font-size:30px;font-weight:700;line-height:1}
+.stepper output{font:400 44px/1 var(--sign)}
+button:disabled{opacity:.45;cursor:default}
+.deal .sub{margin-top:12px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-top:8px}
+.seg button{min-height:54px;border:2px solid var(--border);border-radius:10px;background:var(--surface);font-weight:700;padding:4px}
+.seg button[aria-pressed=true],.range button[aria-pressed=true]{background:var(--night);border-color:var(--night);color:var(--on-night)}
+fieldset{border:0;margin:0;padding:0}fieldset+fieldset{margin-top:18px}legend{font-weight:700;padding:0}
+details{background:var(--surface);border-radius:14px;padding:0 18px}
+summary{min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}summary span{text-decoration:underline;text-underline-offset:5px;flex:none}
+details>div{padding-bottom:20px}details>div>.sub{margin-bottom:18px}
+.check{display:flex;align-items:center;gap:12px;min-height:54px;margin-top:10px}.check input{width:26px;height:26px;accent-color:var(--action);flex:none}
+
+/* 영업 중 */
+.pads{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:auto}
+.pad{min-height:128px;border:2px solid var(--border);border-radius:16px;background:var(--surface);font-size:29px;font-weight:800;line-height:1.25}
+.pad.full{grid-column:1/-1;min-height:116px}
+.pad.full.fill{background:var(--action);color:var(--on-action);border-color:var(--action);min-height:118px;font-size:34px}
+.away{grid-column:1/-1;display:grid;grid-template-columns:1fr 72px;gap:10px}
+.away .pad{min-height:92px;font-size:24px;text-align:left;padding:8px 18px}.away .pad small{display:block;font-size:19px;font-weight:500;color:var(--text-sub)}
+.minus{height:auto}
+.live{display:flex;gap:22px}.live b{font:400 28px/1 var(--sign);margin-left:6px}
+
+.toast{flex:none;display:flex;justify-content:space-between;align-items:center;gap:14px;background:var(--night);color:var(--on-night);padding:8px 10px 8px 20px;min-height:64px}
+.toast button{min-height:48px;padding:0 16px;border:2px solid var(--on-night);border-radius:10px;background:none;font-weight:800;white-space:nowrap}
+.toast :focus-visible{outline-color:var(--white)}
+
+.lines>div{display:grid;grid-template-columns:1fr auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.lines dd{font:400 30px/1 var(--sign)}
+.range{display:grid;gap:8px}.range button{min-height:58px;border:2px solid var(--border);border-radius:12px;background:var(--surface);font-weight:700;font-size:20px}
+
+/* 영업 중: 멀리서도 읽히는 큰 간판 */
+.app{container-type:size;color:var(--text)}
+.sign.big{flex-direction:column;align-items:stretch;justify-content:space-between;min-height:24cqh;padding:16px 20px}
+.sign.big .name{font-size:min(76px,20cqw)}
+.sign.big .state{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:0 10px;text-align:left;font-size:20px}.sign.big .state span{white-space:nowrap}
+.sign.big .state b{display:inline;font-size:38px;margin-right:4px}
+.live.voice{font:inherit}
+.band{margin-top:8px;padding:8px 14px;border:1px solid var(--unlit);border-radius:6px;font-weight:700}
+
+/* 수요일 밤: 결과 하나만 화면 가득 */
+.app.moment{--bg:var(--navy-900);--surface:var(--navy-900);--text:var(--white);--text-sub:var(--navy-300);--border:var(--navy-300);--line:var(--navy-700);--action:var(--white);--on-action:var(--navy-900)}
+.moment .voice{font-size:min(54px,14cqw);line-height:1.16}
+.moment .head{padding-bottom:0}.moment :focus-visible{outline-color:var(--white)}
+.stack{display:grid;gap:7px}
+.stack li{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:58px;padding:6px 16px;border-radius:5px;background:var(--unlit);color:var(--on-unlit);font-weight:600}
+.stack b{font:400 31px/1 var(--sign)}
+
+/* 계산대에 가로로 세웠을 때 */
+.app.wide{display:grid;grid-template-columns:46% 1fr;grid-template-rows:auto minmax(0,1fr) auto}
+.desk.wide{grid-template-columns:844px}.desk.wide .app{height:390px}
+.wide .head{grid-row:1/-1;display:flex;flex-direction:column;padding:14px 18px}
+.wide #toast,.wide .body,.wide .dock{grid-column:2}
+.wide .sign{flex:1;min-height:0}.wide .sign.big .name{font-size:84px}
+.wide .body{padding:14px 18px;gap:10px}.wide .dock{grid-auto-flow:column;grid-auto-columns:1fr;padding:10px 18px}
+.wide .voice{font-size:28px}.wide.moment .voice{font-size:42px}.wide .live.voice{font-size:19px}
+.wide .pad{min-height:96px}.wide .pad.full{min-height:96px}.wide .away .pad{min-height:74px}.wide .btn.tall{min-height:72px}
+
+.wide.moment .head,.wide.moment .body,.wide.moment .dock{grid-column:1/-1;grid-row:auto}
+.wide.moment .body{display:grid;grid-template-columns:1fr 1.1fr;grid-template-rows:auto 1fr;gap:6px 24px}
+.wide.moment .stack{grid-column:2;grid-row:1/3;align-content:start;gap:5px}.wide .stack li{min-height:47px;padding:2px 14px}
+
+/* 시연 조작 (앱 바깥) */
+.tool{padding:16px 0;font-size:17px}
+.tool h1{font:400 36px/1.25 var(--sign);margin-bottom:22px}
+.tool h2{font-size:17px;margin:26px 0 10px}
+.times{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.tool .times button,.tool select,.tool .next{min-height:46px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:6px 12px;text-align:left;font-size:16px}
+.tool .times button[aria-pressed=true]{background:var(--night);color:var(--on-night)}
+.tool select{width:100%}.tool .next{width:100%;margin-top:8px;font-weight:800;text-align:center}
+.tool .check{margin:0;min-height:46px}
+.why{border-top:2px solid var(--text);padding-top:14px;min-height:150px}
+.why p+p{margin-top:8px}
+@media(max-width:900px){
+  body{background:var(--bg)}
+  .desk{display:block;padding:0}.app,.desk.wide .app{height:100vh;height:100dvh;border-radius:0;box-shadow:none}
+  .tool{padding:32px 20px 48px;background:var(--line)}
+}
+@media(max-height:760px) and (max-width:900px){.sign{min-height:76px}.sign.big{min-height:124px;padding:10px 16px}.sign.big .name{font-size:58px}.sign.big .state b{font-size:32px}
+  .body{padding:14px 20px;gap:12px}.voice{font-size:27px}.pad{min-height:92px}.pad.full,.pad.full.fill{min-height:84px}.away .pad{min-height:80px}
+  .app:not(.wide).moment .voice{font-size:42px}.stack li{min-height:46px}.range button{min-height:50px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="desk" id="desk">
+  <main class="app" id="app" aria-label="사장님 화면">
+    <header class="head" id="head"></header>
+    <div id="toast" role="status"></div>
+    <div class="body" id="body"></div>
+    <div class="dock" id="dock"></div>
+  </main>
+  <aside class="tool" aria-label="시안 조작">
+    <h1>사장님 화면은 하나이고, 때에 맞춰 바뀝니다</h1>
+    <div class="why" id="why" aria-live="polite"></div>
+    <button class="next" id="next" type="button">다음 때로 넘기기</button>
+    <h2>때를 골라 보기</h2><div class="times" id="times"></div>
+    <h2><label for="past">지난 기록에 따라 달라지는 말</label></h2>
+    <select id="past"><option value="invite">권유: 놓친 손님이 있었음</option><option value="careful">신중: 손님을 모두 받았음</option><option value="warn">경고: 두 번 비용을 못 채움</option><option value="hold">보류: 기록이 없음</option></select>
+    <h2>생길 수 있는 일</h2>
+    <label class="check"><input type="checkbox" id="offline">인터넷이 끊김</label>
+    <label class="check"><input type="checkbox" id="stand">휴대폰을 가로로 세움</label>
+    <p style="margin-top:20px;color:var(--text-sub)">가게와 숫자는 모두 가상입니다. 이 조작판은 실제 서비스에는 나오지 않습니다.</p>
+  </aside>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+/* 지금 앱의 규칙(apps/web/src/lib/engine.ts)과 같은 식 */
+const WAGE=10700,FOOD=.407,TICKET=67000,NEIGH=[{name:'국수집',n:2,last:'23:40'},{name:'분식집',n:2,last:'23:20'},{name:'카페',n:3,last:'23:30'}];
+const won=a=>{const r=Math.round(a/1000)*1000;if(r<=0)return'0원';const m=Math.floor(r/1e4),c=Math.round(r%1e4/1000);return(m?m+'만 ':'')+(c?c+'천 ':'')+'원'};
+const cost=()=>{const before=Math.max(0,22-S.close),after=24-S.close-before;return WAGE*S.staff*(before+after*(S.five?1.5:1))/(1-FOOD)};
+const settle=n=>{const a=[...NEIGH.map(x=>x.n),n].sort((p,q)=>p-q);let k=0;a.forEach((v,i)=>{if(v<=i)k=i+1});return k};
+const RANGES=[['없었어요',0,0],['3만 원 미만',1,29999],['3만~7만 원',30000,69999],['7만~15만 원',70000,149999],['15만 원 이상',150000,1e9]];
+const COUNT=['','한','두','세','네','다섯','여섯'];
+const base={m:'offer',n:3,last:'23:30',close:22,staff:1,five:false,away:0,range:null,asked:false,past:'invite',offline:false,pending:null,toast:null,anim:'',edit:false,ask:false};
+let S={...base},timer,animTimer;
+const STAND=matchMedia('(orientation:landscape) and (max-height:500px)');STAND.addEventListener('change',()=>draw());
+const TIMES=[['offer','화요일 낮, 제안'],['result','수요일 밤, 결과'],['rain','금요일 낮, 비 예보'],['before','금요일 저녁, 열기 전'],['open','금요일 밤, 영업 중'],['full30','만석 30분 뒤'],['last','마지막 주문 뒤'],['report','토요일 낮, 어젯밤']];
+const CLOCK={offer:'화 14:00',skip:'화 14:00',wait:'화 14:02',result:'수 21:00',set:'수 21:01',rain:'금 13:00',before:'금 17:40',out:'금 17:41',open:'금 22:30',full:'금 22:41',soldout:'금 22:41',full30:'금 23:11',last:'금 '+base.last,closed:'토 00:05',report:'토 11:00',done:'토 11:01'};
+const WHY={
+ offer:['권하기 전에 근거와 비용을 먼저 말합니다. 조건은 한 문장으로 읽히고, 처음 값이 들어 있어 그대로 약속할 수 있습니다.','지난 기록이 나쁘거나 없으면 ‘약속하기’를 강조하지 않습니다. 쉬는 선택도 똑같이 쉬워야 합니다.'],
+ wait:['할 일이 없다는 것을 분명히 알려 줍니다. 판정 전에는 언제든 조건을 바꿀 수 있습니다.'],
+ skip:['쉬기로 해도 탓하지 않습니다. 마음이 바뀌면 바로 돌아올 수 있습니다.'],
+ result:['가장 궁금한 “여는가, 안 여는가”만 화면 가득 답합니다. 화요일에 조건을 4곳으로 올리면 미성사 화면이 나옵니다.'],
+ set:['확인하면 큰 화면이 간판 아래 한 줄로 접힙니다.'],
+ rain:['비가 온다고 권하지 않고 다시 묻습니다. 두 답을 같은 크기로 둡니다.'],
+ before:['이때 필요한 것은 버튼 하나입니다. 누르면 위쪽 간판이 켜져 손님에게 어떻게 보이는지 바로 압니다.'],
+ out:['못 열게 되어도 다른 가게의 약속이 지켜진다는 것을 알려 부담을 줄입니다.'],
+ open:['간판을 크게 키워 멀리서도 상태가 보입니다. 자주 쓰는 세 버튼을 엄지가 닿는 아래쪽에 크게 두었습니다.','잘못 눌러도 6초 동안 ‘되돌리기’가 나옵니다.'],
+ full:['꺼진 간판이 지금 상태를 말해 줍니다. 할 일은 ‘다시 받아요’ 하나로 줄어듭니다.'],
+ soldout:['재료를 더 준비했다면 다시 켤 수 있습니다.'],
+ full30:['누른 것을 잊었을 때를 대비해 30분 뒤 한 번만 묻습니다. 마음대로 켜지는 않습니다.'],
+ last:['마지막 주문 시각이 되면 자동으로 꺼집니다. 사장님이 따로 누를 필요가 없습니다.'],
+ closed:['영업이 끝난 뒤에는 아무것도 요구하지 않습니다. 매출은 다음 날 묻습니다.'],
+ report:['금액을 정확히 적지 않고 구간만 고릅니다. 이 값은 사장님만 봅니다.'],
+ done:['비용을 채웠는지에만 답하고, 손님 기록은 ‘자세히’에 넣었습니다. 구간만으로 알 수 없으면 모른다고 말합니다. 남았다고 꾸미지 않습니다.']};
+
+const left=()=>{const [h,m]=S.last.split(':').map(Number),d=h*60+m-(22*60+30),H=Math.floor(d/60),M=d%60;return[H&&H+'시간',M&&M+'분'].filter(Boolean).join(' ')};
+const moment=()=>S.m==='result'&&!S.ask&&settle(S.n)>0;
+function head(){
+  const m=S.m,won4=settle(S.n),on=m==='open',inNight=['open','full','soldout','full30','last','closed'].includes(m);
+  const st={offer:'꺼져 있어요',skip:'이번 주는 쉬어요',wait:'약속했어요',result:won4?'금요일에<br>켜져요':'평소처럼<br>닫아요',rain:'오늘 켤<br>차례예요',before:'아직<br>꺼져 있어요',out:'오늘은<br>쉬어요',set:'금요일에<br>켜져요',open:`<span><b>${S.last}</b>까지 주문</span><span>${left()} 남음</span>`,full:'<b>만석</b>',soldout:'<b>재료 소진</b>',full30:'<b>만석</b>',last:'<b>주문 마감</b>',closed:'영업 끝',report:'어젯밤 기록',done:'어젯밤 기록'}[m];
+  const big=['open','full','soldout','full30','last'].includes(m),top=`<div class="top"><span>화양사거리 골목</span><span>${CLOCK[m].replace(base.last,S.last)}</span></div>`;
+  if(moment()){$('head').innerHTML=top;return}
+  const near=(m==='result'&&won4)||['set','rain','before','out'].includes(m)||inNight;
+  const lit=['open','full','soldout','full30'].includes(m);
+  const ns=x=>m==='closed'||(m==='last'&&x.last<=S.last)?'주문 마감':m==='last'?'켜짐':lit?'켜짐':m==='before'&&x.name==='국수집'?'켜짐':'함께 열어요';
+  $('head').innerHTML=`${top}
+  <div class="sign ${big?'big':''} ${on?'lit':''} ${S.anim}" role="img" aria-label="우리 가게 간판: ${st.replace(/<[^>]+>/g,' ')}"><span class="name">한식집</span><span class="state">${st}</span></div>
+  ${near?`<ul class="near" aria-label="함께 여는 가게">${NEIGH.map(x=>{const s=ns(x);return`<li class="${s==='켜짐'?'lit':''}">${x.name}<small>${s}</small></li>`}).join('')}</ul>`:''}${['set','rain','before'].includes(m)?`<p class="band">금요일, ${COUNT[won4]||COUNT[4]} 집이 함께 열어요</p>`:''}`;
+}
+const V=t=>`<h2 class="voice" tabindex="-1">${t}</h2>`,B=(a,t,c='')=>`<button type="button" class="btn ${c}" data-a="${a}">${t}</button>`;
+const seg=(key,opts,cur)=>`<div class="seg">${opts.map(([v,l])=>`<button type="button" data-set="${key}" data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+const awayRow=()=>`<div class="away"><button type="button" class="pad" data-a="away">돌려보낸 손님 +1팀<small>오늘 ${S.away}팀</small></button><button type="button" class="minus" data-a="back" aria-label="돌려보낸 손님 한 팀 빼기" ${S.away?'':'disabled'}>−</button></div>`;
+const costLine=()=>{const c=cost(),h=24-S.close;return c?`금요일에 ${h}시간 더 열면 <b>${won(c)}</b>을 더 팔아야 인건비와 재료비가 나와요.`:`직원을 더 쓰지 않으면 ${h}시간 더 열어도 추가 인건비가 없어요.`};
+const SAY={invite:'지난 금요일 밤 10시 이후에 손님 네 팀을 돌려보내셨어요.',careful:'지난번에는 연 가게들이 손님을 다 받았어요. 더 열지는 신중히 정해 주세요.',warn:'지난 두 번은 매출이 비용에 못 미쳤어요. 이번에도 같은 인원으로 여실까요?',hold:'아직 근거가 부족해서 권하지 않을게요. 비용만 먼저 보여 드릴게요.'};
+
+function screen(){
+  const c=cost(),k=settle(S.n),soft=S.past==='warn'||S.past==='hold';
+  if(S.ask)return[V('오늘 못 여시나요?')+`<p>한 곳이 빠져도 나머지 세 집은 그대로 열 수 있어요.</p>`,B('outyes','네, 오늘은 못 열어요')+B('outno','아니요, 열게요')];
+  switch(S.m){
+  case'offer':return[V(SAY[S.past])+`<p>${costLine()}${c?` 결제 ${Math.ceil(c/TICKET)}건쯤이에요.`:''}</p>
+    <section class="deal"><h2 id="dealt">몇 집이 함께 열면 여실까요?</h2><div class="stepper" role="group" aria-labelledby="dealt"><button type="button" data-a="less" aria-label="한 집 줄이기" ${S.n<=2?'disabled':''}>−</button><output aria-live="polite">${S.n}집 이상</output><button type="button" data-a="more" aria-label="한 집 늘리기" ${S.n>=5?'disabled':''}>+</button></div>
+    <p class="sub">우리 가게도 포함해요. 한 집이 빠질 때를 대비해 ${S.n+1}집이 모이면 정해져요.</p></section>
+    <details ${S.edit?'open':''}><summary>마지막 주문 ${S.last}, 직원 ${S.staff}명<span>바꾸기</span></summary><div>
+    <fieldset><legend>마지막 주문</legend>${seg('last',[['23:00','23:00'],['23:30','23:30'],['23:40','23:40']],S.last)}</fieldset>
+    <fieldset><legend>더 일할 직원</legend>${seg('staff',[[0,'없음'],[1,'1명'],[2,'2명'],[3,'3명']],S.staff)}</fieldset>
+    <fieldset><legend>평소 닫는 시각</legend>${seg('close',[[21,'9시'],[22,'10시'],[23,'11시']],S.close)}</fieldset>
+    <label class="check"><input type="checkbox" data-five ${S.five?'checked':''}>직원이 5명 이상이에요</label>
+    <p class="sub" style="margin:10px 0 0">시급 10,700원, 재료비 40.7%, 결제 1건 6만 7천 원으로 계산했어요. 임대료, 공과금, 카드 수수료는 빠져 있어요.</p></div></details>`,
+    B('pledge',`${S.n}집 이상이면 열게요`,soft?'':'fill')+B('skip','이번 주는 쉴게요')];
+  case'wait':return[V('약속을 받았어요. 수요일 밤 9시에 알려 드릴게요.')+`<p>우리 가게를 포함해 ${S.n}집 이상 함께 열면, 금요일 자정까지 열기로 했어요.</p><p class="sub">지금은 하실 일이 없어요. 다른 가게의 조건은 서로 보이지 않아요.</p>`,B('edit','조건 바꾸기')+B('skip','약속 거두기')];
+  case'skip':return[V('이번 주는 쉬어 가요.')+`<p>금요일은 평소처럼 ${S.close-12}시에 닫으시면 돼요.</p>`,B('edit','다시 생각해 볼게요')];
+  case'result':return k?[V(`금요일,<br>${COUNT[k]} 집이<br>함께 열어요`)+`<ul class="stack"><li><b>한식집</b>우리 가게, ${S.last}까지</li>${NEIGH.map(x=>`<li><b>${x.name}</b>${x.last}까지</li>`).join('')}</ul><p>한 집이 빠져도 사장님의 조건은 지켜져요.</p>`,B('okday','확인했어요','fill')+B('askout','저는 못 열게 됐어요')]
+    :[V('이번에는 함께 열 가게가 모자랐어요.')+`<p>약속은 없던 일이 됐어요. 금요일은 평소처럼 ${S.close-12}시에 닫으시면 돼요.</p><p>조건이 3집 이상이었다면 네 집이 함께 열 수 있었어요.</p>`,B('edit','다음 조건 정하기')];
+  case'set':return[V('금요일 저녁에 간판을 켜 달라고 알려 드릴게요.')+`<p>마지막 주문은 ${S.last}에 받아요. 그때까지 하실 일은 없어요.</p>`,B('askout','저는 못 열게 됐어요')];
+  case'rain':return[V('오늘 밤 비 예보가 있어요. 그래도 여실까요?')+`<p>손님이 줄지 늘지는 저도 몰라요. 사장님이 편한 쪽으로 정해 주세요.</p><p class="sub">오후 5시까지 답이 없으면 약속대로 여는 것으로 볼게요.</p>`,B('rainyes','네, 열게요')+B('rainno','오늘은 쉴게요')];
+  case'before':return[V('국수집은 벌써 간판을 켰어요.')+`<p>문을 여셨으면 간판을 켜 주세요. 그래야 손님에게 우리 가게가 보여요.</p>`,B('open','열었어요','fill tall')+B('askout','오늘 못 열어요')];
+  case'out':return[V('알겠어요. 오늘은 쉬세요.')+`<p>나머지 세 집에는 제가 알렸어요. 약속은 그대로 지켜져요.</p>`,B('before','다시 열 수 있게 됐어요')];
+  case'open':return[`<h2 class="voice live" tabindex="-1"><span>길 찾기<b>2건</b></span><span>도착<b>1건</b></span></h2><div class="pads"><button type="button" class="pad" data-a="full">만석</button><button type="button" class="pad" data-a="soldout">재료 소진</button>${awayRow()}</div><button type="button" class="link" data-a="close">닫았어요</button>`,''];
+  case'full':case'soldout':return[V('손님을 옆 가게로 안내하고 있어요.')+`<p>${S.m==='full'?'자리가 나면 간판을 다시 켜 주세요.':'음식이 다시 준비되면 간판을 켜 주세요.'}</p><div class="pads"><button type="button" class="pad full fill" data-a="open">다시 받아요</button>${awayRow()}</div><button type="button" class="link" data-a="close">닫았어요</button>`,''];
+  case'full30':return[V('아직 만석인가요?')+`<p>30분 전에 만석을 누르셨어요.</p><div class="pads"><button type="button" class="pad full" data-a="still">네, 아직 만석이에요</button><button type="button" class="pad full" data-a="open">다시 받아요</button></div>`,''];
+  case'last':return[V('마지막 주문 시각이라 간판을 껐어요.')+`<p>새 손님은 더 보내지 않아요. 계신 손님만 챙기시면 돼요.</p><div class="pads">${awayRow()}</div>`,B('close','닫았어요','fill tall')];
+  case'closed':return[V('오늘도 고생하셨어요.')+`<p>${S.away?`돌려보낸 손님 ${S.away}팀을 적어 두었어요. `:''}결과는 내일 낮에 천천히 봐요.</p>`,''];
+  case'report':return[V('어젯밤 10시 이후에 얼마나 파셨어요?'.replace('10시',S.close-12+'시'))+`<div class="range">${RANGES.map((r,i)=>`<button type="button" data-r="${i}" aria-pressed="${S.range===i}">${r[0]}</button>`).join('')}</div><p class="sub">사장님만 볼 수 있어요. 상인회와 다른 가게에는 보이지 않아요.</p>`,B('done','결과 보기','fill').replace('>결과',`${S.range===null?' disabled':''}>결과`)+B('later','나중에 적을게요')];
+  case'done':{const r=S.range===null?null:RANGES[S.range];
+    const say=!r?'매출은 나중에 적으셔도 돼요.':!c?'추가 인건비가 들지 않은 밤이었어요.':r[1]>=c?'더 연 비용을 채운 밤이었어요.':r[2]<c?'더 연 비용에는 못 미쳤어요.':'비용을 채웠는지는 아직 알 수 없어요.';
+    return[V(say)+`<p>${c?`필요한 매출은 ${won(c)}이었어요.`:''}${r?` 적어 주신 매출은 ‘${r[0]}’이에요.`:''}</p><details><summary>어젯밤 손님 기록<span>자세히</span></summary><div><dl class="lines">${[['다른 가게 안내에 나온 횟수',12],['우리 가게로 길 찾기',7],['우리 가게 도착 확인',4],['우리가 옆 가게로 보낸 길 찾기',3],['돌려보낸 손님',S.away]].map(([a,b],i)=>`<div><dt>${a}</dt><dd>${b}${i===4?'팀':'건'}</dd></div>`).join('')}</dl><p class="sub">도착 확인은 가게 QR을 찍은 수이고, 결제 수가 아니에요.</p></div></details>`,B('edit','다음 금요일 정하기','fill')+(r?B('again','매출 고치기'):B('again','매출 적기'))]}
+  }
+}
+function draw(move){
+  const w=$('stand').checked||STAND.matches;$('app').className='app'+(w?' wide':'')+(moment()?' moment':'');$('desk').className='desk'+(w?' wide':'');
+  const t=$('body').scrollTop,[b,d]=screen();head();$('body').innerHTML=b;$('dock').innerHTML=d;
+  $('toast').innerHTML=S.pending?`<div class="toast"><span>${S.tried?'인터넷이 아직 안 돼요. 손님 화면은 그대로예요.':'아직 손님에게 전해지지 않았어요.'}</span><button type="button" data-a="retry">다시 보내기</button></div>`:S.toast?`<div class="toast"><span>${S.toast.text}</span><button type="button" data-a="undo">되돌리기</button></div>`:'';
+  const tm={set:'result',wait:'offer',skip:'offer',out:'before',full:'open',soldout:'open',closed:'last',done:'report'}[S.m]||S.m;
+  $('times').innerHTML=TIMES.map(([k,l])=>`<button type="button" data-t="${k}" aria-pressed="${tm===k}">${l}</button>`).join('');
+  $('why').innerHTML=(WHY[S.m]||[]).map(x=>`<p>${x}</p>`).join('');
+  if(move){$('body').scrollTop=0;document.querySelector('.voice')?.focus({preventScroll:true})}else $('body').scrollTop=t;
+}
+function anim(k){S.anim=k;clearTimeout(animTimer);animTimer=setTimeout(()=>{S.anim='';head()},950)}
+function go(m,text){const prev={m:S.m,away:S.away};S.ask=false;
+  if(S.m==='open'&&m!=='open')anim('turn-off');if(S.m!=='open'&&m==='open')anim('turn-on');
+  S.m=m;say(text,prev);draw(true)}
+function say(text,prev){clearTimeout(timer);S.toast=text?{text,prev}:null;if(text)timer=setTimeout(()=>{S.toast=null;$('toast').innerHTML=S.pending?$('toast').innerHTML:''},6000)}
+const NET={open:'간판을 켰어요',full:'만석으로 바꿨어요',soldout:'재료 소진으로 바꿨어요',close:'영업을 마쳤어요',away:'1팀을 적었어요'};
+function act(a){
+  S.anim=''; /* 앞선 깜빡임이 다음 화면에서 다시 재생되지 않게 */
+  if(NET[a]&&S.offline){S.pending=a;S.toast=null;return draw()}
+  if(['less','more'].includes(a)){S.n+=a==='more'?1:-1;draw();const b=document.querySelector(`[data-a=${a}]`);return(b.disabled?document.querySelector(`[data-a=${a==='more'?'less':'more'}]`):b).focus()}
+  if(a==='away'||a==='back'){const prev={m:S.m,away:S.away};S.away=Math.max(0,S.away+(a==='away'?1:-1));say(a==='away'?NET.away:'',prev);draw();return document.querySelector('[data-a=away]').focus()}
+  if(a==='undo'){const p=S.toast.prev;S.toast=null;S.away=p.away;return go(p.m)}
+  if(a==='retry'){if(S.offline){S.tried=true;return draw()}S.tried=false;const p=S.pending;S.pending=null;return act(p)}
+  if(a==='askout'){S.ask=true;return draw(true)}if(a==='outno'){S.ask=false;return draw(true)}
+  if(a==='again'){S.range=null;return go('report')}if(a==='later'){S.range=null;return go('done')}
+  go({pledge:'wait',edit:'offer',okday:'set',rainyes:'before',rainno:'out',outyes:'out',close:'closed',still:'full'}[a]||a,NET[a]);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(d.a)act(d.a);
+  else if(d.set){S[d.set]=d.set==='last'?d.v:+d.v;S.edit=true;draw();document.querySelector(`[data-set=${d.set}][data-v="${d.v}"]`).focus()}
+  else if(d.r){S.range=+d.r;draw();document.querySelector(`[data-r="${d.r}"]`).focus()}
+  else if(d.t){S.toast=S.pending=null;S.ask=false;S.anim='';S.m=d.t;draw(false);$('body').scrollTop=0}
+  else if(b.id==='next'){const order={offer:'result',wait:'result',skip:'offer',result:settle(S.n)?'set':'offer',set:'rain',rain:'before',before:'open',out:'offer',open:'last',full:'full30',soldout:'last',full30:'last',last:'closed',closed:'report',report:'done',done:'offer'};S.toast=S.pending=null;S.ask=false;S.m=order[S.m];draw(false);$('body').scrollTop=0}
+});
+document.addEventListener('toggle',e=>{if(S.m==='offer'&&e.target.matches?.('details'))S.edit=e.target.open},true);
+document.addEventListener('change',e=>{if('five'in e.target.dataset){S.five=e.target.checked;draw();document.querySelector('[data-five]').focus()}if(e.target.id==='past'){S.past=e.target.value;S.m='offer';draw()}if(e.target.id==='stand')draw();if(e.target.id==='offline')S.offline=e.target.checked});
+draw();
+</script>
+</body></html>

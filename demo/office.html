@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상인회 밤 기록, 말하는 밤골목</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#17233F;--sub:#36415A;--line:rgb(23 35 63/.2);--act:#274690;--actInk:#fff;--miss:#C8402F;--go:#274690;--sky:linear-gradient(#CFE2F8,#F1F4F8 420px);--lit:#FFD27A;--ease:cubic-bezier(.2,0,0,1)}
+body[data-when=plan]{--sky:linear-gradient(#D9DDF8,#F6E4E4 340px,#F6F3F3 760px)}
+body[data-when=month]{--sky:linear-gradient(#E4EAF2,#F1F4F8 420px)}
+body[data-when=live]{--ink:#fff;--sub:#D3DBF5;--line:rgb(255 255 255/.28);--act:#fff;--actInk:#17233F;--miss:#FF9A8A;--go:#fff;--sky:linear-gradient(#0B1A4A,#182A69)}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--sky) no-repeat,var(--floor,#F1F4F8);color:var(--ink);font:17px/1.55 "Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;-webkit-font-smoothing:antialiased}
+body[data-when=live]{--floor:#182A69}body[data-when=plan]{--floor:#F6F3F3}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}svg{display:block;flex:none}
+button,input{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #3B6CFF;outline-offset:3px}body[data-when=live] :focus-visible{outline-color:#fff}
+.page{max-width:1180px;margin:auto;padding:24px 32px 88px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.org{font-size:18px;font-weight:700;letter-spacing:-.02em}.org span{display:block;font-size:16px;font-weight:500;color:var(--sub);letter-spacing:0}
+.tabs{display:flex;border:1.5px solid var(--ink);border-radius:14px;overflow:hidden}
+.tabs button{min-height:52px;padding:6px 18px;font-size:16px;font-weight:600;line-height:1.3;letter-spacing:-.02em}
+.tabs button+button{border-left:1.5px solid var(--ink)}.tabs [aria-pressed=true]{background:var(--ink);color:#fff}body[data-when=live] .tabs [aria-pressed=true]{color:#17233F}
+.tabs :focus-visible{outline-offset:-5px}.tabs [aria-pressed=true]:focus-visible{outline-color:#8FB0FF}
+.say{display:grid;grid-template-columns:52px 1fr;gap:20px;margin:56px 0 40px;max-width:920px}
+.say svg{width:52px;height:52px;margin-top:4px}
+h1{font-size:40px;line-height:1.3;font-weight:700;letter-spacing:-.04em;text-wrap:balance}
+.say p{margin-top:12px;font-size:18px;color:var(--sub);max-width:46em}
+h2{font-size:24px;line-height:1.35;font-weight:700;letter-spacing:-.03em}
+h3{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.sub{color:var(--sub)}.nb{white-space:nowrap}b{font-weight:700}.num{font-variant-numeric:tabular-nums}
+
+/* 골목의 밤: 창 하나가 10분이다 */
+.night{--ink:#fff;--sub:#D3DBF5;--miss:#FF9A8A;color:#fff;background:linear-gradient(#0B1A4A,#1C2F73);border-radius:28px;padding:30px 34px 28px}
+body[data-when=live] .night{background:none;padding-left:0;padding-right:0;border-radius:0;padding-top:0}
+.night .hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px;margin-bottom:22px}
+.hd p{color:var(--sub);font-size:16px}
+.tl{position:relative;display:grid;grid-template-columns:172px 1fr;column-gap:22px;row-gap:12px;align-items:center}
+.ax{grid-column:2;position:relative;height:26px;font-size:16px;color:var(--sub)}.ax span{position:absolute;transform:translateX(-50%);white-space:nowrap}.ax span:first-child{transform:none}.ax span:last-child{transform:translateX(-100%)}
+.nm{display:flex;align-items:center;gap:12px;font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.3}.nm svg{width:30px;height:30px}.nm small{display:block;font-size:16px;font-weight:500;color:var(--sub);letter-spacing:-.01em}
+.tr{position:relative;height:58px;border-radius:10px;overflow:hidden;background:rgb(255 255 255/.09)}
+.tr i{position:absolute;inset-block:0;left:var(--a);width:calc(var(--b) - var(--a))}
+.tr .pl{background:rgb(255 255 255/.16)}
+.tr .on{background:linear-gradient(#FFE3A3,var(--lit));clip-path:inset(0 var(--cut,0%) 0 0)}
+.tr::after{content:"";position:absolute;inset:0;z-index:1;background:repeating-linear-gradient(90deg,#13235C 0 3px,transparent 3px calc(100%/12));background-position:-1.5px 0;pointer-events:none}
+.tx{position:absolute;z-index:3;top:50%;transform:translateY(-50%);font-size:16px;font-weight:650;letter-spacing:-.02em;white-space:nowrap;line-height:1.25}
+.tx.dk{color:#17233F}.tx[hidden],.pt[hidden],.ln[hidden]{display:none}
+.tx.bg{padding:3px 9px;border-radius:7px;background:#13235C}.tx.bg{z-index:6}
+.pt{position:absolute;z-index:4;width:18px;height:18px;margin:-9px;border-radius:50%;background:#FF9A8A;box-shadow:0 0 0 4px #13235C}.pt.go{background:#fff}
+.ln{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}.ln path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:calc(1 - var(--p,1))}
+.nowl{position:absolute;z-index:5;width:2px;background:#fff;pointer-events:none}.nowl b{position:absolute;left:50%;bottom:100%;transform:translateX(-50%);background:#fff;color:#17233F;font-size:16px;padding:2px 10px;border-radius:8px;white-space:nowrap}
+.cnt{height:34px;font-size:18px;font-weight:700;color:#fff}.cnt span{transition:opacity .2s}.cl{font-size:16px;font-weight:500;color:var(--sub);line-height:1.3}
+.ctl{display:grid;grid-template-columns:172px 1fr;gap:22px;align-items:center;margin-top:20px}
+.ctl input{width:100%;height:48px;margin:0;accent-color:#fff;cursor:pointer}
+.key{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:20px;font-size:16px;color:var(--sub)}.key span{display:flex;align-items:center;gap:8px}.key i{width:20px;height:20px;border-radius:5px;background:var(--lit)}.key .d{background:rgb(255 255 255/.25)}.key .m,.key .g{border-radius:50%;width:16px;height:16px;background:#FF9A8A}.key .g{background:#fff}
+
+.bt{min-height:52px;padding:8px 20px;border-radius:14px;font-size:17px;font-weight:650;letter-spacing:-.02em;box-shadow:inset 0 0 0 1.5px var(--act);color:var(--act);transition:scale .15s ease-out}
+.bt:active{scale:.96}.bt.p{background:var(--act);color:var(--actInk)}.bt[aria-pressed=true]{background:var(--act);color:var(--actInk)}
+
+/* 지금 숫자 */
+.nums{display:grid;grid-template-columns:repeat(4,1fr);border-top:1.5px solid var(--line);margin-top:36px}.nums div{padding:20px 20px 4px 0}.nums div+div{padding-left:20px;border-left:1.5px solid var(--line)}
+.nums dt{font-size:17px;font-weight:600}.nums dd{font-size:36px;font-weight:700;letter-spacing:-.03em;line-height:1.3}.nums dd small{display:block;font-size:16px;font-weight:500;letter-spacing:0;color:var(--sub);line-height:1.45}
+
+/* 읽는 줄: 질문, 근거, 다음에 정할 것 */
+.sec{margin-top:64px}.sec>h2+p{margin-top:4px;color:var(--sub)}
+.rows{margin-top:18px;border-top:1.5px solid var(--ink)}
+.rows>li{display:grid;grid-template-columns:250px minmax(0,1fr) 268px;gap:36px;padding:30px 0;border-bottom:1.5px solid var(--line);align-items:start;break-inside:avoid}
+.rows h3{font-size:20px;line-height:1.4}.rows h3+p{margin-top:6px;font-size:16px;color:var(--sub)}
+.use p{margin-bottom:14px}.use .bt{width:100%}
+.bl{display:flex;flex-wrap:wrap;gap:4px}.bl i{width:22px;height:22px;border-radius:5px;background:var(--miss)}.bl.go i{background:var(--go)}.bl.ht i{background:none;box-shadow:inset 0 0 0 2px var(--go)}
+table{width:100%;border-collapse:collapse;font-size:17px}th{font-weight:600;text-align:left}th,td{padding:9px 14px 9px 0;vertical-align:middle;border-bottom:1px solid var(--line)}thead th{font-size:16px;font-weight:500;color:var(--sub)}tbody tr:last-child>*{border-bottom:0}td.r,th.r{text-align:right;padding-right:0;font-variant-numeric:tabular-nums;white-space:nowrap}tbody th{white-space:nowrap}
+.chain{display:grid;grid-template-columns:repeat(4,1fr);gap:0}.chain li{position:relative;padding-right:14px;font-size:16px;line-height:1.4}.chain li::before{content:"";display:block;width:22px;height:22px;border-radius:6px;background:var(--go);margin-bottom:12px}.chain li:first-child::before,.chain li:nth-child(2)::before{background:var(--miss)}.chain li:first-child::before{background:none;box-shadow:inset 0 0 0 2.5px var(--go)}.chain li:not(:last-child)::after{content:"";position:absolute;left:28px;right:6px;top:10px;height:2px;background:var(--ink)}.chain b{display:block;font-size:18px;letter-spacing:-.02em}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:20px 48px;margin-top:20px}.fact{border-top:1.5px solid var(--line);padding-top:16px}.fact>b{display:block;font-size:26px;letter-spacing:-.03em;line-height:1.35}.fact p{margin-top:4px}.fact .src{font-size:16px;color:var(--sub)}
+.tag{display:inline-block;padding:1px 9px;border-radius:7px;font-size:16px;font-weight:600;line-height:1.5;box-shadow:inset 0 0 0 1.5px currentColor;letter-spacing:-.01em;vertical-align:2px}.tag.real{background:var(--ink);color:#fff;box-shadow:none}
+.ag{margin-top:18px;border:1.5px solid var(--ink);border-radius:20px;padding:24px 28px;display:flex;justify-content:space-between;align-items:center;gap:20px 36px;flex-wrap:wrap}.ag>div{flex:1 1 420px}.ag ol{list-style:decimal;padding-left:1.4em;font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.7}
+details{margin-top:18px}summary{min-height:48px;display:inline-flex;align-items:center;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1.5px}
+details ul{display:grid;gap:8px;padding:6px 0 8px;max-width:46em}details li{padding-left:16px;text-indent:-16px}details li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:currentColor;margin-right:10px;vertical-align:3px}
+.share{display:grid;grid-template-columns:200px 1fr;gap:36px;align-items:center;margin-top:20px}.share .qr{background:#fff;border-radius:20px;padding:18px}.share svg{width:100%;height:auto}.share code{display:block;font:500 17px/1.5 inherit;font-family:inherit;margin:6px 0 16px;overflow-wrap:anywhere;color:var(--sub)}.acts{display:flex;flex-wrap:wrap;gap:10px}
+.foot{margin-top:64px;padding-top:20px;border-top:1.5px solid var(--line);font-size:16px;color:var(--sub)}.foot p+p{margin-top:6px}
+.mx,.hr{table-layout:fixed}.mx th:first-child{width:130px}.hr th:first-child{width:96px}body[data-when=live] .say{margin:36px 0 26px}
+.home{display:inline-grid;place-items:center;min-height:48px;padding:0 4px;color:inherit;font-weight:600;text-underline-offset:5px}
+.kinds{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}.kinds button{min-height:48px;padding:6px 18px;border-radius:24px;font-size:16px;font-weight:600;letter-spacing:-.02em;box-shadow:inset 0 0 0 1.5px var(--line)}.kinds [aria-pressed=true]{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.mt{margin-top:18px;border-top:1.5px solid var(--ink)}.mt tbody>*>*{padding-block:13px}.mt th:first-child{width:27%}.mt td:nth-child(2){width:31%}.mt b{font-size:20px;letter-spacing:-.025em}.mt b.na{font-size:17px;font-weight:600;color:var(--sub);border-bottom:2px dotted currentColor}.mt small{display:block;font-size:16px;color:var(--sub);line-height:1.45}
+.mx .ic svg{width:26px;height:26px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+
+@media screen and (max-width:1020px){.rows>li{grid-template-columns:220px minmax(0,1fr)}.use{grid-column:2}.use .bt{width:auto}}
+@media screen and (min-width:721px) and (max-width:1080px){.tabs{flex:1 0 100%}.tabs button{flex:1;min-height:58px;font-size:17px}.kinds button{min-height:54px}.say{margin:40px 0 32px}}
+@media screen and (max-width:720px){
+.page{padding:16px 16px 64px}.tabs{display:grid;grid-template-columns:1fr 1fr;width:100%}.tabs button{padding:8px 6px}.tabs button+button{border-left:0}.tabs button:nth-child(even){border-left:1.5px solid var(--ink)}.tabs button:nth-child(n+3){border-top:1.5px solid var(--ink)}
+.say{grid-template-columns:1fr;gap:12px;margin:32px 0 28px}.say svg{width:42px;height:42px}h1{font-size:28px}.say p{font-size:17px}h2{font-size:22px}
+.night{margin:0 -16px;border-radius:0;padding:26px 16px 24px}body[data-when=live] .night{padding:0 16px}
+.tl{grid-template-columns:1fr;row-gap:8px}.ax,.nm,.tr,.cl{grid-column:1}.nm{margin-top:10px}.nm>div{flex:1;display:flex;justify-content:space-between;align-items:baseline}.nm small{display:inline}.nm svg{width:24px;height:24px}.ax.num{font-size:16px}.cl{margin-top:12px}
+.ctl{grid-template-columns:1fr;gap:4px}.nums{grid-template-columns:1fr 1fr}.nums div:nth-child(3){padding-left:0;border-left:0}.nums div:nth-child(n+3){border-top:1.5px solid var(--line)}
+.rows>li{grid-template-columns:1fr;gap:18px;padding:26px 0}.use{grid-column:1}.use .bt{width:100%}.two{grid-template-columns:1fr}
+.chain{grid-template-columns:1fr;gap:16px}.chain li{padding:0 0 0 38px;min-height:44px}.chain li::before{position:absolute;left:0;top:1px;margin:0}.chain li:not(:last-child)::after{left:10px;right:auto;top:29px;bottom:-10px;width:2px;height:auto}
+.mt thead{display:none}.mt tr{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:14px 0;border-bottom:1px solid var(--line)}.mt tr>*{width:auto!important;padding:0!important;border:0!important}.mt tbody th{white-space:normal}.mt td:nth-child(2){text-align:right}.mt td:nth-child(3){grid-column:1/-1}.share{grid-template-columns:1fr}.share .qr{width:200px}.ag{padding:20px}.ag .bt{width:100%}.sec{margin-top:52px}th,td{padding-right:8px}}
+
+@media print{@page{size:A4;margin:13mm}
+:root,body,body[data-when]{--ink:#17233F;--sub:#36415A;--line:#9aa3b5;--act:#17233F;--miss:#C8402F;--go:#274690;background:#fff!important;font-size:11pt}
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}.page{padding:0;max-width:none}.tabs,.bt,.ctl,.noprint{display:none!important}
+.say{margin:16pt 0 14pt;grid-template-columns:30pt 1fr;gap:10pt}.say svg{width:30pt;height:30pt}h1{font-size:20pt}.say p{font-size:11pt}h2{font-size:14pt}
+.night,body[data-when] .night{--ink:#17233F;--sub:#36415A;background:none;color:#17233F;border:1pt solid #17233F;border-radius:10pt;padding:12pt 14pt;break-inside:avoid}.tl,.ctl{grid-template-columns:105pt 1fr;column-gap:12pt;row-gap:6pt}.tr{height:32pt;background:#E7EAF0}.tr .pl{background:#C9D0DC}.tr::after{background:repeating-linear-gradient(90deg,#fff 0 2px,transparent 2px calc(100%/12))}.cnt{color:#17233F}.tx{color:#17233F}.tx.bg{background:#fff}.pt{background:#C8402F;box-shadow:0 0 0 3px #fff}.pt.go{background:#274690}.ln path{stroke:#274690}.key .d{background:#C9D0DC}.key .m{background:#C8402F}.key .g{background:#274690}
+.tx,.ax,.nm,.nm small,.key,.cl,.hd p,.sub,.rows h3+p,.fact .src,.foot,table,thead th,.chain li,.tag{font-size:10pt}.nm,.cnt,.rows h3,.chain b{font-size:11.5pt}.sec{margin-top:20pt}.rows>li{grid-template-columns:125pt minmax(0,1fr) 135pt;gap:14pt;padding:11pt 0}.use{grid-column:auto}.use p{margin:0}.fact>b{font-size:15pt}.ag{padding:10pt 14pt;break-inside:avoid}.ag ol{font-size:12pt}.foot{margin-top:18pt}.two{gap:10pt 24pt}.fact{break-inside:avoid;padding-top:8pt}h2{break-after:avoid}th,td{padding-block:4pt}.bl i{width:13pt;height:13pt}details{margin-top:8pt}}
+</style>
+</head>
+<body data-when="morning">
+<div class="page">
+ <header class="bar">
+  <p class="org">화양사거리 상인회<span>말하는 밤골목, 함께 연 밤의 기록</span></p>
+  <a class="home noprint" href="service.html">사장님과 손님 화면</a>
+  <div class="tabs noprint" role="group" aria-label="볼 때 고르기" id="tabs"></div>
+ </header>
+ <main id="main"></main>
+</div>
+<p class="sr" role="status" id="live"></p>
+<script src="vendor/qrcode.js"></script>
+<script>
+const PIC={"한식":"<path d=\"M216,80V184a24,24,0,0,1-24,24H64a24,24,0,0,1-24-24V80Z\" opacity=\".32\"/><path d=\"M88,48V16a8,8,0,0,1,16,0V48a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V16a8,8,0,0,0-16,0V48A8,8,0,0,0,128,56Zm32,0a8,8,0,0,0,8-8V16a8,8,0,0,0-16,0V48A8,8,0,0,0,160,56Zm92.8,46.4L224,124v60a32,32,0,0,1-32,32H64a32,32,0,0,1-32-32V124L3.2,102.4a8,8,0,0,1,9.6-12.8L32,104V80a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8v24l19.2-14.4a8,8,0,0,1,9.6,12.8ZM208,88H48v96a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16Z\"/>","국수":"<path d=\"M224,120a96,96,0,0,1-56,87.3V216a8,8,0,0,1-8,8H96a8,8,0,0,1-8-8v-8.7A96,96,0,0,1,32,120Z\" opacity=\".32\"/><path d=\"M232,120a104.35,104.35,0,0,1-56,92.28V216a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-3.72A104.35,104.35,0,0,1,24,120a8,8,0,0,1,8-8H224A8,8,0,0,1,232,120Zm-16.37,8H40.37a88.29,88.29,0,0,0,51,72A8,8,0,0,1,96,207.29V216h64v-8.71a8,8,0,0,1,4.66-7.27A88.29,88.29,0,0,0,215.63,128Z\"/><path d=\"M44 88 204 60M52 48 204 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"16\" stroke-linecap=\"round\"/>","분식":"<path d=\"M168,168v56H88V168a8,8,0,0,1,8-8h64A8,8,0,0,1,168,168Z\" opacity=\".32\"/><path d=\"M231.53,146.57,175.68,50.66l-.11-.19a56,56,0,0,0-95.14,0l-.11.19L24.47,146.57A56,56,0,0,0,72.09,232H183.91a56,56,0,0,0,47.62-85.43ZM160,216H96V168h64Zm58.86-20.55A39.49,39.49,0,0,1,183.91,216H176V168a16,16,0,0,0-16-16H96a16,16,0,0,0-16,16v48H72.09a40,40,0,0,1-34-61.09,2,2,0,0,0,.11-.2l55.85-95.9a40,40,0,0,1,67.84,0l55.85,95.9a2,2,0,0,0,.11.2A39.5,39.5,0,0,1,218.85,195.45Z\"/>","카페":"<path d=\"M208,88v48a88,88,0,0,1-51.3,80H83.3A88,88,0,0,1,32,136V88Z\" opacity=\".32\"/><path d=\"M80,56V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,120,64Zm32,0a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,152,64Zm96,56v8a40,40,0,0,1-37.51,39.91,96.59,96.59,0,0,1-27,40.09H208a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H56.54A96.3,96.3,0,0,1,24,136V88a8,8,0,0,1,8-8H208A40,40,0,0,1,248,120ZM200,96H40v40a80.27,80.27,0,0,0,45.12,72h69.76A80.27,80.27,0,0,0,200,136Zm32,24a24,24,0,0,0-16-22.62V136a95.78,95.78,0,0,1-1.2,15A24,24,0,0,0,232,128Z\"/>"};
+const FROM=1320,TO=1440;
+
+/* 모든 숫자는 이 기록 하나에서 센다. 가상 자료다. */
+const SHOPS=[
+ {id:'H',n:'한식집',f:'한식',perk:'음료 1잔',card:1,last:1410,open:1350,stop:1370,why:'만석'},
+ {id:'N',n:'국수집',f:'국수',perk:'음료 1잔',card:1,last:1420,open:1320},
+ {id:'S',n:'분식집',f:'분식',perk:'튀김 1개 추가',card:1,last:1400,open:1325},
+ {id:'C',n:'카페',f:'카페',perk:'사이즈 업',last:1410,open:1330}];
+const SAMPLE=[{t:1368,k:'pick',shop:'H'},{t:1370,k:'unmet',food:'한식',why:'만석'},{t:1372,k:'route',shop:'N'},{t:1380,k:'arrive',shop:'N'}];
+/* 시연 화면(service.html)에서 실제로 누른 것이 이 기기에 있으면 그 기록을 먼저 보인다 */
+const CODE={korean:'H',noodle:'N',snack:'S',cafe:'C'},KIND={demo:'방금 시연에서 누른 밤',ok:'이어받은 밤',stop:'주민 요청으로 멈춘 밤',fail:'함께 열지 못한 밤'};
+let LOG=SAMPLE,SALES={shops:3,low:210000,high:240000},STOP=null,kind='ok';const SHOW_AT=3;
+const saved=()=>{try{const d=JSON.parse(localStorage.getItem('alley.night'));const log=(d?.log||[]).filter(e=>CODE[e.shop]&&Number.isFinite(e.t)&&['pick','route','unmet','arrive'].includes(e.k)).map(e=>({t:e.t,k:e.k,shop:CODE[e.shop],...(e.k==='unmet'?{food:'한식',why:WHY.includes(e.why)?e.why:'만석'}:{})}));return log.length?{log,stop:!!d.stop,perk:typeof d.perk==='string'?d.perk.slice(0,20).replace(/[<>&"]/g,''):'',last:[1380,1410,1420].includes(d.last)?d.last:1410}:null}catch{return null}};
+/* 매출은 가게별 값을 두지 않고 적은 가게 수와 합계 구간만 받는다. null은 자료가 없다는 뜻이고 0과 다르다 */
+function load(k){const d=saved();if(k==='demo'&&!d)k='ok';kind=k;const H=SHOPS[0];STOP=null;SALES={shops:3,low:210000,high:240000};H.last=1410;H.perk='음료 1잔';
+ if(k==='demo'){LOG=d.log;H.last=d.last;H.perk=d.perk||'혜택 없음';if(d.stop)STOP=LOG[LOG.length-1].t+1}
+ else if(k==='stop'){LOG=[{t:1362,k:'pick',shop:'N'},{t:1363,k:'route',shop:'N'},{t:1371,k:'arrive',shop:'N'}];STOP=1375;SALES={shops:2,low:0,high:0}}
+ else if(k==='fail'){LOG=[];SALES=null}else LOG=SAMPLE;
+ const u=LOG.find(e=>e.k==='unmet');H.stop=u?u.t:undefined;H.why=u?u.why:undefined}
+const HALF=[1320,1350,1380,1410,1440],FOOD=['한식','국수','분식','카페'],WHY=['만석','재료 떨어짐','마감'];
+
+const end=s=>s.stop||s.last;
+const isOn=(s,t)=>t>=s.open&&(s.stop?t<s.stop:t<=s.last);
+const onAt=t=>SHOPS.filter(s=>isOn(s,t)).length;
+const tally=(t,k,f=()=>true)=>LOG.filter(e=>e.k===k&&e.t<=t&&f(e)).length;
+const salesText=v=>!v||v.shops<SHOW_AT?null:(({low,high})=>`${low/1e4}만~${high/1e4}만 원`)(v);
+const evs=()=>{const u=LOG.find(e=>e.k==='unmet'),r=LOG.find(e=>e.k==='route'&&(!u||e.t>u.t)),a=LOG.find(e=>e.k==='arrive'&&(!u||e.t>u.t));return{u,r,a}},nameOf=id=>SHOPS.find(x=>x.id===id).n;
+
+const PAST=[
+ {d:'12월 4일',miss:{한식:3,분식:1},route:6,arrive:3,said:3,kept:3,on:[1,3,3,2,0]},
+ {d:'12월 11일',miss:{한식:4,카페:1},route:8,arrive:5,said:4,kept:3,on:[2,3,2,1,0]},
+ {d:'12월 18일',miss:{한식:2,국수:1},route:5,arrive:3,said:4,kept:4,on:[1,4,4,2,0]},
+];
+const tonight=()=>({d:'12월 25일',miss:Object.fromEntries(FOOD.map(f=>[f,tally(TO,'unmet',e=>e.food===f)])),route:tally(TO,'route'),arrive:tally(TO,'arrive'),said:SHOPS.length,kept:SHOPS.length,on:HALF.map(onAt)});
+let MONTH=[];const sum=f=>MONTH.reduce((a,m)=>a+f(m),0);
+
+const hm=t=>t>=1440?'자정':`${Math.floor(t/60)-12}시${t%60?` ${t%60}분`:''}`,x=t=>(t-FROM)/(TO-FROM)*100+'%';
+const pic=f=>`<svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">${PIC[f]}</svg>`;
+const bl=(n,c='')=>n?`<span class="bl ${c}" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`:'';
+const MARK='<svg viewBox="0 0 52 52" fill="none" aria-hidden="true"><path d="M12 4h28a8 8 0 0 1 8 8v22a8 8 0 0 1-8 8H24l-11 8v-8h-1a8 8 0 0 1-8-8V12a8 8 0 0 1 8-8Z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M16 16h7v13h-7zM29 16h7v13h-7z" fill="currentColor"/></svg>';
+const FAKE='<span class="tag">가상</span>',REAL='<span class="tag real">공공데이터</span>';
+
+let when='morning',now=FROM+30,raf=0,agenda=[];
+const $=i=>document.getElementById(i),still=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+try{const a=JSON.parse(localStorage.getItem('office.agenda'));if(Array.isArray(a))agenda=a}catch{}
+
+const TODO={more:'한식 손님을 또 놓치는지 다음 밤에도 보기',late:'밤 11시 40분 뒤에도 주문받을 가게 찾기',recruit:'한식 가게 한 곳 더 모집하기',thank:'약속을 지킨 가게에 다음 밤도 함께할지 묻기',qr:'길을 찾고 도착 기록이 없는 손님이 많은 까닭 확인하기',quiet:'이웃 주민이 불편했던 때와 자리를 듣고 안내 길 바꾸기',again:'다음 금요일에 열 수 있는 조건을 다시 물어보기'};
+const add=k=>`<button class="bt noprint" data-add="${k}" aria-pressed="${agenda.includes(k)}">${agenda.includes(k)?'안건에 담았어요':'회의 안건에 담기'}</button>`;
+
+const say=(h,p)=>`<div class="say">${MARK}<div><h1 id="h1">${h}</h1><p id="lead">${p}</p></div></div>`;
+
+function night(title,note){
+ const plan=when==='plan',rows=SHOPS.map(s=>`<div class="nm">${pic(s.f)}<div>${s.n}<small>${plan?s.perk+(s.card?', 상품권':''):`${hm(s.last)} 마감`}</small></div></div>
+ <div class="tr" data-tr="${s.id}"><i class="pl" style="--a:${x(plan?FROM:s.open)};--b:${x(s.last)}"></i>${plan?`<span class="tx" style="left:14px">${hm(s.last)}까지 주문</span>`:`<i class="on" data-on="${s.id}" style="--a:${x(s.open)};--b:${x(end(s))}"></i>`}</div>`).join('');
+ return `<section class="night" aria-labelledby="nt"><div class="hd"><h2 id="nt">${title}</h2><p>${note} ${FAKE}</p></div>
+ <div class="tl" id="tl"><div class="ax" aria-hidden="true">${HALF.map(t=>`<span style="left:${x(t)}">${hm(t).replace(' 30분',' 반')}</span>`).join('')}</div>${rows}
+ ${plan?'':`<p class="cl">주문할 수 있는 가게</p><div class="ax cnt num">${HALF.map(t=>`<span style="left:${x(t)}" data-c="${t}"><span class="sr">${hm(t)} </span>${onAt(t)}곳</span>`).join('')}</div>
+ <svg class="ln" aria-hidden="true"><path pathLength="1"/></svg><span class="pt" data-p="miss"></span><span class="pt go" data-p="come"></span><span class="tx bg" data-x="miss">${SHOPS[0].why||""}, 1팀 놓침</span><span class="tx bg" data-x="come">${evs().u?"이어받음":"도착"}</span>${when==='live'?'<span class="nowl" aria-hidden="true"><b></b></span>':''}`}</div>
+ ${when==='live'?`<div class="ctl noprint"><button class="bt p" id="play">밤 돌려 보기</button><label><span class="sr">시각 옮기기</span><input type="range" id="t" min="${FROM}" max="${TO}" value="${now}"></label></div>`:''}
+ <div class="key">${plan?'<span><i class="d"></i>주문받기로 약속한 시간. 창 하나가 10분이에요</span>':'<span><i></i>주문할 수 있던 시간. 창 하나가 10분이에요</span><span><i class="d"></i>'+(when==='live'?'약속했지만 아직이거나 만석':'약속했지만 만석')+'</span><span><i class="m"></i>놓친 손님</span><span><i class="g"></i>이어받은 손님</span>'}</div></section>`}
+
+function place(){
+ const tl=$('tl');if(!tl||when==='plan')return;const t=when==='live'?now:TO,B=tl.getBoundingClientRect(),
+ at=(id,m)=>{const r=tl.querySelector(`[data-tr=${id}]`).getBoundingClientRect();return[r.left-B.left+r.width*(m-FROM)/(TO-FROM),r.top-B.top+r.height/2,r]};
+ const{u,r,a}=evs(),P=u&&at('H',u.t),Q=a&&at(a.shop,a.t),put=(e,[l,y],dx=0)=>{e.style.left=l+dx+'px';e.style.top=y+'px'};
+ for(const s of SHOPS){const e=tl.querySelector(`[data-on=${s.id}]`),w=Math.max(0,Math.min(1,(t-s.open)/(end(s)-s.open)));e.style.setProperty('--cut',(1-w)*100+'%')}
+ const q=s=>tl.querySelector(s);if(P){put(q('[data-p=miss]'),P);put(q('[data-x=miss]'),P,18)}if(Q){put(q('[data-p=come]'),Q);put(q('[data-x=come]'),Q,18)}
+ q('[data-p=miss]').hidden=q('[data-x=miss]').hidden=!u||t<u.t;q('[data-p=come]').hidden=q('[data-x=come]').hidden=!a||t<a.t;
+ const ln=q('.ln'),joined=u&&r&&a&&t>r.t;ln.style.display=joined?'':'none';if(joined){ln.style.setProperty('--p',Math.min(1,(t-r.t)/(a.t-r.t||1)));
+ ln.firstElementChild.setAttribute('d',`M${P[0]} ${P[1]+9}C${P[0]} ${Q[1]-4} ${P[0]} ${Q[1]} ${Math.max(P[0],Q[0]-9)} ${Q[1]}`)}
+ tl.querySelectorAll('[data-c]').forEach(e=>e.style.opacity=+e.dataset.c<=t?1:0);
+ const nl=q('.nowl');if(nl){const[l,,tr]=at('H',t),z=at('C',t)[2],ax=tl.querySelector('.ax').getBoundingClientRect().bottom;nl.style.left=l-1+'px';nl.style.top=ax-B.top+'px';nl.style.height=z.bottom-ax+6+'px';nl.firstElementChild.textContent=hm(t);const w=tr.width*(t-FROM)/(TO-FROM);nl.firstElementChild.style.transform=`translateX(-${w<40?10:w>tr.width-50?90:50}%)`;tl.querySelector('.ax').style.opacity=0}
+}
+
+const LIVE=t=>{const n=onAt(t);
+ const{u,r,a}=evs();if(STOP&&t>=STOP)return['주민 요청으로 새 안내를 멈췄어요','손님 화면의 길 찾기도 함께 멈췄어요. 이미 온 손님은 그대로 받아요.'];
+ if(!n&&t>=1380)return['오늘 밤 주문이 모두 끝났어요','마감한 기록은 내일 아침에 정리해서 보여 드릴게요.'];
+ if(a&&t>=a.t)return[u?`한식집이 놓친 손님을 ${nameOf(a.shop)}이 이어받았어요`.replace('카페이','카페가'):`손님 1팀이 ${nameOf(a.shop)}에 도착했어요`,`지금 ${n}곳에서 주문할 수 있어요. 도착은 가게 QR로 확인했고, 결제했는지는 몰라요.`];
+ if(r&&t>=r.t)return[`손님 1팀이 ${nameOf(r.shop)}${r.shop==='C'?'로':'으로'} 걸어가고 있어요`,`손님이 ${nameOf(r.shop)} 길 찾기를 눌렀어요.${u?` 한식집은 ${u.why}이에요.`.replace('떨어짐이에요','가 떨어졌어요').replace('마감이에요','마감했어요'):''}`];
+ if(u&&t>=u.t)return['한식집이 손님을 더 못 받아요. 1팀이 갈 곳을 찾고 있어요','다른 한식 가게가 없어 놓친 손님으로 적었어요.'];
+ if(n===SHOPS.length)return['네 곳에 모두 불이 켜졌어요','약속한 가게가 모두 “열었어요”를 눌렀어요.'];
+ return[`지금 ${n}곳에 불이 켜졌어요`,`${SHOPS.length-n}곳은 아직 “열었어요”를 누르지 않았어요.`]};
+let said='';
+function tick(){place();if(when!=='live')return;const[h,p]=LIVE(now);if(h!==said){said=h;$('live').textContent=raf?'':h}$('h1').textContent=h;$('lead').textContent=p;
+ const v={on:onAt(now)+'곳',miss:tally(now,'unmet')+'건',route:tally(now,'route')+'건',come:tally(now,'arrive')+'건'};for(const k in v)$('n-'+k).firstChild.textContent=v[k];
+ $('t').value=now;$('t').setAttribute('aria-valuetext',hm(now));$('play').textContent=raf?'멈추기':'밤 돌려 보기'}
+function stop(){cancelAnimationFrame(raf);raf=0}
+function play(){if(raf){stop();return tick()}if(now>=TO)now=FROM;if(still()){const n=[1320,1350,...LOG.filter(e=>e.k!=='pick').map(e=>e.t),1421].sort((a,b)=>a-b).find(t=>t>now);now=n||FROM;return tick()}
+ let last=performance.now();const go=t=>{const p=now+(t-last)/1000*(now>1348&&now<1386?3:9);last=t;now=Math.min(TO,p);if(now>=TO){stop();now=TO;return tick()}raf=requestAnimationFrame(go);tick()};raf=requestAnimationFrame(go)}
+
+const agendaBox=()=>`<section class="sec" aria-labelledby="ag"><h2 id="ag">다음 회의 안건</h2><div class="ag" id="agbox">${agendaIn()}</div></section>`;
+const agendaIn=()=>`<div>${agenda.length?`<ol>${agenda.map(k=>`<li>${TODO[k]}</li>`).join('')}</ol>`:'<p>아직 담은 안건이 없어요. 위에서 회의 때 이야기할 것을 골라 담아 주세요.</p>'}</div><button class="bt p noprint" data-print>${agenda.length?'안건까지 인쇄하기':'이 기록 인쇄하기'}</button>`;
+
+const nightTable=()=>`<details><summary>시간표를 표로 보기</summary><table><thead><tr><th>가게</th><th>열었어요</th><th>주문이 끝난 때</th><th class="r">도착 확인</th></tr></thead><tbody>${SHOPS.map(s=>`<tr><th scope="row">${s.n}</th><td>${hm(s.open)}</td><td>${hm(end(s))} ${s.why||'마지막 주문'}</td><td class="r">${SHOPS.length<SHOW_AT?'숨김':tally(TO,'arrive',e=>e.shop===s.id)+'건'}</td></tr>`).join('')}</tbody></table></details>`;
+const how=()=>`<details><summary>이렇게 세었어요</summary><ul><li>휴대폰 한 대를 손님 한 팀으로 어림해요. 같은 휴대폰이 같은 음식을 여러 번 찾아도 하룻밤에 한 번만 세요.</li><li>놓친 손님은 고른 가게가 만석이나 마감이 됐는데 같은 음식을 파는 다른 가게가 없을 때 세요.</li><li>도착은 가게 QR을 찍은 손님이에요. 예약도 결제도 아니에요. QR을 찍지 않은 손님은 빠져요.</li><li>안내가 없어도 왔을 손님이 섞여 있어요. 이 기록만으로 손님이나 매출이 늘었다고 말할 수 없어요.</li><li>0은 세었는데 없었다는 뜻이에요. 아직 자료가 없으면 숫자 대신 “자료 없음”이라고 적어요.</li><li>함께 연 가게가 ${SHOW_AT}곳보다 적으면 가게별 도착은 숨겨요.</li><li>가게마다 쓴 비용과 매출은 그 사장님만 봐요. 매출 합계는 ${SHOW_AT}곳 이상 적었을 때만 보여 드려요.</li></ul></details>`;
+
+/* 숫자마다 다음에 할 일을 한 줄씩 붙인다. 0과 자료 없음을 다르게 적는다 */
+function metrics(){const off=kind==='fail',n=k=>off?null:tally(TO,k),R=n('route'),A=n('arrive'),U=n('unmet'),{a}=evs(),alt=off||!U?null:a?1:0,st=salesText(SALES),K=PAST.reduce((x,m)=>x+m.kept,0),Y=PAST.reduce((x,m)=>x+m.said,0),none=w=>`<b class="na">자료 없음</b><small>${w}</small>`,v=(x,w)=>x===null?none(w):`<b>${x}건</b>`,no='함께 열지 않아 세지 않았어요';
+ const rows=[['길 찾기',v(R,no),R===null?'다음 금요일 조건을 다시 물어요':R?'야장 안내 QR은 지금 자리에 그대로 둬요':'야장 안내 QR이 잘 보이는지 확인해요'],
+ ['도착',v(A,no),A===null?'할 일이 없어요':A<R?'도착 기록이 없는 길 찾기가 있어요. 가게 QR이 눈에 띄는지 봐요':A?'가게 QR은 지금 자리에 그대로 둬요':'가게 문 앞에 QR이 있는지 확인해요'],
+ ['못 찾은 손님',v(U,no),U?'한식 가게를 한 곳 더 모아요':U===0?'지금 가게 구성을 그대로 이어 가요':'할 일이 없어요'],
+ ['다른 집으로 이어진 손님',alt===null?none(off?no:'놓친 손님이 없어 셀 것이 없어요'):`<b>${U}팀 중 ${alt}팀</b>`,alt?'만석이면 다른 집을 권하는 안내를 이어 가요':alt===0?'QR 안내판을 계산대 옆에 두었는지 물어봐요':'할 일이 없어요'],
+ ['지난 세 밤의 약속',`<b>${Y}번 중 ${K}번</b><small>열기로 하고 실제로 연 횟수</small>`,'못 연 가게에 까닭을 물어요. 두 번이면 다음 판정에서 빠져요'],
+ ['골목 매출 합계',st?`<b>${st}</b><small>${SALES.shops}곳이 적은 구간을 더했어요</small>`:SALES?`<b class="na">아직 못 보여요</b><small>${SALES.shops}곳만 적었어요. ${SHOW_AT}곳부터 보여요</small>`:none(no),st?`아직 안 적은 ${SHOPS.length-SALES.shops}곳에 부탁해요`:SALES?'매출 구간을 적어 달라고 부탁해요':'할 일이 없어요'],
+ ['그 밤 지하철 승차',none('12월 30일에 채워져요'),'12월 30일이 지나면 다시 열어 봐요']];
+ return`<section class="sec" aria-labelledby="mk"><h2 id="mk">숫자와 다음에 할 일</h2><table class="mt"><thead><tr><th>항목</th><th>어젯밤</th><th>다음에 할 일</th></tr></thead><tbody>${rows.map(([a,b,c])=>`<tr><th scope="row">${a}</th><td>${b}</td><td>${c}</td></tr>`).join('')}</tbody></table></section>`}
+const pickNight=()=>`<div class="kinds noprint" role="group" aria-label="볼 밤 고르기">${Object.entries(KIND).filter(([k])=>k!=='demo'||saved()).map(([k,l])=>`<button data-kind="${k}" aria-pressed="${k===kind}">${l}</button>`).join('')}</div>`;
+function headline(){const{u,a}=evs(),m=tally(TO,'unmet');
+ if(STOP)return[`밤 ${hm(STOP)}에 새 안내를 멈췄어요`,'이웃 주민의 요청이 있었어요. 이미 온 손님만 받고, 손님 화면의 길 찾기도 함께 멈췄어요.'];
+ if(u&&a)return[`한식집이 놓친 손님을 ${nameOf(a.shop)}${a.shop==='C'?'가':'이'} 이어받았어요`,`어젯밤 약속한 네 곳이 모두 열었어요. 놓친 손님이 ${m}팀 있었고, 그 손님은 ${a.t-u.t}분 뒤 ${nameOf(a.shop)}에 도착했어요.`];
+ if(u)return[`한식집이 놓친 손님이 ${m}팀 있었어요`,'약속한 네 곳이 모두 열었지만, 그 손님이 다른 집에 도착한 기록은 없어요.'];
+ if(a)return[`손님 ${tally(TO,'arrive')}팀이 ${nameOf(a.shop)}에 도착했어요`,'약속한 네 곳이 모두 열었고, 놓친 손님은 없었어요.'];
+ return['도착한 손님이 없었어요','약속한 네 곳은 모두 열었어요. 길을 찾은 손님은 있었지만 가게 QR을 찍은 손님은 0팀이에요.']}
+const V={
+ plan:()=>say('금요일 밤, 네 곳이 함께 열기로 했어요','수요일 밤 9시에 네 가게의 조건이 모두 맞았어요. 이제 손님에게 알릴 차례예요.')
+ +night('12월 25일 금요일 밤의 약속','아직 불은 꺼져 있어요')
+ +`<p class="sub" style="margin-top:20px">약속을 두 번 못 지켜 이번 판정에서 빠진 가게는 없어요. 상품권은 달빛상품권을 쓸 수 있는 가게예요.</p>`
+ +`<section class="sec" aria-labelledby="sh"><h2 id="sh">손님에게 이 링크를 알려 주세요</h2><p>단체 채팅방, 야장 안내판, 가게 문에 쓸 수 있어요.</p><div class="share"><div class="qr">${qr(guest())}</div><div><h3>그날 밤 손님이 볼 화면</h3><code id="url">${guest()}</code><div class="acts noprint"><button class="bt p" id="copy">링크 복사하기</button><button class="bt" data-print>QR 인쇄하기</button></div><p class="sub" style="margin-top:14px">가게가 “만석”이나 “닫았어요”를 누르면 링크는 그대로 두고 안의 내용만 바뀌어요.</p></div></div></section>`
+ +`<section class="sec" aria-labelledby="wy"><h2 id="wy">왜 금요일인가요</h2><div class="two"><div class="fact"><b>요일 평균의 1.25배가 타요</b><p>화양동에서 금요일 밤 9시부터 자정까지 지하철을 탄 사람이에요. 집에 가는 사람도 섞여 있어요.</p><p class="src">${REAL} 서울시 행정동별 지하철 승차, 11월 29일까지 8주</p></div><div class="fact"><b>다른 동네도 금요일은 많아요</b><p>이 동네의 특징은 토요일이에요. 토요일은 1.24배로, 비교한 99개 동 가운데 11번째로 높아요.</p><p class="src">${REAL} 같은 자료, 팀 계산</p></div></div></section>`,
+
+ live:()=>say('','')+night('12월 25일 금요일 밤, 진행 중','아래에서 시각을 옮겨 볼 수 있어요')
+ +`<dl class="nums"><div><dt>주문할 수 있는 가게</dt><dd id="n-on"><span></span><small>약속한 가게는 ${SHOPS.length}곳</small></dd></div><div><dt>놓친 손님</dt><dd id="n-miss"><span></span><small>찾는 음식이 없었어요</small></dd></div><div><dt>길 찾기</dt><dd id="n-route"><span></span><small>가게로 길을 찾았어요</small></dd></div><div><dt>도착</dt><dd id="n-come"><span></span><small>가게 QR로 확인했어요</small></dd></div></dl>`,
+
+ morning:()=>{if(kind==='fail')return pickNight()+say('지난 금요일은 함께 열지 않았어요','가게들의 조건이 한꺼번에 맞지 않았어요. 손님에게도 안내하지 않아 헛걸음한 손님은 없어요.')+metrics()+`<div class="acts" style="margin-top:22px">${add('again')}</div><p class="sub" style="margin-top:14px">어느 가게가 어떤 조건을 걸었는지는 상인회에도 보여 드리지 않아요.</p>`+agendaBox()+how();
+ const r=tally(TO,'route'),{u,r:rt,a:ar}=evs(),m=tally(TO,'unmet'),a=u&&ar?1:0,st=salesText(SALES),pk=LOG.find(e=>e.k==='pick'&&e.shop==='H');return pickNight()+say(...headline())
+ +night('12월 25일 금요일 밤',kind==='demo'?'방금 이 기기에서 누른 기록이에요':'밤 10시부터 자정까지')+(STOP?`<p style="margin-top:20px">이웃이 어느 때, 어느 자리에서 불편했는지 먼저 들어 주세요.</p><div class="acts" style="margin-top:10px">${add('quiet')}</div>`:'')+nightTable()+metrics()
+ +`<section class="sec" aria-labelledby="rd"><h2 id="rd">어젯밤 기록에서 읽을 것</h2><p>하룻밤 기록이라 숫자가 작아요. 정하는 일은 여러 밤을 모아 본 뒤에 하세요.</p><ul class="rows">
+ <li><div><h3>무엇을 찾다 못 찾았나요</h3><p>네모 하나가 손님 한 팀이에요</p></div><table><thead><tr><th>음식</th><th>못 찾은 까닭</th><th class="r">모두</th></tr></thead><tbody>${FOOD.map(f=>{const n=tally(TO,'unmet',e=>e.food===f),w=WHY.filter(w=>tally(TO,'unmet',e=>e.food===f&&e.why===w));return`<tr><th scope="row">${f}</th><td><span style="display:flex;align-items:center;gap:10px">${bl(n)}${w.join(', ')||'<span class="sub">없었어요</span>'}</span></td><td class="r">${n}건</td></tr>`}).join('')}</tbody></table><div class="use"><p>어떤 가게를 더 모을지 정할 때 봐요.</p>${add('more')}</div></li>
+ ${u?`<li><div><h3>놓친 손님은 어디로 갔나요</h3><p>가려던 가게가 더 못 받게 된 ${m}팀 중 ${a}팀이 다른 가게에 도착했어요</p></div><ol class="chain">${[pk&&['한식집을 골랐어요',`야장 안내 QR을 보고, ${hm(pk.t)}`],[u.why==='만석'?'만석이 됐어요':u.why==='마감'?'일찍 닫았어요':'재료가 떨어졌어요',hm(u.t)],rt&&[nameOf(rt.shop)+' 길 찾기',hm(rt.t)],ar&&['도착했어요',`${hm(ar.t)}. 결제는 몰라요`]].filter(Boolean).map(([b,c])=>`<li><b>${b}</b>${c}</li>`).join('')}</ol><div class="use"><p>어느 안내판에서 손님이 이어지는지 볼 때 써요.</p></div></li>`:''}
+ <li><div><h3>몇 시까지 먹을 수 있었나요</h3><p>주문할 수 있던 가게 수</p></div><div><table><thead><tr>${HALF.map(t=>`<th>${hm(t).replace(' 30분',' 반')}</th>`).join('')}</tr></thead><tbody><tr>${HALF.map(t=>`<td class="num"><b style="font-size:22px">${onAt(t)}곳</b></td>`).join('')}</tr></tbody></table><p style="margin-top:10px">${hm(Math.max(...SHOPS.map(end)))} 뒤에는 주문할 수 있는 곳이 없었어요.</p></div><div class="use"><p>더 늦게까지 받을 가게가 필요한지 볼 때 써요.</p>${add('late')}</div></li>
+ <li><div><h3>약속을 지켰나요</h3><p>열기로 하고 실제로 연 가게</p></div><div><p style="font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.35">${SHOPS.length}곳 중 ${SHOPS.length}곳</p><p class="sub">못 연 가게가 없어요.</p></div><div class="use"><p>다음 밤에 누구와 함께할지 정할 때 봐요.</p>${add('thank')}</div></li></ul></section>
+ <section class="sec" aria-labelledby="al"><h2 id="al">골목 전체와 그 밤의 거리</h2><div class="two"><div class="fact"><b>${st||'아직 보여 드릴 수 없어요'}</b><p>${st?`매출을 적은 ${SALES.shops}곳을 더한 구간이에요. ${SHOPS.length-SALES.shops}곳은 아직 적지 않았어요.`:`${SHOW_AT}곳 이상 적어야 합계를 보여 드려요. 지금은 ${SALES.shops}곳이에요.`}</p><p class="src">${FAKE} 사장님이 직접 적은 금액. 가게별 매출은 보여 드리지 않아요</p></div>
+ <div class="fact"><b>야장은 “보통”이었어요</b><p>밤 10시 반에 “여유”에서 “보통”으로 바뀌었어요.</p><p class="src">${FAKE} 실제로는 서울시 실시간 도시데이터를 그날 밤 저장해요</p></div>
+ <div class="fact"><b>지하철 승차는 12월 30일에 채워져요</b><p>서울시가 5일 지난 자료를 올려요. 그때까지는 금요일 밤이 요일 평균의 1.25배라는 점만 알 수 있어요.</p><p class="src">${REAL} 서울시 행정동별 지하철 승차, 11월 29일까지 8주</p></div>
+ <div class="fact"><b>밤 매출은 4년 사이 37% 줄었어요</b><p>화양사거리 외식 가게의 밤 9시부터 자정 매출이에요. 석 달에 7억 8천만 원에서 4억 9천5백만 원이 됐어요.</p><p class="src">${REAL} 서울시 상권분석서비스 추정매출, 2022년과 2026년 2분기</p></div></div></section>`+agendaBox()+how()},
+
+ month:()=>{MONTH=[...PAST,tonight()];const tot=f=>sum(m=>m.miss[f]||0),all=sum(m=>FOOD.reduce((a,f)=>a+(m.miss[f]||0),0)),top=[...FOOD].sort((a,b)=>tot(b)-tot(a)),R=sum(m=>m.route),A=sum(m=>m.arrive),K=sum(m=>m.kept),Y=sum(m=>m.said),late=Math.max(...MONTH.map(m=>m.on[3]));
+ return say(`${top[0]} 손님을 네 밤에 ${tot(top[0])}번 놓쳤어요`,`놓친 손님 ${all}건 가운데 가장 많아요. 다음 달에는 ${top[0]} 가게를 한 곳 더 모으는 것부터 이야기해 보세요.`)
+ +`<section aria-labelledby="mt"><h2 id="mt">12월에 놓친 손님</h2><p class="sub">네모 하나가 한 건이에요. 금요일 네 밤을 모았어요. ${FAKE}</p><table class="mx" style="margin-top:14px;border-top:1.5px solid var(--ink)"><thead><tr><th>음식</th>${MONTH.map(m=>`<th>${m.d}</th>`).join('')}<th class="r">모두</th></tr></thead><tbody>${top.map(f=>`<tr><th scope="row"><span style="display:flex;align-items:center;gap:10px"><span class="ic">${pic(f)}</span>${f}</span></th>${MONTH.map(m=>`<td>${bl(m.miss[f]||0)||'<span class="sub" aria-hidden="true">0</span>'}<span class="sr">${m.miss[f]||0}건</span></td>`).join('')}<td class="r"><b style="font-size:20px">${tot(f)}건</b></td></tr>`).join('')}</tbody></table><div class="acts" style="margin-top:18px">${add('recruit')}</div></section>
+ <section class="sec" aria-labelledby="mr"><h2 id="mr">네 밤을 모아 보니</h2><ul class="rows">
+ <li><div><h3>길을 찾은 손님이 도착했나요</h3><p>${R}건 중 ${A}건이 도착했어요</p></div><table><thead><tr><th>날</th><th>속이 찬 네모가 도착이에요</th><th class="r">도착</th></tr></thead><tbody>${MONTH.map(m=>`<tr><th scope="row">${m.d}</th><td><span class="bl" style="gap:4px">${bl(m.arrive,'go')}${bl(m.route-m.arrive,'ht')}</span></td><td class="r">${m.route}건 중 ${m.arrive}건</td></tr>`).join('')}</tbody></table><div class="use"><p>${R-A}건은 도착 기록이 없어요. 안 온 것인지, QR을 못 본 것인지 가게에 물어보세요.</p>${add('qr')}</div></li>
+ <li><div><h3>몇 시까지 먹을 수 있었나요</h3><p>주문할 수 있던 가게 수</p></div><table class="hr"><thead><tr><th>날</th>${HALF.map(t=>`<th class="r">${hm(t).replace(' 30분',' 반')}</th>`).join('')}</tr></thead><tbody>${MONTH.map(m=>`<tr><th scope="row">${m.d}</th>${m.on.map(n=>`<td class="r">${n}곳</td>`).join('')}</tr>`).join('')}</tbody></table><div class="use"><p>밤 11시 반에는 많아야 ${late}곳이었어요. 늦게 온 손님은 고를 곳이 적어요.</p>${add('late')}</div></li>
+ <li><div><h3>약속을 지켰나요</h3><p>열기로 하고 실제로 연 가게</p></div><div><p style="font-size:26px;font-weight:700;letter-spacing:-.03em;line-height:1.35">${Y}번 중 ${K}번</p><p class="sub">${MONTH.filter(m=>m.kept<m.said).map(m=>`${m.d}에 ${m.said-m.kept}곳이 열지 못했어요.`).join(' ')}</p></div><div class="use"><p>다음 달에 누구와 함께할지 정할 때 봐요.</p>${add('thank')}</div></li></ul></section>`+agendaBox()+how()}};
+
+const guest=()=>location.origin+'/service.html?app';
+function qr(u){const q=qrcode(0,'M');q.addData(u);q.make();const n=q.getModuleCount();let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+=`M${c} ${r}h1v1h-1z`;return`<svg viewBox="0 0 ${n} ${n}" role="img" aria-label="손님 화면 QR"><path d="${d}" fill="#17233F"/></svg>`}
+
+const TABS={plan:'수요일, 약속 확정',live:'금요일 밤, 영업 중',morning:'토요일 아침, 하룻밤',month:'한 달 모아 보기'};
+const FOOT=`<footer class="foot"><p>${FAKE} 가게, 손님, 매출, 혼잡도는 보여 드리기 위한 예시예요. 실제로 운영한 결과가 아니에요.</p><p>${REAL} 서울 열린데이터광장 자료를 팀이 계산했어요. 기간은 숫자 옆에 적었어요.</p></footer>`;
+function draw(){document.body.dataset.when=when;$('tabs').innerHTML=Object.entries(TABS).map(([k,v])=>`<button data-when="${k}" aria-pressed="${k===when}">${v}</button>`).join('');$('main').innerHTML=V[when]()+FOOT;said='';tick()}
+function go(w){if(w===when)return;stop();const run=()=>{when=w;if(w!=='morning'&&!['ok','demo'].includes(kind))load('demo');if(w==='live')now=FROM+30;history.replaceState(null,'','#'+w);draw();document.querySelector(`#tabs [data-when=${w}]`).focus({preventScroll:true})};document.startViewTransition&&!still()?document.startViewTransition(run):run()}
+
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.when)return go(b.dataset.when);
+ if(b.dataset.kind){const k=b.dataset.kind,run=()=>{load(k);draw();document.querySelector(`[data-kind=${k}]`).focus({preventScroll:true});$('live').textContent=$('h1').textContent};return void(document.startViewTransition&&!still()?document.startViewTransition(run):run())}
+ if(b.dataset.add){const k=b.dataset.add,on=!agenda.includes(k);agenda=on?[...agenda,k]:agenda.filter(a=>a!==k);try{localStorage.setItem('office.agenda',JSON.stringify(agenda))}catch{}b.setAttribute('aria-pressed',on);b.textContent=on?'안건에 담았어요':'회의 안건에 담기';$('agbox').innerHTML=agendaIn();$('live').textContent=on?'안건에 담았어요. '+TODO[k]:'안건에서 뺐어요';return}
+ if('print' in b.dataset)return print();
+ if(b.id==='play')return play();
+ if(b.id==='copy'){try{await navigator.clipboard.writeText(guest());b.textContent='복사했어요'}catch{const s=getSelection();s.selectAllChildren($('url'));b.textContent='주소를 길게 눌러 복사하세요'}$('live').textContent=b.textContent}});
+document.addEventListener('input',e=>{if(e.target.id==='t'){stop();now=+e.target.value;tick()}});
+addEventListener('resize',place);addEventListener('beforeprint',()=>{document.querySelectorAll('details').forEach(d=>d.open=true);place()});matchMedia('print').addEventListener('change',place);
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(V[h])go(h)});
+if(V[location.hash.slice(1)])when=location.hash.slice(1);
+agenda=agenda.filter(k=>TODO[k]);load('demo');draw();
+addEventListener('storage',e=>{if(e.key==='alley.night'){load('demo');draw()}});document.fonts?.ready.then(place);
+</script>
+</body>
+</html>

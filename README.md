@@ -6,10 +6,10 @@
 
 ## 데모 & 실행
 
-- **실제 카카오맵 웹앱 (`apps/web`)**: Next.js + Kakao Maps JS SDK (`CustomOverlay` Spike Map · 능동로13길 `Polyline` · 가로등 마커 · 2차 릴레이 · Kakao Places API)
+- **실제 카카오맵 웹앱 (`apps/web`)**: Next.js + Kakao Maps JS SDK. 손님 지도는 `/`, 사장님 화면은 `/owner`입니다. 키가 없거나 지도를 불러오지 못하면 약도로 동작합니다.
   ```bash
   cd apps/web
-  cp .env.example .env.local   # NEXT_PUBLIC_KAKAO_MAP_KEY 입력
+  cp .env.example .env.local   # NEXT_PUBLIC_KAKAO_JS_KEY 입력
   npm install && npm run dev
   ```
 - [단독 실행 프로토타입 (`demo/index.html`)](demo/index.html) · [데모 안내](demo/README.md) · [이전 2대 휴대폰 캔버스](https://claude.ai/artifact/1yZyJp1BX9rRsiXxjvoMMk)
@@ -26,6 +26,7 @@
 - [유사 사례 조사 (국내·해외)](docs/similar-services.md)
 - [MVP 범위 (Map-First 사장·손님 화면)](docs/mvp-scope.md)
 - [구현 계획 (본선 MVP)](docs/implementation-plan.md)
+- [목 데이터 구조와 출처](docs/mock-data.md)
 
 ## 상태
 
