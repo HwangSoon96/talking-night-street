@@ -72,3 +72,9 @@ def sales_outcome(low: int, high: int, target: int) -> str:
     if low >= target:
         return "above"
     return "uncertain"
+
+
+def ticket(amount: float, count: float) -> int | None:
+    if count <= 0:
+        return None
+    return round(amount / count)

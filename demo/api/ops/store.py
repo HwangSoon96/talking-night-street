@@ -10,7 +10,7 @@ from psycopg.rows import dict_row
 
 from zoneinfo import ZoneInfo
 
-from api.collect import subway
+from api.collect import sales, subway
 from api.ops import candidate as candidate_rules
 from api.ops import guide as guide_rules
 from api.ops import report, rules
@@ -279,3 +279,25 @@ def crowd_summary(conn, ctx: Ctx, port: NightPort, mode: str = "snapshot") -> di
     return {"crowd_level": port.get_night(conn, ctx).get("crowd_level", ""),
             "subway_ratio": candidate(conn, ctx, mode)["ratio"],
             "as_of": now_of(ctx).isoformat()}
+
+
+TICKET_SERVICE = {"korean": "CS100001", "snack": "CS100008", "cafe": "CS100010"}
+TICKET_SOURCE = "서울특별시 상권분석서비스(추정매출-상권, OA-15572), 화양사거리 21~24시"
+
+
+def ticket_evidence(conn, kind: str = "korean", mode: str = "snapshot") -> dict:
+    service = TICKET_SERVICE.get(kind)
+    found = None if service is None else conn.execute(
+        "SELECT payload FROM public_data.seoul_sales_qq WHERE source_id = 'OA-15572' "
+        "AND area_id = %s AND row_key = %s AND mode = %s ORDER BY observed_at DESC LIMIT 1",
+        (sales.HWAYANG_ALLEY, service, mode)).fetchone()
+    if found is not None:
+        row = found[0]
+        value = rules.ticket(row["night_amount"], row["night_count"])
+        if value is not None:
+            return {"kind": kind, "ticket": value, "amount": row["night_amount"],
+                    "count": row["night_count"], "quarter": row["quarter"],
+                    "source": f"{TICKET_SOURCE}, {row['quarter'][:4]}년 {row['quarter'][4]}분기"}
+    saved = json.loads(FIXTURE.read_text("utf-8"))["cost"]["ticket"]
+    return {"kind": kind, "ticket": saved, "amount": None, "count": None, "quarter": None,
+            "source": f"{TICKET_SOURCE}, 2026년 2분기(저장된 시연값)"}
