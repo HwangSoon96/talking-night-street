@@ -64,3 +64,29 @@ def build_guide(*, night: dict, pledges: list[dict], states: dict[str, ShopState
     items.sort(key=lambda item: (-item["margin_min"], item["id"]))
     return {"status": status, "from": from_code, "kind": kind, "walk_min": walk,
             "crowd": night.get("crowd_level", ""), "items": items}
+
+
+def search_result(guide: dict, *, night: dict, states: dict[str, ShopState],
+                  shops: dict[str, ShopInfo], kind: str) -> tuple[str, list[str]]:
+    if guide["items"]:
+        return "found", []
+    if guide["status"] != "active":
+        return "blocked", [guide["status"]]
+    confirmed = set(night.get("confirmed_ids") or [])
+    unconfirmed = sorted(
+        sid for sid, shop in shops.items()
+        if sid in confirmed and matches(shop, kind)
+        and states.get(sid, ShopState("unknown", None)).state == "unknown"
+    )
+    if unconfirmed:
+        return "unknown", [f"{sid}.unknown" for sid in unconfirmed]
+    return "unmet", [f"{kind}.none"]
+
+
+def unmet_kind_after_change(shop_id: str, new_state: str, *, shops: dict[str, ShopInfo],
+                            guide_args: dict) -> str | None:
+    shop = shops.get(shop_id)
+    if shop is None or new_state not in rules.UNAVAILABLE_STATES:
+        return None
+    same_kind = build_guide(**dict(guide_args, shops=shops, kind=shop.kind, exclude_id=shop_id))
+    return None if same_kind["items"] else shop.kind

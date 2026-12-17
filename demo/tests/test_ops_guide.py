@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from api.ops.guide import ShopInfo, ShopState, build_guide
+from api.ops.guide import ShopInfo, ShopState, build_guide, search_result, unmet_kind_after_change
 from core import schemas
 from core.samples import NIGHT, CASES, FakeNight
 from core.ports import Ctx
@@ -68,3 +68,37 @@ def test_shop_that_closes_orders_before_arrival_is_hidden():
     assert "S" not in [i["id"] for i in guide(now=now)["items"]]
     now = datetime.fromisoformat("2026-12-25T23:07:00+09:00")
     assert "S" in [i["id"] for i in guide(now=now)["items"]]
+
+
+def classify(night=OPERATING, shop_states=None, kind="any", **kwargs):
+    shop_states = shop_states or states()
+    result = guide(night=night, states=shop_states, kind=kind, **kwargs)
+    return search_result(result, night=night, states=shop_states, shops=SHOPS, kind=kind)
+
+
+def test_search_found_blocked_unknown_unmet():
+    assert classify()[0] == "found"
+    assert classify(night=dict(OPERATING, stopped=True)) == ("blocked", ["stopped"])
+    assert classify(shop_states=states(H="unknown"), kind="korean") == ("unknown", ["H.unknown"])
+    assert classify(shop_states=states(H="full"), kind="korean") == ("unmet", ["korean.none"])
+
+
+def guide_args(shop_states):
+    return dict(night=OPERATING, pledges=pledges(), states=shop_states, now=NOW, from_code="Y01")
+
+
+def test_b02_full_korean_without_alternative_is_unmet():
+    assert unmet_kind_after_change("H", "full", shops=SHOPS,
+                                   guide_args=guide_args(states(H="full"))) == "korean"
+
+
+def test_full_noodle_with_open_same_kind_is_not_unmet():
+    shops = dict(SHOPS, X=ShopInfo("X", "국수집2", "noodle", (), False))
+    args = guide_args(dict(states(N="full"), X=ShopState("open", NOW)))
+    args["pledges"] = pledges() + [dict(shop_id="X", last_order="23:50", perk=None)]
+    args["night"] = dict(OPERATING, confirmed_ids=["N", "S", "C", "H", "X"])
+    assert unmet_kind_after_change("N", "full", shops=shops, guide_args=args) is None
+
+
+def test_reopening_is_never_unmet():
+    assert unmet_kind_after_change("H", "open", shops=SHOPS, guide_args=guide_args(states())) is None
