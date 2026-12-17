@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from psycopg import pq
 from psycopg.rows import dict_row, tuple_row
 
-from api.collect import events, sales, subway
+from api.collect import citydata, events, sales, subway
 from api.ops import candidate as candidate_rules
 from api.ops import guide as guide_rules
 from api.ops import report, rules
@@ -415,3 +415,11 @@ def turned_away_total(conn, ctx: Ctx) -> int:
     found = one(conn, f"SELECT turned_away FROM app.shop_states WHERE {SCOPE} "
                       "AND shop_id = %(shop)s", scope(ctx, shop=ctx.shop_id))
     return (found[0] or 0) if found else 0
+
+
+def crowd_status(conn, ctx: Ctx, area: str = "POI015") -> dict | None:
+    found = one(conn, "SELECT payload FROM public_data.seoul_citydata WHERE source_id = %s "
+                      "AND area_id = %s AND observed_at <= %s "
+                      "ORDER BY observed_at DESC LIMIT 1",
+                (citydata.SOURCE_ID, area, now_of(ctx)))
+    return citydata.latest_view(found[0] if found else None, now_of(ctx))

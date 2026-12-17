@@ -99,3 +99,21 @@ def test_nearby_event_marks_the_night_as_candidate(db):
     found = store.candidate(db, ctx)
     assert found["event"] is True and "골목 공연" in found["source"]
     assert "먼 공연" not in found["source"]
+
+
+from api.collect import citydata
+
+CITY = {"AREA_NM": "건대입구역", "AREA_CD": "POI015", "AREA_CONGEST_LVL": "보통",
+        "AREA_CONGEST_MSG": "", "AREA_PPLTN_MIN": "16000", "AREA_PPLTN_MAX": "18000",
+        "PPLTN_TIME": "2026-12-25 22:10", "FCST_PPLTN": []}
+
+
+def test_city_observation_is_fresh_only_for_30_minutes(db):
+    from core.ports import Ctx
+    citydata.load(db, CITY)
+    at = lambda clock: Ctx("x", 1, "2026-12-25", f"2026-12-25T{clock}+09:00", "guest", None, "g", 1)
+    fresh = store.crowd_status(db, at("22:40:00"))
+    stale = store.crowd_status(db, at("22:40:01"))
+    assert (fresh["level"], fresh["fresh"], stale["fresh"]) == ("보통", True, False)
+    assert fresh["population"] == [16000, 18000] and "서울특별시·KT" in fresh["source"]
+    assert store.crowd_status(db, at("22:00:00")) is None
