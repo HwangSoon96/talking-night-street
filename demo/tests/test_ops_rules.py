@@ -45,3 +45,21 @@ def test_last_order_after_midnight_belongs_to_same_night():
 ])
 def test_guide_hours(clock, open_):
     assert rules.guide_hours(at(clock)) is open_
+
+
+@pytest.mark.parametrize("current, requested", [
+    ("unknown", "open"), ("unknown", "cancelled"),
+    ("open", "full"), ("open", "soldout"), ("open", "closed"),
+    ("full", "open"), ("full", "closed"), ("soldout", "open"), ("soldout", "closed"),
+])
+def test_allowed_shop_transitions(current, requested):
+    rules.check_transition(current, requested)
+
+
+@pytest.mark.parametrize("current, requested", [
+    ("unknown", "full"), ("open", "open"), ("open", "unknown"), ("full", "soldout"),
+    ("closed", "open"), ("cancelled", "open"), ("closed", "closed"),
+])
+def test_rejected_shop_transitions(current, requested):
+    with pytest.raises(rules.TransitionError):
+        rules.check_transition(current, requested)

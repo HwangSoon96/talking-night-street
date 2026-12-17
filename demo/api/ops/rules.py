@@ -41,3 +41,26 @@ def margin_minutes(now: datetime, walk_min: int, last_order: str) -> int:
 
 def guide_hours(now: datetime) -> bool:
     return GUIDE_OPENS <= now.time() < GUIDE_CLOSES
+
+
+SHOP_TRANSITIONS: dict[str, frozenset[str]] = {
+    "unknown": frozenset({"open", "cancelled"}),
+    "open": frozenset({"full", "soldout", "closed"}),
+    "full": frozenset({"open", "closed"}),
+    "soldout": frozenset({"open", "closed"}),
+    "closed": frozenset(),
+    "cancelled": frozenset(),
+}
+UNAVAILABLE_STATES = frozenset({"full", "soldout", "closed"})
+
+
+class TransitionError(ValueError):
+    def __init__(self, current: str, requested: str):
+        super().__init__(f"{current} -> {requested}")
+        self.current = current
+        self.requested = requested
+
+
+def check_transition(current: str, requested: str) -> None:
+    if requested not in SHOP_TRANSITIONS.get(current, frozenset()):
+        raise TransitionError(current, requested)
