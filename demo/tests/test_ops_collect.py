@@ -117,3 +117,68 @@ def test_city_observation_is_fresh_only_for_30_minutes(db):
     assert (fresh["level"], fresh["fresh"], stale["fresh"]) == ("보통", True, False)
     assert fresh["population"] == [16000, 18000] and "서울특별시·KT" in fresh["source"]
     assert store.crowd_status(db, at("22:00:00")) is None
+
+
+from api.collect import licenses
+
+
+def license_row(x, y, state="01", name="골목식당"):
+    return {"MGTNO": f"3040000-101-{name}", "BPLCNM": name, "UPTAENM": "한식", "TRDSTATEGBN": state,
+            "RDNWHLADDR": "서울특별시 광진구 능동로", "X": f"{x}    ", "Y": f"{y}    "}
+
+
+def test_epsg5174_point_lands_in_gwangjin():
+    lat, lon = licenses.lat_lon(license_row(207899.107692971, 449654.377255719))
+    assert 37.53 < lat < 37.56 and 127.07 < lon < 127.10
+
+
+def test_only_operating_stores_within_200m_are_kept():
+    import pyproj
+    back = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:5174", always_xy=True)
+    x, y = back.transform(127.0683, 37.5464)
+    far_x, far_y = back.transform(127.0800, 37.5400)
+    assert licenses.alley_store(license_row(x, y), "OA-18656")["name"] == "골목식당"
+    assert licenses.alley_store(license_row(x, y, state="03"), "OA-18656") is None
+    assert licenses.alley_store(license_row(far_x, far_y), "OA-18656") is None
+    assert licenses.alley_store(license_row("", ""), "OA-18656") is None
+
+
+def test_alley_stores_are_listed_once(db):
+    import pyproj
+    back = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:5174", always_xy=True)
+    x, y = back.transform(127.0683, 37.5464)
+    found = licenses.alley_store(license_row(x, y), "OA-18656")
+    licenses.load(db, [found], "OA-18656", "2026-12-17")
+    licenses.load(db, [found], "OA-18656", "2026-12-18")
+    assert [s["name"] for s in store.alley_stores(db)] == ["골목식당"]
+
+
+def test_duplicated_license_rows_count_once():
+    import pyproj
+    back = pyproj.Transformer.from_crs("EPSG:4326", "EPSG:5174", always_xy=True)
+    x, y = back.transform(127.0683, 37.5464)
+    row = license_row(x, y)
+    assert len(licenses.alley_stores([row, dict(row), license_row(x, y, name="옆집")], "OA-18656")) == 2
+
+
+def test_unstable_paging_is_repeated_until_every_license_is_seen(monkeypatch):
+    monkeypatch.setattr(licenses.time, "sleep", lambda _: None)
+    passes = iter([([{"MGTNO": "a"}, {"MGTNO": "a"}], 3), ([{"MGTNO": "b"}, {"MGTNO": "c"}], 3)])
+    rows = licenses.fetch_all("k", "S", fetch=lambda *_: next(passes))
+    assert sorted(r["MGTNO"] for r in rows) == ["a", "b", "c"]
+
+
+def test_incomplete_paging_raises_without_the_key(monkeypatch):
+    import pytest
+    monkeypatch.setattr(licenses.time, "sleep", lambda _: None)
+    grow = iter([[{"MGTNO": str(i)}] for i in range(licenses.MAX_PASSES)])
+    with pytest.raises(licenses.FetchError) as error:
+        licenses.fetch_all("secret-key", "S", fetch=lambda *_: (next(grow), 9))
+    assert "secret-key" not in str(error.value)
+
+
+def test_genuine_duplicates_stop_after_two_unchanged_passes(monkeypatch):
+    monkeypatch.setattr(licenses.time, "sleep", lambda _: None)
+    calls = []
+    rows = licenses.fetch_all("k", "S", fetch=lambda *_: calls.append(1) or ([{"MGTNO": "a"}] * 2, 2))
+    assert [r["MGTNO"] for r in rows] == ["a"] and len(calls) == 3

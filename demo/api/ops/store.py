@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from psycopg import pq
 from psycopg.rows import dict_row, tuple_row
 
-from api.collect import citydata, events, sales, subway
+from api.collect import citydata, events, licenses, sales, subway
 from api.ops import candidate as candidate_rules
 from api.ops import guide as guide_rules
 from api.ops import report, rules
@@ -423,3 +423,11 @@ def crowd_status(conn, ctx: Ctx, area: str = "POI015") -> dict | None:
                       "ORDER BY observed_at DESC LIMIT 1",
                 (citydata.SOURCE_ID, area, now_of(ctx)))
     return citydata.latest_view(found[0] if found else None, now_of(ctx))
+
+
+def alley_stores(conn, mode: str = "snapshot") -> list[dict]:
+    found = rows(conn, "SELECT DISTINCT ON (row_key) payload FROM public_data.seoul_licenses "
+                       "WHERE area_id = %(area)s AND mode = %(mode)s "
+                       "ORDER BY row_key, observed_at DESC",
+                 {"area": licenses.AREA_ID, "mode": mode})
+    return sorted((r["payload"] for r in found), key=lambda s: (s["kind"], s["name"]))
