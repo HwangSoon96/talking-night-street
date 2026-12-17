@@ -97,7 +97,7 @@ python -m api.collect.sales data/raw/sales26.csv data/raw/store26.csv "$DATABASE
 python -m api.collect.manifest "$DATABASE_URL" data/manifest.json
 ```
 
-나머지 8종의 수집 명령과 적재 결과는 [data-sources 9장](data-sources.md#9-본선-서버-적재-2026-12-18-b)에 있습니다.
+나머지 8종의 수집 명령과 적재 결과는 [data-sources 9장](data-sources.md#9-서버-적재-기록-2026-12-18-b)에 있습니다.
 
 시험용 DB(`night_test`)는 실제 자료를 넣는 DB와 따로 둡니다. 시험은 롤백하지만 이미 들어 있는 실제 승차·매출 자료를 읽어 기대값이 달라지기 때문입니다. 빈 DB를 만들고 001 → 002 → 003 마이그레이션만 적용합니다.
 
