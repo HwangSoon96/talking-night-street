@@ -52,6 +52,7 @@ def test_first_integration_goal_through_http(db):
     assert report["unmet"] == {"korean": 1}
     assert (report["arrivals"], report["alternative_arrivals"]) == (1, 1)
     assert report["share_url"] == "https://x/s"
+    assert report["night_crowd_summary"]["subway_ratio"] == NIGHT["candidate"]["ratio"]
 
 
 def test_stale_version_returns_409_with_code(db):

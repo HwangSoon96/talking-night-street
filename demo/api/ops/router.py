@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 
 from api.ops import rules, store
 from api.ops.deps import OpsSession, ops_session
+from api.ops.service import data_mode
 from core import schemas as s
 from core.samples import sample, session_headers
 
@@ -135,7 +136,11 @@ def night_summary(night: date, session: OpsSession | None = Depends(ops_session)
         return sample("GET /night-summary")
     require_role(session, "owner", *OFFICE_ROLES)
     ctx = replace(session.ctx, night=night.isoformat())
-    data = store.night_summary(session.conn, ctx, session.port, share_url=session.share_url)
+    crowd = None
+    if ctx.role in OFFICE_ROLES:
+        crowd = store.crowd_summary(session.conn, ctx, session.port, data_mode())
+    data = store.night_summary(session.conn, ctx, session.port, share_url=session.share_url,
+                               crowd=crowd)
     return envelope(session, data)
 
 

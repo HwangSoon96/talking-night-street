@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, time
+from datetime import date, datetime, time, timedelta
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -10,6 +10,8 @@ from psycopg.rows import dict_row
 
 from zoneinfo import ZoneInfo
 
+from api.collect import subway
+from api.ops import candidate as candidate_rules
 from api.ops import guide as guide_rules
 from api.ops import report, rules
 from api.ops.guide import ShopInfo, ShopState
@@ -238,3 +240,42 @@ def night_summary(conn, ctx: Ctx, port: NightPort, *, share_url: str | None = No
         states=states, searches=searches, links=links, sales=sales,
         share_url=share_url, crowd=crowd)
 
+
+
+
+SUBWAY_SOURCE = "서울특별시 행정동별 지하철 총 승차 승객수(OA-21224), 화양동 21~24시"
+
+
+def subway_nights(conn, mode: str) -> dict[date, float]:
+    found = conn.execute(
+        "SELECT observed_at, payload FROM public_data.seoul_subway "
+        "WHERE source_id = %s AND area_id = %s AND mode = %s",
+        (subway.SOURCE_ID, subway.HWAYANG, mode)).fetchall()
+    return {observed.astimezone(SEOUL).date(): payload["night"] for observed, payload in found}
+
+
+def fixture_candidate() -> dict:
+    snapshot = json.loads(FIXTURE.read_text("utf-8"))["candidate"]
+    return {**snapshot, "source": f"{SUBWAY_SOURCE}, {snapshot['as_of']}까지 8주(저장된 시연값)"}
+
+
+def candidate(conn, ctx: Ctx, mode: str = "snapshot") -> dict:
+    nights = subway_nights(conn, mode)
+    if mode == "snapshot":
+        as_of = date.fromisoformat(fixture_candidate()["as_of"])
+    else:
+        usable = [d for d in nights if d <= now_of(ctx).date()]
+        as_of = max(usable) if usable else None
+    ratio = None if as_of is None else candidate_rules.night_ratio(
+        nights, date.fromisoformat(ctx.night), as_of)
+    if ratio is None:
+        return fixture_candidate()
+    start = as_of - timedelta(days=candidate_rules.WINDOW_WEEKS * 7 - 1)
+    return {"ratio": ratio, "event": False, "as_of": as_of.isoformat(), "mode": mode,
+            "source": f"{SUBWAY_SOURCE}, {start.isoformat()}~{as_of.isoformat()}"}
+
+
+def crowd_summary(conn, ctx: Ctx, port: NightPort, mode: str = "snapshot") -> dict:
+    return {"crowd_level": port.get_night(conn, ctx).get("crowd_level", ""),
+            "subway_ratio": candidate(conn, ctx, mode)["ratio"],
+            "as_of": now_of(ctx).isoformat()}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from typing import Any
 
 from api.ops import store
@@ -28,11 +29,16 @@ def available(conn: Any, ctx: Ctx, from_code: str, kind: str,
 
 
 def summary(conn: Any, ctx: Ctx) -> dict:
-    return store.night_summary(conn, ctx, PORT)
+    return store.night_summary(conn, ctx, PORT,
+                               crowd=store.crowd_summary(conn, ctx, PORT, data_mode()))
+
+
+def data_mode() -> str:
+    return os.getenv("DATA_MODE", "snapshot")
 
 
 def candidate(conn: Any, ctx: Ctx) -> dict:
-    raise NotImplementedError
+    return store.candidate(conn, ctx, data_mode())
 
 
 def set_state(conn: Any, ctx: Ctx, shop_id: str, state: str) -> dict:
