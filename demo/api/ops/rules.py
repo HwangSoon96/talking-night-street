@@ -64,3 +64,11 @@ class TransitionError(ValueError):
 def check_transition(current: str, requested: str) -> None:
     if requested not in SHOP_TRANSITIONS.get(current, frozenset()):
         raise TransitionError(current, requested)
+
+
+def sales_outcome(low: int, high: int, target: int) -> str:
+    if high < target:
+        return "below"
+    if low >= target:
+        return "above"
+    return "uncertain"

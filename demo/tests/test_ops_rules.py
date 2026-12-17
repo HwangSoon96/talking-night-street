@@ -63,3 +63,11 @@ def test_allowed_shop_transitions(current, requested):
 def test_rejected_shop_transitions(current, requested):
     with pytest.raises(rules.TransitionError):
         rules.check_transition(current, requested)
+
+
+@pytest.mark.parametrize("low, high, outcome", [
+    (10000, 20000, "below"), (36088, 50000, "above"), (30000, 40000, "uncertain"),
+    (0, 36087, "below"), (0, 36088, "uncertain"),
+])
+def test_sales_outcome_against_break_even(low, high, outcome):
+    assert rules.sales_outcome(low, high, 36088) == outcome
