@@ -14,7 +14,7 @@
 
 1. `말하는밤골목_통합기획.html`: 기획
 2. `말하는밤골목_PRD.md`: 범위, 세는 법(6장), 시연 순서(8장). 기능을 만들기 전에 해당 F 항목과 6장을 읽는다
-3. `docs/design-system.md`: 화면을 고치기 전에 읽는다. 눈으로 보는 기준은 `demo/service.html`이다
+3. `docs/design-system.md`: 화면을 고치기 전에 읽는다. 눈으로 보는 기준은 `demo/web`이다
 4. `docs/data-sources.md`, `docs/mock-data.md`: 숫자를 쓰거나 데이터를 바꾸기 전에 읽는다
 
 `docs/service-plan.md`, `docs/demo-spec.md`, `docs/mvp-scope.md`는 이전 안이다. 새 기능의 근거로 쓰지 않는다.
@@ -52,8 +52,8 @@
 
 ## 코드
 
-- 시안은 `demo/*.html`이다. 팀의 서버는 `demo/api`, 웹은 `demo/web`이고, `apps/web`은 저장소를 합치기 전에 만든 화면이다. 담당 범위는 `README.md`의 `역할과 브랜치`를 따른다.
-- 같은 판정과 계산은 한 곳에만 둔다. 지금은 `apps/web/src/lib/engine.ts`에 있다. 사장님의 미리 보기와 실제 판정이 달라지면 안 되기 때문이다.
+- 화면은 `demo/web`, 서버는 `demo/api`다. 화면 구조는 `demo/web/README.md`에 있다. `demo/*.html`은 옮기기 전 원본이고 `apps/web`은 이전 화면이라 고치지 않는다. 담당 범위는 `README.md`의 `역할과 브랜치`를 따른다.
+- 같은 판정과 계산은 한 곳에만 둔다. 지금 화면은 `demo/web/screens/service/state.js`를 쓰고, 서버에 이으면 `demo/core`로 옮긴다. 사장님의 미리 보기와 실제 판정이 달라지면 안 되기 때문이다.
 - 판정, 집계, 시간 경계를 바꾸면 테스트로 확인한다. 화면은 브라우저에서 확인한다.
 - 요청한 범위 안의 리팩터링, 파일 분리, 라이브러리 선택은 스스로 정한다. 제출 전에는 시연 흐름을 깨지 않는 작은 변경을 먼저 고른다.
 
@@ -88,5 +88,5 @@ fix: 도착 전에 주문이 끝나는 가게를 손님 목록에서 제외
 ## 확인
 
 ```bash
-cd apps/web && npx tsc --noEmit && npm run build
+cd demo/web && npx next typegen && npx tsc --noEmit && npm run lint && npm run build
 ```

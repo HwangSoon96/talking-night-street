@@ -1,17 +1,26 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import ServiceScreen from "@/screens/service/ServiceScreen";
 
-// TODO(C): QR 진입 -> 혜택 수령 및 도착 확인 (POST /api/link step=arrive), 중복이면 "이미 확인됨"
-async function Visit({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params;
-  return <h1 className="text-2xl font-bold">도착 확인 · {code}</h1>;
+const SHOP_CODES = ["N", "S", "C", "H"];
+
+export const metadata: Metadata = { title: "도착 확인, 말하는 밤골목" };
+
+export function generateStaticParams() {
+  return SHOP_CODES.map((code) => ({ code }));
 }
 
-export default function VisitPage({ params }: { params: Promise<{ code: string }> }) {
+async function Visit({ params }: { params: Promise<{ code: string }> }) {
+  const { code } = await params;
+  if (!SHOP_CODES.includes(code)) notFound();
+  return <ServiceScreen />;
+}
+
+export default function Page({ params }: { params: Promise<{ code: string }> }) {
   return (
-    <main className="p-6">
-      <Suspense fallback={<p>확인 중...</p>}>
-        <Visit params={params} />
-      </Suspense>
-    </main>
+    <Suspense>
+      <Visit params={params} />
+    </Suspense>
   );
 }

@@ -1,4 +1,8 @@
-// TODO(C): 사장 에이전트 채팅(복합 질문 칩), 근거 펼치기, 비용·조건·혜택 입력, 미리 보기 -> 저장, 영업 탭
-export default function OwnerPage() {
-  return <main className="p-6"><h1 className="text-2xl font-bold">사장님</h1></main>;
+import type { Metadata } from "next";
+import ServiceScreen from "@/screens/service/ServiceScreen";
+
+export const metadata: Metadata = { title: "사장님, 말하는 밤골목" };
+
+export default function Page() {
+  return <ServiceScreen />;
 }
