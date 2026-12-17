@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Any, Literal, Protocol
 
 Role = Literal["host", "owner", "guest", "office"]
 
@@ -17,6 +17,20 @@ class Ctx:
     shop_id: str | None
     device_id: str
     version: int
+
+
+class StoreReader(Protocol):
+    def available(self, conn: Any, ctx: Ctx, from_code: str, kind: str,
+                  exclude_id: str | None = None,
+                  exclude_kinds: list[str] | None = None) -> dict: ...
+    def summary(self, conn: Any, ctx: Ctx) -> dict: ...
+    def candidate(self, conn: Any, ctx: Ctx) -> dict: ...
+
+
+class NightPort(Protocol):
+    def get_night(self, conn: Any, ctx: Ctx) -> dict: ...
+    def get_pledges(self, conn: Any, ctx: Ctx) -> list[dict]: ...
+    def emit(self, conn: Any, ctx: Ctx, event_type: str, payload: dict) -> None: ...
 
 
 def get_night(conn: Any, ctx: Ctx) -> dict:

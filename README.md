@@ -17,7 +17,7 @@
 .
 ├─ docker-compose.yml   # PostgreSQL 16
 ├─ .env.example
-├─ docs/PRD_v2.2.md     # 구현 기준 문서
+├─ docs/3_prd_v2_2.md   # 구현 기준 문서
 └─ demo/
    ├─ api/main.py       # FastAPI 진입점 (A)
    ├─ api/ops/          # 가게 상태·안내·경로·보고서 (B)
@@ -49,6 +49,37 @@ npm ci && npm run dev
 ```
 
 기준 환경: Python 3.11, Node 22, PostgreSQL 16
+
+## 독립 개발과 검증
+
+FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 18개 경로별 요청 본문과 성공 응답 예시다. `GET /night-summary?night=2026-12-25`처럼 쿼리는 별도로 전달한다. 생성과 참여 외에는 `X-Space-Id: demo01`, `X-Device-Id: test`, `Authorization: Bearer mock`을 사용한다.
+
+현재 라우터는 헤더 형식과 요청 스키마를 검사하고 경로별 고정 응답을 반환한다. 토큰 인증, 역할별 조회, 상태 전이, 버전 충돌, 집계, Claude 답변 생성은 담당자가 구현한다. 각 예시는 서로 다른 시점의 독립된 스냅샷이다. 실제 데이터로 공개 배포하지 않는다.
+
+- A는 `demo/agent/router.py`와 `demo/core/`에서 작업한다. `owner_graph.build`와 `guest_graph.build`에 `FakeStoreReader()`와 처리 함수를 주입한다. demo에서 `python -m pytest -q tests/test_agent_graph.py`로 확인한다.
+- B는 demo에서 `python -m uvicorn api.ops.router:router --port 8001`로 접두어 없이 실행하거나 `tests/test_ops_scaffold.py`처럼 별도 앱에 등록한다. `FakeNight()`를 NightPort로 사용한다. 운영 함수는 호출자가 넘긴 트랜잭션을 커밋하지 않는다.
+- C는 demo/web에서 `npm ci` 후 `npm run dev`로 시작한다. 기본 mock 모드는 DB와 서버 없이 동작한다. `NEXT_PUBLIC_API_MODE=http` 변경 후 재시작하면 FastAPI로 연결된다. `npx next typegen` 후 `npx tsc --noEmit`으로 검사한다.
+
+### PostgreSQL
+
+기본 주소는 `127.0.0.1:55432`다. 변경 시 루트 .env의 POSTGRES_PORT와 DATABASE_URL을 함께 맞춘다. 빈 볼륨에서는 001_app.sql → 002_ops.sql 순으로 실행된다. 기존 볼륨은 루트에서 아래 명령으로 누락된 테이블을 생성한다. 기존 테이블 열 변경은 별도 마이그레이션으로 관리한다.
+
+```sh
+docker compose exec -T postgres psql -U night -d night -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/001_app.sql -f /docker-entrypoint-initdb.d/002_ops.sql
+```
+
+### 선택 테스트 (PowerShell, demo 폴더)
+
+```powershell
+$env:TEST_DATABASE_URL="postgresql://night:night@127.0.0.1:55432/night"
+python -m pytest -q
+# 루트 .env에 AGENT_MODE=claude, ANTHROPIC_API_KEY, ANTHROPIC_MODEL 설정 후 유료 요청 1회
+$env:RUN_CLAUDE_TEST="1"
+python -m pytest -q tests/test_agent_claude.py -k live
+Remove-Item Env:RUN_CLAUDE_TEST
+```
+
+기본 테스트는 외부 API를 호출하지 않는다. DB 테스트는 TEST_DATABASE_URL 설정 시 실행하고 변경을 롤백한다. Claude 키와 모델이 없으면 서버 어댑터가 고정 문구와 fallback=true를 반환한다. 키는 웹 환경변수에 넣지 않는다.
 
 ## 역할과 브랜치
 

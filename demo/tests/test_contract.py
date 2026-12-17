@@ -1,0 +1,32 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from api.main import app
+from core.samples import CASES, NIGHT
+
+client = TestClient(app)
+headers = {"X-Space-Id": "demo01", "X-Device-Id": "test", "Authorization": "Bearer mock"}
+
+
+@pytest.mark.parametrize("key", CASES)
+def test_wire_examples(key):
+    method, path = key.split()
+    case = CASES[key]
+    query = {"night": NIGHT["night"]} if path == "/night-summary" else {}
+    public = path in ("/demo/spaces", "/demo/join")
+    response = client.request(method, "/api" + path, params=query,
+                              headers={} if public else headers, json=case["request"])
+    assert response.status_code == (201 if path == "/demo/spaces" else 200), response.text
+    assert response.json() == case["response"]
+
+
+def test_contract():
+    paths = app.openapi()["paths"]
+    assert len(CASES) == 18
+    assert {p for p in paths if "409" in paths[p].get("post", {}).get("responses", {})} == {
+        "/api/pledge", "/api/shop-state"
+    }
+    assert CASES["GET /demo/state"]["response"]["data"]["shops"] == NIGHT["shops"]
+    assert client.get("/api/demo/state").status_code in (401, 403, 422)
+    body = dict(CASES["POST /agent/chat"]["request"], text="x" * 301)
+    assert client.post("/api/agent/chat", headers=headers, json=body).status_code == 422
