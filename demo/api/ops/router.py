@@ -161,5 +161,14 @@ def night_summary(night: date, session: OpsSession | None = Depends(ops_session)
 
 
 @router.post("/turned-away", dependencies=protected)
-def turned_away(body: s.Turn) -> s.Envelope[s.Total]:
-    return sample("POST /turned-away")
+@answered
+def turned_away(body: s.Turn, session: OpsSession | None = Depends(ops_session)
+                ) -> s.Envelope[s.Total]:
+    if session is None:
+        return sample("POST /turned-away")
+    require_owner(session)
+    with store.savepoint(session.conn):
+        if not fresh_request(session, body):
+            return envelope(session, {"total": store.turned_away_total(session.conn,
+                                                                       session.ctx)})
+        return envelope(session, store.turn_away(session.conn, session.ctx, body.delta))

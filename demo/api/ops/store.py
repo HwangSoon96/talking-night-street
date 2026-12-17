@@ -380,3 +380,21 @@ def ticket_evidence(conn, kind: str = "korean", mode: str = "snapshot") -> dict:
                     "source": f"{TICKET_SOURCE}, {row['quarter'][:4]}년 {row['quarter'][4]}분기"}
     return {"kind": kind, "ticket": fixture()["cost"]["ticket"], "amount": None, "count": None,
             "quarter": None, "source": f"{TICKET_SOURCE}, 2026년 2분기(저장된 시연값)"}
+
+
+def turn_away(conn, ctx: Ctx, delta: int) -> dict:
+    require_shop(ctx.shop_id)
+    changed(conn, "INSERT INTO app.shop_states (space_id, epoch, night, shop_id, state, "
+                  "changed_at) VALUES (%(space)s, %(epoch)s, %(night)s, %(shop)s, 'unknown', "
+                  "%(at)s) ON CONFLICT DO NOTHING", scope(ctx, shop=ctx.shop_id, at=now_of(ctx)))
+    total = one(conn, f"UPDATE app.shop_states SET turned_away = GREATEST(0, "
+                      f"COALESCE(turned_away, 0) + %(delta)s) WHERE {SCOPE} "
+                      "AND shop_id = %(shop)s RETURNING turned_away",
+                scope(ctx, shop=ctx.shop_id, delta=delta))
+    return {"total": total[0]}
+
+
+def turned_away_total(conn, ctx: Ctx) -> int:
+    found = one(conn, f"SELECT turned_away FROM app.shop_states WHERE {SCOPE} "
+                      "AND shop_id = %(shop)s", scope(ctx, shop=ctx.shop_id))
+    return (found[0] or 0) if found else 0

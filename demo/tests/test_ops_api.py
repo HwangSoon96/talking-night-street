@@ -117,3 +117,14 @@ def test_failed_change_keeps_version_and_request_id(db):
         "/api/shop-state", headers=HEADERS, json=dict(body, expected_version=2))
     assert retried.status_code == 200
     assert retried.json()["data"]["state"] == "full"
+
+
+def test_turned_away_counts_up_down_and_never_below_zero(db):
+    owner = client(db, Port(), "owner", "H")
+    totals = [owner.post("/api/turned-away", headers=HEADERS, json=write(f"t{i}", delta=d)
+                         ).json()["data"]["total"] for i, d in enumerate([1, 1, -1, -1, -1])]
+    assert totals == [1, 2, 1, 0, 0]
+    repeat = owner.post("/api/turned-away", headers=HEADERS, json=write("t0", delta=1))
+    assert repeat.json()["data"]["total"] == 0
+    guest = client(db, Port()).post("/api/turned-away", headers=HEADERS, json=write("x", delta=1))
+    assert guest.status_code == 403
