@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>때 고르기 스테퍼 시안</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body {
+  padding: 28px 16px 120px;
+  background: #ececee;
+  color: #111217;
+  font: 500 17px/1.5 "Pretendard Variable", Pretendard, -apple-system, "Apple SD Gothic Neo", sans-serif;
+  letter-spacing: -0.02em;
+  word-break: keep-all;
+}
+button { padding: 0; border: 0; background: none; color: inherit; font: inherit; letter-spacing: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #3b6cff; outline-offset: 3px; border-radius: 12px; }
+main, header { width: min(100%, 720px); margin: 0 auto; }
+h1 { font-size: 26px; line-height: 1.3; letter-spacing: -0.035em; }
+header p { margin-top: 6px; color: #3f414c; }
+section { margin-top: 52px; }
+h2 { font-size: 21px; letter-spacing: -0.03em; }
+h2 b { margin-right: 8px; color: #8a5200; }
+.about { margin: 2px 0 14px; color: #3f414c; }
+.facts { margin-top: 12px; padding: 0; list-style: none; color: #3f414c; font-size: 16px; }
+.facts b { color: #111217; }
+.facts a { color: #1d49c4; text-underline-offset: 3px; }
+
+.controls {
+  position: fixed;
+  z-index: 20;
+  bottom: 16px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 32px;
+  background: #111217;
+  color: #fff;
+  box-shadow: 0 12px 34px rgb(10 14 40 / 0.35);
+  translate: -50% 0;
+}
+.controls button { min-height: 48px; padding: 0 16px; border-radius: 26px; font-size: 16px; font-weight: 600; white-space: nowrap; }
+.controls [aria-pressed="true"] { background: #fff; color: #111217; }
+
+.lamp {
+  --g: 0;
+  position: relative;
+  display: block;
+  width: var(--s, 40px);
+  height: var(--s, 40px);
+  border-radius: 34%;
+}
+.lamp::before, .lamp::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.lamp::before { background: #2a3972; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); }
+.lamp::after {
+  background: radial-gradient(110% 100% at 50% 108%, rgb(255 204 104 / 0.95), rgb(255 214 130 / 0.4) 80%);
+  box-shadow: inset 0 0 0 1px rgb(255 222 155 / 0.7), 0 0 28px rgb(255 186 84 / 0.6);
+  opacity: var(--g);
+}
+
+.panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 30px;
+  color: #fff;
+  background: #0b1a4a;
+}
+.panel .step { position: absolute; left: 0; top: 0; display: grid; justify-items: center; }
+.label { font-size: 16px; font-weight: 600; white-space: nowrap; }
+.when { position: absolute; left: 0; font-size: 14px; font-weight: 600; white-space: nowrap; color: #d5dcf7; }
+.sky { position: absolute; inset: 0 auto 0 0; }
+.edge { mask-image: linear-gradient(90deg, transparent, #000 60px calc(100% - 60px), transparent); }
+
+#lamps .panel { height: 206px; }
+#lamps svg { position: absolute; left: 0; top: 0; overflow: visible; }
+#lamps .step { width: 112px; height: 170px; }
+#lamps .step .label { position: absolute; bottom: calc(var(--pole) + 46px); }
+#lamps .step .lamp { position: absolute; bottom: calc(var(--pole) + 4px); --s: 36px; scale: calc(0.72 + var(--near) * 0.36); transform-origin: 50% 100%; }
+#lamps .pole { position: absolute; bottom: 0; width: 2px; height: calc(var(--pole) + 4px); background: linear-gradient(#ffd68299, #8fa0d8); }
+#lamps .pool { position: absolute; bottom: -10px; width: 130px; height: 22px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 190 90 / 0.75), transparent); opacity: var(--near); }
+
+#wave .panel { height: 158px; }
+#wave svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#wave .step { width: 48px; height: 48px; place-content: center; }
+#wave .step .lamp { --s: 22px; scale: calc(1 + var(--near) * 0.82); }
+#wave .now, #wave .next { position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none; }
+#wave .now { padding: 2px 13px; border-radius: 16px; background: #ffe2a6; color: #1a1430; font-size: 17px; font-weight: 700; }
+#wave .next { color: #d5dcf7; font-size: 14px; font-weight: 600; }
+
+#pill .bar { position: relative; height: 92px; }
+#pill .strip { position: absolute; inset: 10px 0; overflow: hidden; border-radius: 26px; background: #fff; box-shadow: 0 8px 24px rgb(20 24 50 / 0.1); }
+#pill .fade { position: absolute; inset: 0; }
+#pill .step { position: absolute; top: 0; left: 0; display: grid; align-content: center; justify-items: center; gap: 6px; width: 112px; height: 72px; color: #3f414c; }
+#pill .step .lamp { --s: 15px; }
+#pill .step .lamp::before { background: #e4e6ee; box-shadow: inset 0 0 0 1px #8d93a8; }
+#pill .step .lamp::after { background: #f0a52e; box-shadow: none; }
+#pill .lens {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  width: 136px;
+  height: 92px;
+  border-radius: 30px;
+  background: radial-gradient(100% 78% at 50% 116%, rgb(255 196 92 / 0.95), rgb(255 190 90 / 0.15) 75%, transparent), #14235c;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgb(255 222 155 / 0.5), 0 10px 26px rgb(230 150 40 / 0.35);
+  translate: -50% 0;
+  pointer-events: none;
+}
+#pill .lens small { font-size: 14px; font-weight: 600; color: #e3e8ff; }
+#pill .lens b { font-size: 18px; white-space: nowrap; }
+
+#dial .panel { height: 124px; }
+#dial .tick { position: absolute; top: 50px; left: 0; width: 1.5px; height: 12px; border-radius: 1px; background: #8fa0d8; }
+#dial .step { width: 120px; height: 92px; top: 32px; align-content: start; gap: 5px; padding-top: 6px; }
+#dial .step .lamp { --s: 34px; scale: calc(0.78 + var(--near) * 0.34); }
+#dial .beam { position: absolute; top: 0; bottom: 0; left: 50%; width: 120px; translate: -50% 0; background: linear-gradient(rgb(255 200 100 / 0.26), rgb(255 190 90 / 0.08)); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); pointer-events: none; }
+#dial .when { color: #fff; }
+#dial .head { position: absolute; top: 0; left: 50%; width: 22px; height: 8px; border-radius: 0 0 8px 8px; background: #ffd27c; translate: -50% 0; }
+
+#blocks .row { display: flex; gap: 6px; }
+#blocks .block { flex: 0 0 auto; min-width: 0; padding: 10px 7px 12px; border-radius: 22px; color: #fff; background: var(--tone); text-align: center; transition: flex-grow 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+#blocks .block[data-open] { flex-grow: 1; }
+#blocks .name { font-size: 14px; font-weight: 600; white-space: nowrap; }
+#blocks .cells { display: flex; justify-content: center; margin-top: 4px; }
+#blocks .step { display: grid; justify-items: center; align-content: center; width: 20px; height: 68px; transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+#blocks .step .lamp { --s: 14px; transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1), height 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+#blocks .step .label { display: none; font-size: 14px; line-height: 1.25; white-space: normal; }
+#blocks [data-open] .step { flex: 1 1 0; width: auto; align-content: start; gap: 5px; }
+#blocks [data-open] .step .lamp { --s: 30px; }
+#blocks [data-open] .step .label { display: block; }
+#blocks .step[aria-pressed="true"] .label { font-weight: 800; }
+#blocks .step[aria-pressed="true"] .lamp { scale: 1.1; }
+
+@media (max-width: 720px) {
+  .controls button { padding: 0 11px; font-size: 15px; }
+  #blocks .row { overflow-x: auto; scrollbar-width: none; }
+  #blocks [data-open] .step { flex: 0 0 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #blocks * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>때 고르기 스테퍼 시안 5가지</h1>
+  <p>아래 버튼이나 시안 속 단계를 누르면 다섯 시안이 함께 움직입니다. 모두 너비 720px까지만 커지고, 분기점은 로딩 화면의 사각형입니다.</p>
+</header>
+<main>
+  <section id="lamps">
+    <h2><b>A</b>골목 가로등</h2>
+    <p class="about">굽은 골목길을 걸어가면 다음 가로등이 켜집니다.</p>
+    <nav aria-label="시안 A"></nav>
+    <ul class="facts">
+      <li><b>좋은 점</b> 서비스 이름과 가장 잘 맞고 흐르는 느낌이 큽니다.</li>
+      <li><b>아쉬운 점</b> 높이 206px라 아래 휴대폰이 작아집니다. 한 번에 5단계쯤 보입니다.</li>
+      <li><b>참고</b> <a href="https://kr.pinterest.com/pin/1105211564820389406/">Pinterest, Built Over Years</a></li>
+    </ul>
+  </section>
+  <section id="wave">
+    <h2><b>B</b>밤의 능선</h2>
+    <p class="about">11단계가 한 줄로 다 보이고, 불빛이 능선을 타고 넘어갑니다.</p>
+    <nav aria-label="시안 B"></nav>
+    <ul class="facts">
+      <li><b>좋은 점</b> 전체 흐름과 지금 위치가 한눈에 보입니다.</li>
+      <li><b>아쉬운 점</b> 이름은 지금과 다음 단계만 보입니다. 높이는 158px입니다.</li>
+      <li><b>참고</b> <a href="https://kr.pinterest.com/pin/89649848825768448/">Pinterest, BaseHub 로드맵</a></li>
+    </ul>
+  </section>
+  <section id="pill">
+    <h2><b>C</b>떠오르는 창</h2>
+    <p class="about">가운데 창은 그대로 있고 이름들이 그 뒤로 지나갑니다.</p>
+    <nav aria-label="시안 C"></nav>
+    <ul class="facts">
+      <li><b>좋은 점</b> 높이 92px로 가장 낮고, 지금 단계가 가장 또렷합니다.</li>
+      <li><b>아쉬운 점</b> 밤하늘 느낌이 적고 한 번에 5~6단계만 보입니다.</li>
+      <li><b>참고</b> <a href="https://kr.pinterest.com/pin/844776842595484663/">Pinterest, 날짜 고르기</a></li>
+    </ul>
+  </section>
+  <section id="dial">
+    <h2><b>D</b>시간 눈금</h2>
+    <p class="about">가운데 불빛 아래로 시간의 눈금이 흘러갑니다.</p>
+    <nav aria-label="시안 D"></nav>
+    <ul class="facts">
+      <li><b>좋은 점</b> 영상을 재생하듯 시간이 흐르는 느낌이 납니다.</li>
+      <li><b>아쉬운 점</b> 눈금이 실제 시각 간격처럼 보일 수 있습니다. 높이는 124px입니다.</li>
+      <li><b>참고</b> <a href="https://kr.pinterest.com/search/pins/?q=day%20to%20night%20timeline%20slider%20ui">Pinterest, 재생선이 있는 시간 눈금(검색 결과)</a>, <a href="https://www.behance.net/gallery/222675841/Composant-UI-Frise-Chronologique">Behance, Frise Chronologique</a></li>
+    </ul>
+  </section>
+  <section id="blocks">
+    <h2><b>E</b>요일별 집</h2>
+    <p class="about">지금 요일의 집만 넓게 열리고, 나머지는 작은 창으로 접힙니다.</p>
+    <nav aria-label="시안 E"></nav>
+    <ul class="facts">
+      <li><b>좋은 점</b> 11단계와 요일이 늘 모두 보이고 지금 요일은 이름까지 읽힙니다.</li>
+      <li><b>아쉬운 점</b> 접힌 단계의 이름은 열어야 보이고, 휴대폰에서는 옆으로 밀어야 합니다. 높이는 약 115px입니다.</li>
+      <li><b>참고</b> <a href="https://www.behance.net/gallery/258992191/Chapter-Progression-Map-Casual-Game-UIUX">Behance, Chapter Progression Map</a></li>
+    </ul>
+  </section>
+</main>
+<div class="controls" role="group" aria-label="시안 움직이기">
+  <button type="button" id="prev">이전</button>
+  <button type="button" id="next">다음</button>
+  <button type="button" id="wait">3초 기다린 뒤 넘김</button>
+  <button type="button" id="play" aria-pressed="false">이어 보기</button>
+</div>
+<script>
+const STEPS = [
+  ["첫마디", "화요일 저녁"], ["조건 저장", "화요일 저녁"], ["함께 열지 결정", "수요일 밤"],
+  ["문 열기 전", "금요일 밤"], ["손님 받는 중", "금요일 밤"], ["만석", "금요일 밤"],
+  ["고른 집까지", "금요일 밤"], ["가는 길에 만석", "금요일 밤"], ["도착", "금요일 밤"],
+  ["밤 끝, 매출", "자정 뒤"], ["상인회의 아침", "다음 날 아침"],
+].map(([label, when]) => ({ label, when }));
+const LAST = STEPS.length - 1;
+const GROUPS = [...new Set(STEPS.map((step) => step.when))].map((when) => ({
+  when,
+  first: STEPS.findIndex((step) => step.when === when),
+  last: STEPS.findLastIndex((step) => step.when === when),
+}));
+const TONES = ["#7a4652", "#1c2f73", "#0b1a4a", "#1c2f73", "#2f6299"];
+const SVG = "http://www.w3.org/2000/svg";
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+const nearOf = (index, pos) => clamp(1 - Math.abs(index - pos), 0, 1);
+const glowOf = (index, pos) => Math.max(index <= pos ? 0.45 : 0, nearOf(index, pos));
+
+function make(tag, className, parent, text) {
+  const element = document.createElement(tag);
+  element.className = className;
+  if (text) element.textContent = text;
+  parent.append(element);
+  return element;
+}
+function draw(tag, attributes, parent) {
+  const element = document.createElementNS(SVG, tag);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  parent.append(element);
+  return element;
+}
+function makeSteps(parent, withLabel = true) {
+  return STEPS.map((step, index) => {
+    const button = make("button", "step", parent);
+    button.type = "button";
+    button.setAttribute("aria-label", step.label);
+    const lamp = make("i", "lamp", button);
+    if (withLabel) make("span", "label", button, step.label);
+    button.addEventListener("click", () => goTo(index));
+    return { button, lamp };
+  });
+}
+function paint({ button, lamp }, index, pos) {
+  button.style.setProperty("--near", nearOf(index, pos));
+  lamp.style.setProperty("--g", glowOf(index, pos));
+  button.setAttribute("aria-pressed", index === target);
+}
+function makeWhens(parent, top) {
+  return GROUPS.map(({ when }) => {
+    const element = make("span", "when", parent, when);
+    element.style.top = `${top}px`;
+    return element;
+  });
+}
+function placeWhens(elements, pos, gap, width) {
+  GROUPS.forEach(({ first, last }, order) => {
+    const left = width / 2 + (first - pos) * gap;
+    const right = width / 2 + (last - pos) * gap;
+    const x = clamp(width / 2, left, right);
+    elements[order].style.transform = `translateX(${x}px) translateX(-50%)`;
+    elements[order].style.opacity = x < 34 || x > width - 34 ? 0 : 1;
+  });
+}
+function makeSky(parent, gap) {
+  const sky = make("div", "sky", parent);
+  const at = (index) => `calc(50% + ${(index - LAST / 2) * gap}px)`;
+  sky.style.width = `${LAST * gap + 1600}px`;
+  sky.style.background = `linear-gradient(90deg in oklab, #7a4652 ${at(1)}, #1c2f73 ${at(2)}, #0b1a4a ${at(5)}, #1c2f73 ${at(9)}, #2f6299 ${at(10)})`;
+  return (pos, width) => {
+    sky.style.transform = `translateX(${width / 2 - pos * gap - 800}px)`;
+  };
+}
+
+function lampsTemplate() {
+  const GAP = 138;
+  const panel = make("div", "panel edge", document.querySelector("#lamps nav"));
+  const moveSky = makeSky(panel, GAP);
+  const svg = draw("svg", { width: 1, height: 1, "aria-hidden": "true" }, panel);
+  const roadY = (index) => 158 + 9 * Math.sin(index * 1.25);
+  let path = "";
+  for (let index = -4; index <= LAST + 4; index += 0.1) path += `${path ? "L" : "M"}${index * GAP} ${roadY(index)}`;
+  draw("path", { d: path, fill: "none", stroke: "#7d8cc4", "stroke-width": 3, "stroke-linecap": "round" }, svg);
+  const clip = draw("clipPath", { id: "walked" }, draw("defs", {}, svg));
+  const walked = draw("rect", { x: -900, y: 0, height: 206, width: 900 }, clip);
+  draw("path", { d: path, fill: "none", stroke: "#ffcf7a", "stroke-width": 4, "clip-path": "url(#walked)" }, svg);
+  const steps = makeSteps(panel);
+  steps.forEach(({ button, lamp }) => {
+    button.insertBefore(Object.assign(document.createElement("i"), { className: "pool" }), lamp);
+    button.insertBefore(Object.assign(document.createElement("i"), { className: "pole" }), lamp);
+  });
+  const whens = makeWhens(panel, 180);
+  return (pos) => {
+    const width = panel.clientWidth;
+    moveSky(pos, width);
+    svg.style.transform = `translateX(${width / 2 - pos * GAP}px)`;
+    walked.setAttribute("width", 900 + pos * GAP);
+    steps.forEach((step, index) => {
+      paint(step, index, pos);
+      step.button.style.setProperty("--pole", `${26 + nearOf(index, pos) * 30}px`);
+      step.button.style.transform = `translate(${width / 2 + (index - pos) * GAP - 56}px, ${roadY(index) - 170}px)`;
+    });
+    placeWhens(whens, pos, GAP, width);
+  };
+}
+
+function waveTemplate() {
+  const panel = make("div", "panel", document.querySelector("#wave nav"));
+  panel.style.background = "linear-gradient(90deg in oklab, #7a4652 12%, #1c2f73 22%, #0b1a4a 55%, #1c2f73 88%, #2f6299 96%)";
+  const svg = draw("svg", { "aria-hidden": "true" }, panel);
+  const ridge = draw("path", { fill: "rgb(5 10 40 / 0.45)" }, svg);
+  const line = draw("path", { fill: "none", stroke: "#8fa0d8", "stroke-width": 2 }, svg);
+  const lit = draw("path", { fill: "none", stroke: "#ffcf7a", "stroke-width": 3, "stroke-linecap": "round" }, svg);
+  const steps = makeSteps(panel, false);
+  const now = make("span", "now", panel);
+  const next = make("span", "next", panel);
+  const y = (index) => 92 - 15 * Math.sin((index / LAST) * Math.PI * 3 - 0.5);
+  return (pos) => {
+    const width = panel.clientWidth;
+    const gap = (width - 72) / LAST;
+    const x = (index) => 36 + index * gap;
+    const trace = (from, to) => {
+      let path = "";
+      for (let index = from; index < to; index += 0.1) path += `${path ? "L" : "M"}${x(index)} ${y(index)}`;
+      return `${path}L${x(to)} ${y(to)}`;
+    };
+    const whole = trace(-1, LAST + 1);
+    line.setAttribute("d", whole);
+    ridge.setAttribute("d", `${whole}L${width + 80} 160L-80 160Z`);
+    lit.setAttribute("d", trace(-1, pos).replace(/^L/, "M"));
+    steps.forEach((step, index) => {
+      paint(step, index, pos);
+      step.button.style.transform = `translate(${x(index) - 24}px, ${y(index) - 24}px)`;
+    });
+    const here = Math.round(pos);
+    now.textContent = STEPS[here].label;
+    next.textContent = here < LAST ? `다음 ${STEPS[here + 1].label}` : STEPS[here].when;
+    const nowX = clamp(x(pos), now.offsetWidth / 2 + 10, width - now.offsetWidth / 2 - 10);
+    const nextX = clamp(x(Math.min(LAST, pos + 1)), next.offsetWidth / 2 + 14, width - next.offsetWidth / 2 - 14);
+    now.style.transform = `translate(${nowX}px, ${y(pos) - 64}px) translateX(-50%)`;
+    next.style.transform = `translate(${nextX}px, 128px) translateX(-50%)`;
+  };
+}
+
+function pillTemplate() {
+  const GAP = 116;
+  const bar = make("div", "bar", document.querySelector("#pill nav"));
+  const strip = make("div", "strip", bar);
+  const fade = make("div", "fade edge", strip);
+  const steps = makeSteps(fade);
+  const lens = make("div", "lens", bar);
+  const when = make("small", "", lens);
+  const label = make("b", "", lens);
+  return (pos) => {
+    const width = bar.clientWidth;
+    steps.forEach((step, index) => {
+      paint(step, index, pos);
+      const away = index - pos;
+      const push = clamp(away, -1, 1) * 14;
+      step.button.style.transform = `translateX(${width / 2 + away * GAP + push - 56}px)`;
+      step.button.style.opacity = clamp(Math.abs(away) * 1.6 - 0.4, 0, 1);
+    });
+    const here = Math.round(pos);
+    when.textContent = STEPS[here].when;
+    label.textContent = STEPS[here].label;
+    label.style.opacity = when.style.opacity = clamp(1.25 - Math.abs(pos - here) * 1.6, 0.4, 1);
+  };
+}
+
+function dialTemplate() {
+  const GAP = 128;
+  const TICKS = 8;
+  const panel = make("div", "panel edge", document.querySelector("#dial nav"));
+  const moveSky = makeSky(panel, GAP);
+  make("div", "beam", panel);
+  const ticks = Array.from({ length: LAST * TICKS + 1 }, (_, order) => order / TICKS)
+    .filter((at) => Math.abs(at - Math.round(at)) > 0.2)
+    .map((at) => ({ at, element: make("i", "tick", panel) }));
+  const steps = makeSteps(panel);
+  const whens = makeWhens(panel, 12);
+  make("i", "head", panel);
+  return (pos) => {
+    const width = panel.clientWidth;
+    moveSky(pos, width);
+    ticks.forEach(({ at, element }) => {
+      element.style.transform = `translateX(${width / 2 + (at - pos) * GAP}px)`;
+      element.style.background = at <= pos ? "#ffcf7a" : "#8fa0d8";
+    });
+    steps.forEach((step, index) => {
+      paint(step, index, pos);
+      step.button.style.transform = `translateX(${width / 2 + (index - pos) * GAP - 60}px)`;
+    });
+    placeWhens(whens, pos, GAP, width);
+  };
+}
+
+function blocksTemplate() {
+  const row = make("div", "row", document.querySelector("#blocks nav"));
+  const blocks = GROUPS.map(({ when }, order) => {
+    const block = make("div", "block", row);
+    block.style.setProperty("--tone", TONES[order]);
+    make("p", "name", block, when);
+    return block;
+  });
+  const steps = makeSteps(row);
+  const cells = blocks.map((block) => make("div", "cells", block));
+  GROUPS.forEach(({ first, last }, order) => {
+    for (let index = first; index <= last; index++) cells[order].append(steps[index].button);
+  });
+  let opened = -1;
+  return (pos) => {
+    const here = Math.round(pos);
+    steps.forEach((step, index) => paint(step, index, pos));
+    const order = GROUPS.findIndex(({ first, last }) => here >= first && here <= last);
+    if (order !== opened) {
+      blocks.forEach((block, index) => block.toggleAttribute("data-open", index === order));
+      opened = order;
+    }
+    if (row.scrollWidth > row.clientWidth) {
+      const button = steps[here].button.getBoundingClientRect();
+      const frame = row.getBoundingClientRect();
+      row.scrollLeft += (button.left + button.width / 2 - frame.left - frame.width / 2) * 0.2;
+    }
+  };
+}
+
+let target = 4;
+let position = 4;
+let motion = null;
+let playing = 0;
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const templates = [lampsTemplate(), waveTemplate(), pillTemplate(), dialTemplate(), blocksTemplate()];
+const render = () => templates.forEach((update) => update(position));
+const easeOut = (time) => 1 - (1 - time) ** 4;
+
+function move(index, duration, ease, arriveFirst) {
+  const from = position;
+  if (arriveFirst) target = index;
+  const started = performance.now();
+  cancelAnimationFrame(motion);
+  const frame = (clock) => {
+    const time = still ? 1 : clamp((clock - started) / duration, 0, 1);
+    position = from + (index - from) * ease(time);
+    if (time === 1) target = index;
+    render();
+    if (time < 1) motion = requestAnimationFrame(frame);
+  };
+  motion = requestAnimationFrame(frame);
+}
+function goTo(index) {
+  move(clamp(index, 0, LAST), 750, easeOut, true);
+}
+const nextIndex = () => (target === LAST ? 0 : target + 1);
+document.querySelector("#prev").addEventListener("click", () => goTo(target - 1));
+document.querySelector("#next").addEventListener("click", () => goTo(nextIndex()));
+document.querySelector("#wait").addEventListener("click", () => move(nextIndex(), 3000, (time) => time, false));
+document.querySelector("#play").addEventListener("click", (event) => {
+  clearInterval(playing);
+  playing = playing ? 0 : setInterval(() => goTo(nextIndex()), 1800);
+  event.currentTarget.setAttribute("aria-pressed", Boolean(playing));
+});
+addEventListener("resize", render);
+render();
+</script>
+</body>
+</html>
