@@ -94,7 +94,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "손님이 달밤한식당으로 가고 있어요. 사장님 화면에서 “만석이에요”를 눌러 보세요.",
+    hint: "손님이 오는 사이 달밤한식당 자리가 다 찼어요. 헛걸음하지 않게 사장님 화면에서 “만석이에요”를 눌러 알려 주세요.",
   },
   {
     id: "gone",
