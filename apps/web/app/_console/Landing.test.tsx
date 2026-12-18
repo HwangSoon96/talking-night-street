@@ -90,22 +90,13 @@ describe("첫 화면", () => {
 });
 
 describe("넓은 화면의 첫 화면", () => {
-  it("휴대폰 틀 옆에 함께 보기 QR이 있고 조작판 펼치기는 없다", async () => {
-    setScreenWidth(1440);
-    renderApp(<Landing />);
-    expect(
-      await screen.findByRole("complementary", { name: "휴대폰으로 함께 보기" }),
-    ).toBeVisible();
-    expect(screen.getByRole("img", { name: "휴대폰으로 함께 보기 QR" })).toBeInTheDocument();
-    expect(screen.queryByText("시연 조작판 열기")).not.toBeInTheDocument();
-  });
-
-  it("공간이 있으면 QR이 그 공간의 손님 초대 주소를 담는다", async () => {
+  it("QR과 조작판 펼치기가 없다", async () => {
     setScreenWidth(1440);
     await signInAs("host");
     renderApp(<Landing />);
-    const aside = await screen.findByRole("complementary", { name: "휴대폰으로 함께 보기" });
-    expect(within(aside).getByText(/손님 화면이 열려요/)).toBeInTheDocument();
+    await screen.findByRole("heading", { name: /화양사거리 골목이에요/ });
+    expect(screen.queryByRole("img", { name: /QR/ })).not.toBeInTheDocument();
+    expect(screen.queryByText("시연 조작판 열기")).not.toBeInTheDocument();
   });
 });
 

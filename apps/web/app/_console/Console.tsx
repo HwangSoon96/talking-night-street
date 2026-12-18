@@ -9,7 +9,6 @@ import { PanelBody, StartSpace } from "./PanelBody";
 import { Together } from "./Together";
 import { FreshShow } from "./FreshShow";
 import { useShowOpenedInTab } from "./showInTab";
-import { DoorJoin } from "./DoorJoin";
 import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 import styles from "./Console.module.css";
 
@@ -114,10 +113,5 @@ export function Console({
     );
   }
 
-  return (
-    <div className={styles.door}>
-      {phone}
-      <DoorJoin />
-    </div>
-  );
+  return <div className={styles.door}>{phone}</div>;
 }

@@ -16,7 +16,7 @@ const AUDIENCES: readonly { id: Audience; label: string; qrLabel: string }[] = [
 
 export const GUEST_FROM = "Y01";
 
-export function guestJoinAddress(spaceId: string, invite: string): string {
+function guestJoinAddress(spaceId: string, invite: string): string {
   return joinUrl({ path: "/guest", spaceId, invite, params: { from: GUEST_FROM } });
 }
 
