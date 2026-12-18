@@ -62,7 +62,7 @@ async function runNight(host: Page, owner: Page, guest: Page) {
   await guest.goto("/v/qr-N");
   await expect(guest.getByRole("heading", { name: "잘 오셨어요" })).toBeVisible();
   await guest.reload();
-  await expect(guest.getByText(/이미 확인됐어요/)).toBeVisible();
+  await expect(guest.getByRole("heading", { name: "이미 확인됐어요" })).toBeVisible();
 
   await host.bringToFront();
   await host.getByRole("button", { name: "밤 끝내기" }).click();
@@ -84,7 +84,7 @@ test("ABC-01 T0부터 T7까지 초기화하고 두 번 반복한다", async ({ c
       await expect(
         office.getByRole("heading", { name: "한식집이 놓친 손님을 국수집이 이어받았어요" }),
       ).toBeVisible();
-      await expect(office.getByText("1팀 중 1팀")).toBeVisible();
+      await expect(office.getByText("1팀 중 1팀", { exact: true })).toBeVisible();
       await host.bringToFront();
       await host.getByRole("button", { name: "처음부터 다시" }).click();
       await host.getByRole("button", { name: "처음부터 하기" }).click();
@@ -98,7 +98,7 @@ test("ABC-01 T0부터 T7까지 초기화하고 두 번 반복한다", async ({ c
       await expect(office.getByTestId("report-period")).toHaveText(
         `12월 25일 금요일 밤, ${round}회차`,
       );
-      await expect(office.getByText("1팀 중 1팀")).toBeVisible();
+      await expect(office.getByText("1팀 중 1팀", { exact: true })).toBeVisible();
       await host.bringToFront();
     });
   }
