@@ -21,7 +21,7 @@ Codex는 이 파일을, Claude Code는 `CLAUDE.md`를 거쳐 이 파일을 읽�
 
 - `docs/3_prd_v2_2.md`는 최초 원본이다. 비교용으로만 읽고 수정하지 않는다.
 - v2.2 이전 PRD와 통합기획은 저장소에서 지웠다. F 번호(F0~F9)의 원래 설명이 필요하면 `git show cdda9e5:말하는밤골목_PRD.md`로 본다.
-- `docs/service-plan.md`, `docs/demo-spec.md`, `docs/mvp-scope.md`는 이전 안이다. 새 기능의 근거로 쓰지 않는다.
+- `docs/mvp-scope.md`는 이전 안이다. 새 기능의 근거로 쓰지 않는다.
 
 ## PRD 관리
 
