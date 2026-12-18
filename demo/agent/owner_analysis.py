@@ -1,6 +1,7 @@
 from dataclasses import dataclass, field
 
 from agent.owner_talk import KIND_OBJECT, NEED_RANGE, month_day, needed_sales, settle
+from core.engine import break_even
 
 SITUATION, FINDING, ASSUMPTION, STEPS, NOTE = "지금 상황", "따져 보면", "가정해 보면", "이렇게 해 보세요", "알아 두세요"
 VIRTUAL = "가게 기록은 시연용 가상 자료예요."
@@ -34,12 +35,20 @@ def option_of(options, key, value):
     return next(option for option in options if option[key] == value)
 
 
+def staff_cost(records, staff):
+    spoken = next((option for option in records.staff_options if option["staff"] == staff), None)
+    if spoken:
+        return spoken
+    target, teams = break_even(records.cost.model_copy(update={"staff": staff}))
+    return dict(staff=staff, target=target, teams=teams)
+
+
 def collecting(records):
     if not records.result["eligible"] and records.result["reason"] != "insufficient":
         return Analysis(settle(records, True), ())
     need, staff = need_to_take(records), records.cost.staff
     fewer = staff - 1 if short_twice(records) and staff else staff
-    cost = option_of(records.staff_options, "staff", fewer)
+    cost = staff_cost(records, fewer)
     situation, title, finding = circumstances(records, cost, fewer)
     steps = []
     if need is None:
