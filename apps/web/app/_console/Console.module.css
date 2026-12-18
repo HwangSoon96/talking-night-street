@@ -1,0 +1,43 @@
+.fold {
+  margin: 28px 0 8px;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 8px;
+  font-size: 17px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.wide {
+  display: grid;
+  grid-template-columns: minmax(360px, 480px) minmax(0, 1fr);
+  gap: 32px;
+  min-height: 100dvh;
+  padding-inline: max(16px, calc((100vw - 1320px) / 2));
+  background: var(--base);
+  color: var(--ink);
+}
+
+.phone {
+  position: sticky;
+  top: 0;
+  align-self: start;
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+  min-width: 0;
+  padding: 32px 0 48px;
+}
+
+.title {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}

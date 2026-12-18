@@ -1,0 +1,64 @@
+.side {
+  display: grid;
+  gap: 16px;
+  container-type: inline-size;
+}
+
+.heading {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(336px, 1fr));
+  align-items: start;
+  gap: 16px;
+}
+
+.qr {
+  grid-column: 1 / -1;
+  order: 3;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: min(100%, 220px);
+  margin: 0 auto;
+  font-size: 15px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.phone {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+}
+
+.frame {
+  width: 100%;
+  min-width: 336px;
+  max-width: 360px;
+  height: 640px;
+  min-height: 640px;
+  margin: 0 auto;
+  border: 8px solid #10192b;
+  border-radius: 44px;
+  background: #0b1a4a;
+}
+
+@container (min-width: 904px) {
+  .row {
+    grid-template-columns: minmax(336px, 1fr) 200px minmax(336px, 1fr);
+    align-items: center;
+  }
+
+  .qr {
+    grid-column: auto;
+    order: 0;
+    width: auto;
+    margin: 0;
+  }
+}

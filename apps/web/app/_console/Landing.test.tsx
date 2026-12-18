@@ -1,0 +1,336 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { useSession } from "@/app/_shared/session/store";
+import { server } from "@/mocks/node";
+import { drivePledge, mockState } from "@/mocks/drive";
+import { renderApp, signInAs } from "@/tests/render";
+import { Landing } from "./Landing";
+
+const API = "http://localhost:8000/api";
+
+function setScreenWidth(width: number) {
+  window.matchMedia = (query: string) => {
+    const min = /min-width:\s*(\d+)px/.exec(query);
+    return {
+      matches: min ? width >= Number(min[1]) : false,
+      media: query,
+      onchange: null,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+      addListener: () => undefined,
+      removeListener: () => undefined,
+      dispatchEvent: () => false,
+    } as MediaQueryList;
+  };
+}
+
+async function openConsole(width = 1000) {
+  setScreenWidth(width);
+  await signInAs("host");
+  const view = renderApp(<Landing />);
+  await view.user.click(await screen.findByRole("button", { name: "이어서 하기" }));
+  await screen.findByRole("list", { name: "밤의 단계" });
+  return view;
+}
+
+afterEach(() => {
+  setScreenWidth(0);
+  vi.restoreAllMocks();
+});
+
+describe("첫 화면", () => {
+  it("공간이 없으면 시연 시작하기만 보이고, 누르면 공간을 만들어 조작판으로 간다", async () => {
+    setScreenWidth(1000);
+    const { user } = renderApp(<Landing />);
+    expect(screen.queryByRole("button", { name: "이어서 하기" })).not.toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "시연 시작하기" }));
+    expect(await screen.findByRole("list", { name: "밤의 단계" })).toBeInTheDocument();
+    expect(useSession.getState().spaceId).not.toBeNull();
+    expect(mockState().space).not.toBeNull();
+  });
+
+  it("가상 자료라고 알린다", async () => {
+    renderApp(<Landing />);
+    expect(await screen.findByText(/시연용 가상 자료/)).toBeInTheDocument();
+  });
+
+  it("공간이 있으면 이어서 하기와 처음부터가 보인다", async () => {
+    await signInAs("host");
+    renderApp(<Landing />);
+    expect(await screen.findByRole("button", { name: "이어서 하기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "처음부터" })).toBeInTheDocument();
+  });
+
+  it("공간을 만들지 못하면 다시 시도할 수 있다", async () => {
+    server.use(http.post(`${API}/demo/spaces`, () => HttpResponse.error()));
+    const { user } = renderApp(<Landing />);
+    await user.click(await screen.findByRole("button", { name: "시연 시작하기" }));
+    const alert = await screen.findByRole("alert");
+    server.resetHandlers();
+    await user.click(within(alert).getByRole("button", { name: "다시 보내기" }));
+    expect(await screen.findByRole("list", { name: "밤의 단계" })).toBeInTheDocument();
+  });
+});
+
+describe("골목이 묻는 네 대답", () => {
+  it("손님, 사장님, 상인회 화면으로 가는 길이 있다", async () => {
+    await openConsole();
+    expect(screen.getByRole("link", { name: "2차 갈 데 찾고 있어요" })).toHaveAttribute(
+      "href",
+      "/guest?from=Y01",
+    );
+    expect(screen.getByRole("link", { name: "저 여기서 가게 해요" })).toHaveAttribute(
+      "href",
+      "/owner",
+    );
+    expect(screen.getByRole("link", { name: "상인회에서 왔어요" })).toHaveAttribute(
+      "href",
+      "/office",
+    );
+  });
+
+  it("골목이 말을 해요를 누르면 사장님이 알려 준 것만 말한다고 설명한다", async () => {
+    const { user } = await openConsole();
+    await user.click(screen.getByRole("button", { name: "골목이 말을 해요?" }));
+    expect(await screen.findByText(/알려 준 것만 말해요/)).toBeInTheDocument();
+  });
+});
+
+describe("시연 조작판", () => {
+  it("단계 띠에서 지금 단계를 알리고 그 단계에 맞는 버튼만 보인다", async () => {
+    const { user } = await openConsole();
+    const strip = screen.getByRole("list", { name: "밤의 단계" });
+    expect(within(strip).getByText("모으는 중").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    expect(screen.getByRole("button", { name: "함께 열기 확정하기" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "영업 시작하기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "밤 끝내기" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /비 예보/ })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "함께 열기 확정하기" }));
+    await waitFor(() =>
+      expect(within(strip).getByText("함께 열기 확정").closest("li")).toHaveAttribute(
+        "aria-current",
+        "step",
+      ),
+    );
+    expect(screen.queryByRole("button", { name: "함께 열기 확정하기" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "영업 시작하기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /비 예보/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "영업 시작하기" }));
+    expect(await screen.findByRole("button", { name: "밤 끝내기" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /비 예보/ })).not.toBeInTheDocument();
+    expect(mockState().phase).toBe("operating");
+  });
+
+  it("야장 붐빔 토글은 지금 값을 글로 알리고 aria-pressed로 바뀐다", async () => {
+    const { user } = await openConsole();
+    const toggle = screen.getByRole("button", { name: /야장 붐빔/ });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(toggle).toHaveTextContent("지금 여유로워요");
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-pressed", "true"));
+    expect(toggle).toHaveTextContent("지금 보통이에요");
+  });
+
+  it("안내 멈춤 토글도 지금 값을 글로 알린다", async () => {
+    const { user } = await openConsole();
+    const toggle = screen.getByRole("button", { name: /안내 멈춤/ });
+    expect(toggle).toHaveTextContent("안내하고 있어요");
+    await user.click(toggle);
+    await waitFor(() => expect(toggle).toHaveAttribute("aria-pressed", "true"));
+    expect(toggle).toHaveTextContent("안내를 멈췄어요");
+  });
+
+  it("확정된 가게 이름과 가게별 상태를 글로 보인다", async () => {
+    const { user } = await openConsole();
+    expect(screen.getByText("아직 확정된 가게가 없어요")).toBeInTheDocument();
+    drivePledge("H", 3);
+    await user.click(screen.getByRole("button", { name: "함께 열기 확정하기" }));
+    const shops = await screen.findByRole("list", { name: "가게별 상태" });
+    expect(within(shops).getAllByRole("listitem").length).toBeGreaterThan(0);
+    expect(shops).toHaveTextContent(/주문 받는 중|아직 답이 없어요/);
+  });
+
+  it("단계 버튼이 실패하면 입력을 두고 다시 보내기를 보인다", async () => {
+    const { user } = await openConsole();
+    server.use(http.post(`${API}/demo/step`, () => HttpResponse.error()));
+    await user.click(screen.getByRole("button", { name: "함께 열기 확정하기" }));
+    const alert = await screen.findByRole("alert");
+    expect(mockState().phase).toBe("collecting");
+    server.resetHandlers();
+    await user.click(within(alert).getByRole("button", { name: "다시 보내기" }));
+    await waitFor(() => expect(mockState().phase).toBe("confirmed"));
+    await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument());
+  });
+
+  it("좁은 화면에서는 조작판이 펼치기 안에 있다", async () => {
+    const { user } = await openConsole(400);
+    const summary = screen.getByText("시연 조작판 열기");
+    expect(summary.closest("details")).not.toHaveAttribute("open");
+    await user.click(summary);
+    expect(summary.closest("details")).toHaveAttribute("open");
+  });
+});
+
+describe("처음부터 다시", () => {
+  it("확인창에서 그만두면 아무것도 지우지 않는다", async () => {
+    const { user } = await openConsole();
+    await user.click(screen.getByRole("button", { name: "함께 열기 확정하기" }));
+    await screen.findByRole("button", { name: "영업 시작하기" });
+    await user.click(screen.getByRole("button", { name: "처음부터 다시" }));
+    const sheet = await screen.findByRole("dialog");
+    expect(sheet).toHaveTextContent("처음부터 다시 할까요?");
+    expect(sheet).toHaveTextContent("지금 밤의 기록이 사라져요");
+    await user.click(within(sheet).getByRole("button", { name: "그만두기" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(mockState().epoch).toBe(1);
+    expect(mockState().phase).toBe("confirmed");
+  });
+
+  it("확인하면 두 번째 밤으로 바뀌고 모으는 중부터 다시 시작한다", async () => {
+    const { user } = await openConsole();
+    await user.click(screen.getByRole("button", { name: "함께 열기 확정하기" }));
+    await screen.findByRole("button", { name: "영업 시작하기" });
+    await user.click(screen.getByRole("button", { name: "처음부터 다시" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "처음부터 하기" }),
+    );
+    await waitFor(() => expect(mockState().epoch).toBe(2));
+    expect(await screen.findByRole("button", { name: "함께 열기 확정하기" })).toBeInTheDocument();
+    const strip = screen.getByRole("list", { name: "밤의 단계" });
+    expect(within(strip).getByText("모으는 중").closest("li")).toHaveAttribute(
+      "aria-current",
+      "step",
+    );
+    expect(useSession.getState().guestInvite).not.toBeNull();
+  });
+
+  it("새 공간을 만들면 다른 공간으로 바뀐다", async () => {
+    const { user } = await openConsole();
+    const before = useSession.getState().spaceId;
+    await user.click(screen.getByRole("button", { name: "새 공간 만들기" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "새 공간 만들기" }),
+    );
+    await waitFor(() => expect(useSession.getState().spaceId).not.toBe(before));
+    expect(useSession.getState().spaceId).not.toBeNull();
+  });
+});
+
+describe("참여 QR", () => {
+  it("손님용 주소는 Y01 출발과 공간, 초대를 담는다", async () => {
+    await openConsole();
+    const panel = screen.getByRole("tabpanel");
+    const { spaceId, guestInvite } = useSession.getState();
+    expect(within(panel).getByRole("img", { name: /손님용/ })).toBeInTheDocument();
+    const address = within(panel).getByTestId("join-address").textContent ?? "";
+    expect(address).toContain("/guest?from=Y01");
+    expect(address).toContain(`space=${spaceId}`);
+    expect(address).toContain(`invite=${guestInvite}`);
+  });
+
+  it("사장님용과 도착용으로 바꿀 수 있고 도착용은 가게를 고른다", async () => {
+    const { user } = await openConsole();
+    await user.click(screen.getByRole("tab", { name: "사장님용" }));
+    expect(screen.getByTestId("join-address").textContent).toContain("/owner?");
+    await user.click(screen.getByRole("tab", { name: "도착용" }));
+    expect(screen.getByTestId("join-address").textContent).toContain("/v/qr-N?");
+    await user.click(screen.getByRole("radio", { name: /분식집/ }));
+    expect(screen.getByTestId("join-address").textContent).toContain("/v/qr-S?");
+  });
+
+  it("주소 복사를 누르면 복사했다고 알린다", async () => {
+    const { user } = await openConsole();
+    await user.click(screen.getByRole("button", { name: "주소 복사" }));
+    expect(await screen.findByText("복사했어요")).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toContain("/guest?from=Y01");
+  });
+
+  it("복사가 막히면 주소를 선택하고 길게 눌러 복사하라고 알린다", async () => {
+    const { user } = await openConsole();
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("blocked"));
+    await user.click(screen.getByRole("button", { name: "주소 복사" }));
+    expect(await screen.findByText("주소를 길게 눌러 복사하세요")).toBeInTheDocument();
+    expect(window.getSelection()?.toString()).toBe(screen.getByTestId("join-address").textContent);
+  });
+
+  it("클립보드 기능이 없어도 길게 눌러 복사하라고 알린다", async () => {
+    const { user } = await openConsole();
+    vi.spyOn(navigator, "clipboard", "get").mockReturnValue(undefined as unknown as Clipboard);
+    await user.click(screen.getByRole("button", { name: "주소 복사" }));
+    expect(await screen.findByText("주소를 길게 눌러 복사하세요")).toBeInTheDocument();
+  });
+
+  it("다른 QR로 바꾸면 복사 알림이 사라진다", async () => {
+    const { user } = await openConsole();
+    await user.click(screen.getByRole("button", { name: "주소 복사" }));
+    await screen.findByText("복사했어요");
+    await user.click(screen.getByRole("tab", { name: "사장님용" }));
+    expect(screen.queryByText("복사했어요")).not.toBeInTheDocument();
+  });
+
+  it("도착 QR 찍은 것처럼 열기는 같은 브라우저의 새 탭으로 연다", async () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const { user } = await openConsole();
+    await user.click(screen.getByRole("tab", { name: "도착용" }));
+    await user.click(screen.getByRole("button", { name: "도착 QR 찍은 것처럼 열기" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    expect(String(open.mock.calls[0][0])).toMatch(/^\/v\/qr-N\?/);
+  });
+});
+
+describe("나란히 보기", () => {
+  it("넓은 화면에서는 사장님과 손님 화면을 휴대폰 틀 안에 나란히 보인다", async () => {
+    await openConsole(1100);
+    expect(screen.getByTitle("사장님 화면")).toHaveAttribute("src", "/owner");
+    expect(screen.getByTitle("손님 화면")).toHaveAttribute("src", "/guest?from=Y01");
+  });
+
+  it("초기화해도 화면을 새로 만들지 않는다", async () => {
+    const { user } = await openConsole(1100);
+    const before = screen.getByTitle("손님 화면");
+    await user.click(screen.getByRole("button", { name: "처음부터 다시" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "처음부터 하기" }),
+    );
+    await waitFor(() => expect(mockState().epoch).toBe(2));
+    expect(screen.getByTitle("손님 화면")).toBe(before);
+  });
+
+  it("넓은 화면에서는 두 휴대폰이 참여 QR보다 위에 있다", async () => {
+    await openConsole(1100);
+    const phones = screen.getByRole("heading", { name: "사장님과 손님, 한 번에 보기" });
+    const join = screen.getByRole("heading", { name: "참여 QR" });
+    const reset = screen.getByRole("button", { name: "처음부터 다시" });
+    expect(reset.compareDocumentPosition(phones) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(phones.compareDocumentPosition(join) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("좁은 화면에서는 나란히 보기를 그리지 않는다", async () => {
+    await openConsole(900);
+    expect(screen.queryByTitle("손님 화면")).not.toBeInTheDocument();
+  });
+});
+
+describe("알림 글", () => {
+  it("서버 없이 가상 자료로 움직인다고 알린다", async () => {
+    await openConsole();
+    expect(
+      screen.getByText("서버 없이 가상 자료로 움직여요. 다른 휴대폰과는 이어지지 않아요"),
+    ).toBeInTheDocument();
+  });
+
+  it("출처를 적는다", async () => {
+    await openConsole();
+    const note = screen.getByRole("note");
+    expect(note).toHaveTextContent("가상 자료");
+    expect(note).toHaveTextContent("서울특별시");
+    expect(note).toHaveTextContent("OpenStreetMap contributors");
+    expect(note).toHaveTextContent("Phosphor Icons");
+  });
+});

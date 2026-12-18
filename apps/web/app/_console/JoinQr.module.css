@@ -1,0 +1,80 @@
+.join {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.heading {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.tab {
+  min-height: 48px;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1.5px var(--rim);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.tab[aria-selected="true"] {
+  background: var(--btn);
+  color: var(--btnInk);
+  box-shadow: none;
+}
+
+.panel {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.panel > * {
+  max-width: 100%;
+}
+
+.picker {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.qr {
+  width: 100%;
+}
+
+.details {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.address {
+  width: 100%;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.copied {
+  min-height: 1.5em;
+  font-size: 14px;
+}
+
+@media (min-width: 821px) {
+  .panel {
+    grid-template-columns: 220px minmax(0, 1fr);
+    align-items: start;
+    justify-items: stretch;
+    gap: 24px;
+  }
+
+  .qr {
+    width: min(100%, 220px);
+  }
+}
