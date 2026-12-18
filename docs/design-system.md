@@ -1,7 +1,7 @@
 # 말하는 밤골목 디자인 시스템
 
 > 작성: 2026-12-17 · 상태: 팀 검토 전 시안
-> 눌러 보는 시안: [demo/archive/design-preview.html](../demo/archive/design-preview.html) · 관련: [벤치마크 반영안](benchmark-reflection.md)
+> 눌러 보는 시안: [demo/archive/design-preview.html](../demo/archive/design-preview.html)
 
 ## 1. 한 문장
 

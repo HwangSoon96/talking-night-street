@@ -61,7 +61,7 @@
 
 - 제안 기준: Python 3.11, Node 22, PostgreSQL 16 (`docker-compose.yml` 제공), 단일 FastAPI 프로세스, Next.js App Router + TypeScript.
 - A가 Python 의존성을 관리한다: `fastapi`, `uvicorn`, `pydantic`, `httpx`, `pytest`, `pyproj`, `psycopg[binary]`(또는 `sqlalchemy`), `langgraph`, `langchain`, `langchain-anthropic`, `anthropic`.
-- 환경변수: `DATABASE_URL`, `DEMO_MODE=1`, `DATA_MODE=snapshot`, `AGENT_MODE=claude`, `TZ=Asia/Seoul`, `SEOUL_API_KEY`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`. 키 누락 시 `AGENT_MODE=template` 고정 문구로 자동 전환하고 화면에 표시한다.
+- 환경변수: `DATABASE_URL`, `DEMO_MODE=1`, `DATA_MODE=snapshot`, `AGENT_MODE=claude`, `TZ=Asia/Seoul`, `SEOUL_API_KEY`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_REWRITE_MODEL`(검증된 문구를 한 번 다듬는 호출에 쓸 모델, 비우면 `ANTHROPIC_MODEL`). 키 누락 시 `AGENT_MODE=template` 고정 문구로 자동 전환하고 화면에 표시한다.
 
 ```bash
 # 로컬 DB 기동 (프로젝트 루트)
@@ -83,6 +83,8 @@ npm run dev
 
 - FastAPI 서버에서만 `langchain_anthropic.ChatAnthropic`을 초기화한다.
 - `bind_tools`에는 역할별 권한을 확인한 읽기 전용 도구만 전달한다.
+- **시연 응답 추적** 시연 서버는 채팅과 카드 응답마다 조회 조건, 자료 출처와 결과, 모델에 전달한 내용, 모델 답변, 사실 검증 결과, 최종 답변과 경과 시간을 로컬에 기록한다. 응답의 `X-Agent-Trace-Id`로 해당 기록을 찾는다. 등록된 가상 질문만 원문을 보관하고 일반 질문은 지문으로 대조한다. 기록은 공개 API로 제공하지 않는다. [기록 조회와 재검증](tests/trace-guide.md)
+- **호출 횟수** 단순 질문과 만석 대안은 Python 조회 결과를 문장으로 다듬을 때만 Claude를 1회 호출한다. 여러 조회가 필요한 복합 질문은 도구 선택과 응답 생성에 최대 2회를 사용하며 두 호출을 합쳐 3초를 넘기지 않는다. 주민 중단은 0회다. 실패 시 추가 호출 없이 검증된 문구를 반환한다.
 - **응답 생성 정책:** 숫자·가게명·마감 시각은 도구 결과에서 추출해 서버가 검증하며, 설명 문장은 Claude가 자연어로 생성한다(최대 3문장).
 - **타임아웃 및 폴백:** 일반 채팅은 3초, 만석 대안 제안은 2.5초 초과 또는 오류(429·키 누락·사실 불일치) 시 `fallback=true` 고정 문구로 즉시 전환한다. **주민 중단(`stop`) 알림만 모델을 기다리지 않고 즉시 확정 문구로 발송한다.**
 
@@ -135,7 +137,8 @@ npm run dev
 ### 3.3 A와 B의 내부 인터페이스
 
 - A가 PostgreSQL 커넥션 풀에서 세션(`conn`)과 `ctx(space, epoch, night, now, role, shop_id, device_id, version)`를 만들어 B 함수에 전달한다. B 함수는 임의로 commit하지 않는다.
-- A 제공 `core/ports.py`: `get_night(conn, ctx)`는 `phase, confirmed_ids, stopped, crowd_level, version` 반환. `get_pledges(conn, ctx)`는 `shop_id, last_order, close, perk, no_show_count` 목록 반환.
+- A 제공 `core/ports.py`: `get_night(conn, ctx)`는 `phase, confirmed_ids, stopped, rainy, crowd_level, version` 반환. `get_pledges(conn, ctx)`는 `shop_id, last_order, close, perk, no_show_count, target` 목록 반환. `target`은 매출 구간 판정에만 쓰는 점포별 손익 기준이며 공개 안내에 포함하지 않는다.
+- 손님 선택은 `POST /link`의 `step=select`로 기록한다. B의 `shop_state` 이벤트에 담긴 `lost` 목록에서 해당 손님을 확인하고 A가 거절 업종을 제외한 대안을 안내한다. 선택·길 찾기 시점에 재확인한 점포가 주문 불가하면 `409 SHOP_UNAVAILABLE`, 주민 중단이면 `409 GUIDE_STOPPED`를 반환한다.
 - B 제공 `ops/service.py`:
   - `available(conn, ctx, from_code, kind, exclude_id=None, exclude_kinds=None)`: 7절 `guide` 데이터 반환(`dalbit_voucher`, `perk`, `crowd` 포함).
   - `summary(conn, ctx)`: 보고서 데이터 반환(확정 명단, 공유 URL, 골목 합계 매출, 인구·승차 요약 포함).
@@ -157,12 +160,13 @@ npm run dev
 
 ### A1. 공간 관리와 판정 엔진
 
-- [ ] 공간 생성 시 무작위 `space_id`와 역할별 초대 토큰 생성. `app` 스키마 내 모든 테이블은 `(space_id, epoch)`로 격리한다. `POST /demo/reset`은 해당 공간의 `epoch`만 `+1`하고 초기 시드를 다시 넣는다(`public_data`는 불변).
-- [ ] `cost` 계산은 `Decimal`로 최종 금액과 팀 수만 올림. `ticket`이 null이면 `teams`도 null.
-- [ ] 성사 판정 시 `no_show_count >= 2`인 점포는 참여 셈에서 자동 제외하고 사유(`excluded_no_show`)를 반환한다.
-- [ ] `POST /pledge` 저장 시 `expected_version`을 검사해 불일치 시 `409 STALE_VERSION` 반환. 미리 보기(`POST /pledge/preview`)는 DB 불변.
-- [ ] `POST /demo/step`에서 `step=crowd` 호출 시 `crowd_level`(`여유` ↔ `보통`)을 토글해 시연 중 야장 혼잡도 문구 전환을 검증할 수 있게 한다.
-- [ ] 기상 재확인에서 철회한 점포만 제외하고 1곳 여유를 재적용한다. 앱 재시작 시 PostgreSQL에서 확정·중단 상태를 그대로 복구한다.
+- [x] 공간 생성 시 무작위 `space_id`와 역할별 초대 토큰 생성. `app` 스키마 내 모든 테이블은 `(space_id, epoch)`로 격리한다. `POST /demo/reset`은 해당 공간의 `epoch`만 `+1`하고 초기 시드를 다시 넣는다(`public_data`는 불변).
+- [x] `cost` 계산은 `Decimal`로 최종 금액과 팀 수만 올림. `ticket`이 null이면 `teams`도 null.
+- [x] 성사 판정 시 `no_show_count >= 2`인 점포는 참여 셈에서 자동 제외하고 사유(`excluded_no_show`)를 반환한다.
+- [x] `POST /pledge` 저장 시 `expected_version`을 검사해 불일치 시 `409 STALE_VERSION` 반환. 미리 보기(`POST /pledge/preview`)는 DB 불변.
+- [x] `POST /demo/step`에서 `step=crowd` 호출 시 `crowd_level`(`여유` ↔ `보통`)을 토글해 시연 중 야장 혼잡도 문구 전환을 검증할 수 있게 한다.
+- [x] 기상 재확인에서 철회한 점포만 제외하고 1곳 여유를 재적용한다.
+- [x] 앱 재시작 시 PostgreSQL에서 확정·중단 상태를 그대로 복구한다.
 
 ### A2. 양면 에이전트 구조 (LangGraph 이원화)
 
@@ -190,8 +194,8 @@ npm run dev
 - [ ] **3분 시연 킬러 장면 2개 필수 지원:**
   1. **사장 복합 질문:** “이번 금요일에 우리 조건을 3곳으로 낮추고 알바 1명 쓰면 해볼 만해? 지난번에 한식 찾다가 돌아간 사람 많았어?” → `get_candidate_nights` + `calculate_break_even` + `simulate_pledge` + `get_unmet_demand` 연쇄 호출 후 종합 브리핑.
   2. **손님 자연어 + 맥락 기억:** “술 마시고 따뜻한 국물 먹고 싶은데 분식은 별로야” → `preferred_tags=["따뜻한 국물"]`, `rejected_kinds=["snack"]` 세션 저장 후 `find_available_stores` 호출. 이후 H 만석 시 거절 업종(분식)을 제외한 대안(국수집) 제안.
-- [ ] 메뉴 DB에 없는 구체적 메뉴명·가격을 물으면 “실제 메뉴 정보는 확인되지 않아 업종·태그 기준으로 안내한다”고 답한다.
-- [ ] 응답 검증: 도구 반환값에 없는 숫자·가게명·수익 보장이 포함되거나 타임아웃 시 `fallback=true` 고정 문구로 대체한다.
+- [x] 메뉴 DB에 없는 구체적 메뉴명·가격을 물으면 “실제 메뉴 정보는 확인되지 않아 업종·태그 기준으로 안내한다”고 답한다.
+- [x] 응답 검증: 도구 반환값에 없는 숫자·가게명·수익 보장이 포함되거나 타임아웃 시 `fallback=true` 고정 문구로 대체한다.
 
 ## 5. B · 데이터와 손님 연결 상세 요구사항
 
@@ -235,27 +239,27 @@ npm run dev
 공통 접두어는 `/api`다. 공간 생성·참여 외 요청은 `X-Space-Id`, `X-Device-Id`, `Authorization: Bearer <token>`을 사용한다.
 
 - 성공은 HTTP 200(신규 생성 201) + 공통 봉투(`epoch`, `version`, `now`, `data`).
-- **경합 제어 단순화:** `expected_version` 검사(`409 STALE_VERSION`)는 **`POST /pledge`와 `POST /shop-state` 2곳에만 적용**한다.
+- **경합 제어 단순화:** `expected_version` 검사(`409 STALE_VERSION`)는 **`POST /pledge`와 `POST /shop-state` 2곳에만 적용**한다. 이와 별개로 `POST /link`는 선택·길 찾기 시점의 점포 상태를 재확인해 `409 SHOP_UNAVAILABLE`·`409 GUIDE_STOPPED`를 반환한다.
 - **멱등성 단순화:** 쓰기 요청은 `request_id`와 `epoch`를 포함하며, 서버는 `ON CONFLICT DO NOTHING`으로 중복 실행만 방지한다.
 
 ### 7.1 엔드포인트별 `data` 내부 필드 (완결판)
 
 | 담당 | 메서드·경로 | 요청 예시 또는 쿼리 | 성공 응답 `data` 핵심 필드 |
 | --- | --- | --- | --- |
-| A | `POST /demo/spaces` | `{}` | `space, host_token, guest_invite, night, phase` |
+| A | `POST /demo/spaces` | `{}` | `space, host_token, guest_invite, owner_invites, office_invite, night, phase` (사장 초대 코드는 점포 ID별로 발급) |
 | A | `POST /demo/join` | `invite, role, shop_id?` | `space, role_token, role, shop_id` |
 | A | `GET /demo/state` | `host_token` 전용 | `phase, night, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` |
 | A | `POST /demo/step` | `step=settle/open/finish/rain/stop/crowd` | `phase, confirmed_ids, stopped, rainy, crowd_level` |
-| A | `POST /demo/reset` | `host_token` 전용 | 새 `epoch`, 초기 `phase`, 새 초대 코드 |
+| A | `POST /demo/reset` | `host_token` 전용 | 새 `epoch`, 초기 `phase`, 새 `guest_invite, owner_invites, office_invite` |
 | A | `GET /owner` | 사장 토큰 | `shop, cost, candidate, pledge, phase, briefing, history` |
 | A | `POST /pledge/preview` · `POST /pledge` | `need, last_order, cost, perk?, expected_version` | `eligible, count, reason, target, teams, saved` |
 | A | `POST /agent/chat` | `text` (최대 300자), 사장·손님 공용 | `text, facts, actions, extracted_intent, guide_items?, fallback` |
 | A | `GET /agent/messages` | `after=0` | `items, next_seq` |
-| A | `POST /agent/respond` | `message_id, action` | `status, text, facts, actions, guide?` (`show_alternative` 시 대안 목록 원샷 반환) |
+| A | `POST /agent/respond` | `message_id, action` | `status, text, facts, actions, guide?, fallback` (`show_alternative` 시 대안 목록 원샷 반환) |
 | B | `POST /shop-state` | `state, expected_version` | `shop_id, state, changed_at` |
 | B | `GET /guide` | `from=Y01, kind=any` | `status, from, kind, walk_min, crowd, items` (각 item에 `dalbit_voucher`, `perk` 포함) |
 | B | `POST /search` | `from, kind` | `guide` 형식 + `result(found/unmet/unknown/blocked), reasons, counted` |
-| B | `POST /link` | `step=select/route/arrive, from, to_shop` | `counted, attributed_from, to_shop, map_url` |
+| B | `POST /link` | `step=select/route/arrive, from, to_shop` | `counted, attributed_from, to_shop, map_url` (`select`·`route`에서 주문 불가 시 `409 SHOP_UNAVAILABLE`, 주민 중단 시 `409 GUIDE_STOPPED`) |
 | B | `POST /sales` | `low, high` | `outcome(below/above/uncertain)` |
 | B | `GET /night-summary` | `night`, 역할은 토큰 추출 | 운영자: `confirmed_shops, share_url, routes, arrivals, unmet, alternative_rate, fulfillment_rate, alley_sales_total, night_crowd_summary, by_shop` / 사장: 본인 지표 |
 | B | `POST /turned-away` (P1) | `delta` (`1` 또는 `-1`) | `total` |
@@ -284,7 +288,7 @@ npm run dev
 **`POST /agent/respond` (`action: "show_alternative"` 원샷 반환 예시)**
 ```json
 {
-  "status": "ok",
+  "status": "ok", "fallback": false,
   "text": "거절하신 분식을 빼고, 걸어서 8분 거리 국수집을 찾았어요. 달빛상품권 사용 가능하고 음료 1잔 혜택도 있어요.",
   "facts": ["H.full", "N.open", "N.margin_62"],
   "actions": [],

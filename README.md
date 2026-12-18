@@ -57,7 +57,6 @@ npm ci && npm run dev
 | [docs/screens.md](docs/screens.md) | 화면 설명, 시연 순서, 실제로 되는 것과 가상인 것 |
 | [demo/web/README.md](demo/web/README.md) | 화면 코드 구조, 서버에 잇는 곳 |
 | [docs/design-system.md](docs/design-system.md) | 색, 글자, 부품, 움직임 규칙 |
-| [docs/data-sources.md](docs/data-sources.md) | 발표 숫자의 출처 |
 | [docs/worklog.md](docs/worklog.md) | 작업 기록과 주요 결정 |
 
 `demo/*.html`은 옮기기 전 원본이고, `demo/archive/`와 `apps/web/`은 이전 작업입니다.
@@ -84,9 +83,22 @@ npm ci && npm run dev
 
 ## 독립 개발과 검증
 
-FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 18개 경로별 요청 본문과 성공 응답 예시다. `GET /night-summary?night=2026-12-25`처럼 쿼리는 별도로 전달한다. 생성과 참여 외에는 `X-Space-Id: demo01`, `X-Device-Id: test`, `Authorization: Bearer mock`을 사용한다.
+FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 18개 경로별 요청 본문과 성공 응답 예시다. 웹 mock 모드의 토큰은 실제 API에서 사용할 수 없다.
 
-현재 라우터는 헤더 형식과 요청 스키마를 검사하고 경로별 고정 응답을 반환한다. 토큰 인증, 역할별 조회, 상태 전이, 버전 충돌, 집계, Claude 답변 생성은 담당자가 구현한다. 각 예시는 서로 다른 시점의 독립된 스냅샷이다. 실제 데이터로 공개 배포하지 않는다.
+### A API 시연 순서
+
+1. 루트 .env에 DATABASE_URL을 설정한다. 로컬에서 외부 호출 없이 시연하려면 AGENT_MODE=template을 사용한다.
+2. `POST /api/demo/spaces`에 빈 JSON 객체를 보낸다. 호스트만 host_token과 초대 코드 전체를 보관한다.
+3. `POST /api/demo/join`에 invite와 role을 보낸다. 사장은 owner_invites에서 본인 점포 코드를 골라 shop_id도 함께 보낸다. 참여 시점부터 기기별로 고유한 X-Device-Id를 유지한다.
+4. 이후 X-Space-Id에는 응답의 space를, Authorization에는 Bearer와 host_token 또는 role_token을 넣는다. 쓰기에는 매번 새 request_id와 현재 epoch를 보낸다.
+5. H 사장이 GET /api/owner로 읽은 version을 expected_version에 넣고 need를 3으로 변경해 /api/pledge/preview와 /api/pledge를 호출한다. 호스트가 /api/demo/step에서 settle, open, crowd 순서로 진행한다. reset 후에는 새 초대 코드로 다시 참여한다.
+
+### A·B·C 통합
+
+- B의 `api/ops/deps.py`가 있으면 FastAPI가 운영 라우터에 인증된 세션을 주입한다. 기존 DB는 B의 `003_lost_shop.sql`까지 적용한다. B 코드가 없으면 운영 API는 고정 응답을 사용하고 통합 시험은 건너뛴다.
+- C는 공간 생성·초기화 응답에서 손님용 `guest_invite`, 사장용 `owner_invites[shop_id]`, 상인회용 `office_invite`를 구분한다. 호스트가 아닌 기기에는 해당 역할의 코드만 전달한다. 상인회 링크는 `WEB_BASE_URL` 아래 `/guest?space=…&from=Y01&invite=…`로 연결된다. 외부 기기 시연 시 접근 가능한 웹 주소로 설정한다.
+- 손님은 `POST /link`로 선택을 기록한다. 가게 상태가 바뀌면 서버가 `shop_state.lost`의 기기와 현재 주문 가능 여부를 확인한다. 길 찾기가 409로 차단되면 기존 버튼을 비활성화하고 안내를 다시 조회한다.
+- 테스트 DB를 설정한 뒤 demo에서 `python -m pytest -q tests/test_agent_flow.py -k ABC_01`을 실행하면 초기화 전후 두 회차를 확인한다.
 
 - A는 `demo/agent/router.py`와 `demo/core/`에서 작업한다. `owner_graph.build`와 `guest_graph.build`에 `FakeStoreReader()`와 처리 함수를 주입한다. demo에서 `python -m pytest -q tests/test_agent_graph.py`로 확인한다.
 - B는 demo에서 `python -m uvicorn api.ops.router:router --port 8001`로 접두어 없이 실행하거나 `tests/test_ops_scaffold.py`처럼 별도 앱에 등록한다. `FakeNight()`를 NightPort로 사용한다. 운영 함수는 호출자가 넘긴 트랜잭션을 커밋하지 않는다.
