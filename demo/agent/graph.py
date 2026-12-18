@@ -1,4 +1,3 @@
-"""Single injectable node per role until A wires tool selection and fact checks."""
 from typing import Callable, TypedDict
 
 from langgraph.graph import END, START, StateGraph
