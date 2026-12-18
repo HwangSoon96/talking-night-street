@@ -49,13 +49,18 @@ class Joined(Model):
     shop_id: str | None
 
 
-class Reset(Model):
+class Invites(Model):
+    owner_invites: dict[str, Id]
+    office_invite: Id
+
+
+class Reset(Invites):
     epoch: PositiveInt
     phase: Phase
     guest_invite: Id
 
 
-class Space(Model):
+class Space(Invites):
     space: Id
     host_token: Id
     guest_invite: Id
@@ -236,6 +241,7 @@ class Respond(Write):
 class Answer(Content):
     status: str
     guide: Guide | None = None
+    fallback: bool = False
 
 
 class Link(Write):

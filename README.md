@@ -84,9 +84,17 @@ npm ci && npm run dev
 
 ## 독립 개발과 검증
 
-FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 18개 경로별 요청 본문과 성공 응답 예시다. `GET /night-summary?night=2026-12-25`처럼 쿼리는 별도로 전달한다. 생성과 참여 외에는 `X-Space-Id: demo01`, `X-Device-Id: test`, `Authorization: Bearer mock`을 사용한다.
+FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 18개 경로별 요청 본문과 성공 응답 예시다. 웹 mock 모드의 토큰은 실제 API에서 사용할 수 없다.
 
-현재 라우터는 헤더 형식과 요청 스키마를 검사하고 경로별 고정 응답을 반환한다. 토큰 인증, 역할별 조회, 상태 전이, 버전 충돌, 집계, Claude 답변 생성은 담당자가 구현한다. 각 예시는 서로 다른 시점의 독립된 스냅샷이다. 실제 데이터로 공개 배포하지 않는다.
+### A API 시연 순서
+
+1. 루트 .env에 DATABASE_URL을 설정한다. 로컬에서 외부 호출 없이 시연하려면 AGENT_MODE=template을 사용한다.
+2. `POST /api/demo/spaces`에 빈 JSON 객체를 보낸다. 호스트만 host_token과 초대 코드 전체를 보관한다.
+3. `POST /api/demo/join`에 invite와 role을 보낸다. 사장은 owner_invites에서 본인 점포 코드를 골라 shop_id도 함께 보낸다. 참여 시점부터 기기별로 고유한 X-Device-Id를 유지한다.
+4. 이후 X-Space-Id에는 응답의 space를, Authorization에는 Bearer와 host_token 또는 role_token을 넣는다. 쓰기에는 매번 새 request_id와 현재 epoch를 보낸다.
+5. H 사장이 GET /api/owner로 읽은 version을 expected_version에 넣고 need를 3으로 변경해 /api/pledge/preview와 /api/pledge를 호출한다. 호스트가 /api/demo/step에서 settle, open, crowd 순서로 진행한다. reset 후에는 새 초대 코드로 다시 참여한다.
+
+B 운영 라우터는 아직 고정 응답이다. B의 조회 함수가 준비되기 전에는 시연용 점포와 저장된 상태로 안내한다. B는 같은 트랜잭션의 `core.ports.emit`으로 선택 시 `select`와 `{"to_shop":"H"}`, 상태 변경 시 `shop_state`와 `{"shop_id":"H","state":"full"}`을 전달한다. 선택 이벤트에는 손님 Ctx를 사용한다. `tests/test_agent_flow.py`에서 이 연결을 검증한다.
 
 - A는 `demo/agent/router.py`와 `demo/core/`에서 작업한다. `owner_graph.build`와 `guest_graph.build`에 `FakeStoreReader()`와 처리 함수를 주입한다. demo에서 `python -m pytest -q tests/test_agent_graph.py`로 확인한다.
 - B는 demo에서 `python -m uvicorn api.ops.router:router --port 8001`로 접두어 없이 실행하거나 `tests/test_ops_scaffold.py`처럼 별도 앱에 등록한다. `FakeNight()`를 NightPort로 사용한다. 운영 함수는 호출자가 넘긴 트랜잭션을 커밋하지 않는다.
