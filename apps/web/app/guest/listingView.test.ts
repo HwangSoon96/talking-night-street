@@ -64,6 +64,18 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
     expect(view.sub).toBe("정해 둔 답");
   });
 
+  it("열린 집을 모두 보일 때는 말에 맞춰 고른 것처럼 적지 않는다", () => {
+    const cafe = { ...noodle, id: "C", name: "늦은밤카페", kind: "cafe" };
+    const titleFor = (items: Item[]) =>
+      describeListing(
+        { source: "wish", text: "파스타", reply: reply({ guide_items: items }) },
+        [noodle, cafe],
+        where,
+      ).title;
+    expect(titleFor([noodle, cafe])).toContain("지금 갈 수 있는 곳은");
+    expect(titleFor([cafe])).toContain("말씀하신 곳은");
+  });
+
   it("모델이 답한 말에는 표시를 달지 않는다", () => {
     const view = describeListing(
       { source: "wish", text: "국수", reply: reply({ fallback: false, guide_items: [noodle] }) },

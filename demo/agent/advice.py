@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 
 from agent import guest_graph, owner_graph, owner_talk
+from agent.guest_talk import KINDS, read_wish
 from agent.trace import event
 from api.ops import candidate as candidate_rules
 from api.ops import service, store
@@ -14,7 +15,6 @@ from core.samples import NIGHT
 from core.schemas import Cost, Guide, Pledge, Reply
 from core.storage import SCOPE, SHOPS, shops
 
-KINDS = {"분식": "snack", "한식": "korean", "국수": "noodle", "카페": "cafe"}
 UNVERIFIED_MENU = "실제 메뉴 정보는 확인되지 않아 업종·태그 기준으로 안내해요."
 MENU = r"메뉴|삼겹살|떡볶이|칼국수|김밥"
 GUEST_WORDS = (r"배고|배가\s*고|출출|먹|마시|마셔|추천|가게|식당|주문|열[어었려린]|갈\s*만|어디|아무|밥|술|안주|해장|"
@@ -136,24 +136,14 @@ def available(db, ctx, night, user, kind="any", exclude=None, stores=service):
 
 def guest(db, ctx, night, text, stores):
     user = memory(db, ctx)
-    rejected = set(user["rejected_kinds"])
-    tags = set(user["preferred_tags"])
-    kind = "any"
-    for word, code in KINDS.items():
-        if re.search(word + r"(?:집)?(?:은|는|이|가)?\s*(별로|싫|빼|말고|제외)", text):
-            rejected.add(code)
-        elif word in text:
-            kind = code
-    for shop in SHOPS.values():
-        tags.update(t for t in shop["tags"] if t in text)
-    intent = dict(preferred_tags=sorted(tags), rejected_kinds=sorted(rejected))
+    wish = read_wish(text, user["preferred_tags"], user["rejected_kinds"])
+    intent = dict(preferred_tags=sorted(wish.preferred), rejected_kinds=sorted(wish.rejected))
     event("intent", previous_tags=user["preferred_tags"], previous_rejections=user["rejected_kinds"],
-          matched=[word for word in KINDS if word in text], **intent)
+          matched=[wish.query], **intent)
     db.execute(f"""UPDATE app.agent_sessions SET preferred_tags=%s,rejected_kinds=%s
                    WHERE {SCOPE} AND device_id=%s AND role='guest'""",
                (*intent.values(), *key(ctx), ctx.device_id))
-    query = next((tag for tag in sorted(tags) if tag in text), kind) if kind == "any" else kind
-    guide = available(db, ctx, night, {**user, **intent}, query, stores=stores)
+    guide = available(db, ctx, night, {**user, **intent}, wish.query, stores=stores)
     names = [i["name"] for i in guide["items"]]
     answer = "지금 안내할 가게가 없어요."
     if names:
@@ -255,7 +245,7 @@ def guest_prepared(db, ctx, night, text, stores):
         answer = "시연 기준 비 예보가 있어요." if night["rainy"] else "시연 기준 비 예보가 없어요."
     elif "혼잡" in text:
         answer = f"야장 혼잡도는 {night['crowd_level']}예요."
-    elif not re.search(GUEST_WORDS, text):
+    elif not re.search(GUEST_WORDS, text) and not read_wish(text).understood:
         answer, reason = f"무엇을 찾으시는지 잘 알아듣지 못했어요. {answer}", "off_topic"
     reply = Reply(text=answer, facts=[f"{k}={json.dumps(v, ensure_ascii=False, default=str)}"
                                       for k, v in tools.items()], actions=[],

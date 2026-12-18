@@ -169,6 +169,7 @@ function wishView(
     footnote: reply.fallback ? FALLBACK_NOTICE : null,
     closed: null,
   };
+  const showsEverything = base.chips.length === 0 && live.length > 1 && hits.length === live.length;
   if (hits.length === 0) {
     return {
       ...base,
@@ -179,7 +180,7 @@ function wishView(
   }
   return {
     ...base,
-    title: `말씀하신 곳은\n${countWord(hits.length)} 집이에요`,
+    title: `${showsEverything ? "지금 갈 수 있는 곳은" : "말씀하신 곳은"}\n${countWord(hits.length)} 집이에요`,
     sub: `${walkSentence(from, walkMin)} ${less}`.trim() || null,
     restHeading: rest.length > 0 ? REST_HEADING : null,
   };
