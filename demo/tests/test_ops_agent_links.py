@@ -102,3 +102,18 @@ def test_reopen_without_reselect_gets_no_extra_alert(demo):
     reopened = post("shop-state", owner, state="open", expected_version=full["version"])
     post("shop-state", owner, state="full", expected_version=reopened["version"])
     assert len(cards(call, guest)) == 2
+
+
+def test_alternative_rate_counts_after_latest_loss(demo):
+    call, auth, space = demo
+    post, host, owner, opened = opened_night(call, auth)
+    guest = guest_as(call, space, "g-back")
+    post("link", guest, step="select", to_shop="H", **{"from": "Y01"})
+    full = post("shop-state", owner, state="full", expected_version=opened["version"])
+    post("link", guest, step="route", to_shop="N", **{"from": "Y01"})
+    post("link", guest, step="arrive", to_shop="N", **{"from": "N"})
+    reopened = post("shop-state", owner, state="open", expected_version=full["version"])
+    post("link", guest, step="select", to_shop="H", **{"from": "N"})
+    post("shop-state", owner, state="full", expected_version=reopened["version"])
+    report = call(f"night-summary?night={space['night']}", headers=host)["data"]
+    assert (report["alternative_arrivals"], report["alternative_rate"]) == (0, 0.0)
