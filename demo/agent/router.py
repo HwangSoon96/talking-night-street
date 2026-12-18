@@ -86,6 +86,7 @@ def demo_step(body: s.Step, headers: Headers) -> s.Envelope[s.Progress]:
         elif step == "open":
             if not row["confirmed_ids"]:
                 raise Problem("NO_CONFIRMED_SHOPS")
+            emit(db, ctx, "opening", {"at": ctx.now})
             for shop in shops(db, ctx):
                 sid = shop["id"]
                 if sid == "H" or sid not in row["confirmed_ids"] or shop["state"] != "unknown":

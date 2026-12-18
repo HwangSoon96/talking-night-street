@@ -309,6 +309,31 @@ class ReportArchive(Model):
     items: list[FinishedNight]
 
 
+class OpenSpan(Model):
+    from_at: AwareDatetime = Field(alias="from")
+    to: AwareDatetime | None
+
+
+class ShopHours(Model):
+    id: Id
+    last_order: Clock
+    open_spans: list[OpenSpan]
+
+
+class TimelineEvent(Model):
+    at: AwareDatetime
+    type: Literal["unmet", "route", "arrive", "alternative_arrive"]
+    shop_id: Id
+    reason: Literal["full", "soldout", "closed"] | None
+
+
+class Timeline(Model):
+    from_at: AwareDatetime = Field(alias="from")
+    to: AwareDatetime
+    shops: list[ShopHours]
+    events: list[TimelineEvent]
+
+
 class Report(Metrics):
     phase: Phase
     confirmed_shops: list[Store]
@@ -322,3 +347,4 @@ class Report(Metrics):
     alley_sales_total: SalesRange | None
     night_crowd_summary: Crowd | None
     by_shop: dict[str, NonNegativeInt] | None
+    timeline: Timeline | None

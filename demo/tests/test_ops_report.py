@@ -6,6 +6,7 @@ from core.samples import CASES
 
 NAMES = {"N": "국수집", "S": "분식집", "C": "카페", "H": "한식집"}
 NIGHT = {"phase": "operating", "confirmed_ids": ["N", "S", "C", "H"]}
+TIMELINE = CASES["GET /night-summary"]["response"]["data"]["timeline"]
 CROWD = {"crowd_level": "보통", "subway_ratio": 1.25, "as_of": "2026-12-25T22:30:00+09:00"}
 T6_LINKS = [
     {"device_id": "g1", "step": "select", "to_shop": "H"},
@@ -20,7 +21,8 @@ SALES = [{"low": 60000, "high": 80000}] * 3
 def build(**overrides):
     args = dict(night=NIGHT, shop_names=NAMES, states={s: "open" for s in NAMES},
                 searches=T4_SEARCHES, links=T6_LINKS, sales=SALES,
-                share_url="https://demo.example.com/guest?space=demo01&from=Y01", crowd=CROWD)
+                share_url="https://demo.example.com/guest?space=demo01&from=Y01", crowd=CROWD,
+                timeline=TIMELINE)
     args.update(overrides)
     return report.office_report(**args)
 

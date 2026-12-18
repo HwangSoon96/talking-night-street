@@ -14,7 +14,7 @@ from psycopg.rows import dict_row, tuple_row
 from api.collect import citydata, events, licenses, sales, subway
 from api.ops import candidate as candidate_rules
 from api.ops import guide as guide_rules
-from api.ops import report, rules
+from api.ops import report, rules, timeline
 from api.ops.guide import ShopInfo, ShopState
 from core.ports import Ctx, NightPort
 
@@ -315,6 +315,11 @@ def finished_night(conn, ctx: Ctx) -> dict | None:
         WHERE {SCOPE} AND phase = 'finished'""", scope(ctx))), None)
 
 
+def night_events(conn, ctx: Ctx) -> list[dict]:
+    return rows(conn, f"""SELECT event_type, payload, created_at FROM app.agent_events
+        WHERE {SCOPE} AND event_type IN ('opening', 'shop_state') ORDER BY id""", scope(ctx))
+
+
 def night_summary(conn, ctx: Ctx, port: NightPort, *, share_url: str | None = None,
                   crowd: dict | None = None) -> dict | None:
     night = port.get_night(conn, ctx)
@@ -331,7 +336,12 @@ def night_summary(conn, ctx: Ctx, port: NightPort, *, share_url: str | None = No
     return report.office_report(
         night=night, shop_names={k: v.name for k, v in shop_infos().items()},
         states=states, searches=searches, links=links, sales=sales_rows,
-        share_url=share_url, crowd=crowd)
+        share_url=share_url, crowd=crowd,
+        timeline=timeline.night_timeline(
+            night=ctx.night, phase=night["phase"], confirmed=list(night["confirmed_ids"] or []),
+            last_orders={p["shop_id"]: p["last_order"]
+                         for p in normalized_pledges(conn, ctx, port)},
+            events=night_events(conn, ctx), searches=searches, links=links))
 
 
 SUBWAY_SOURCE = "서울특별시 행정동별 지하철 총 승차 승객수(OA-21224), 화양동 21~24시"

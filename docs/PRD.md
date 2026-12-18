@@ -262,7 +262,7 @@ npm run dev
 | B | `POST /link` | `step=select/route/arrive, from, to_shop` | `counted, attributed_from, to_shop, map_url` (`select`·`route`에서 주문 불가 시 `409 SHOP_UNAVAILABLE`, 주민 중단 시 `409 GUIDE_STOPPED`) |
 | B | `POST /sales` | `low, high` | `outcome(below/above/uncertain)` |
 | B | `GET /night-reports` | 상인회·호스트 토큰 | 같은 공간의 종료된 밤 목록 `items[{epoch, night}]`. 초기화 전 회차 포함, 날짜·회차 내림차순 |
-| B | `GET /night-summary` | `night`, 선택 `epoch`(상인회·호스트만, 종료된 회차), 역할은 토큰 추출 | 운영자: `confirmed_shops, share_url, routes, arrivals, unmet, alternative_rate, fulfillment_rate, alley_sales_total, night_crowd_summary, by_shop` / 사장: 본인 지표 |
+| B | `GET /night-summary` | `night`, 선택 `epoch`(상인회·호스트만, 종료된 회차), 역할은 토큰 추출 | 운영자: `confirmed_shops, share_url, routes, arrivals, unmet, alternative_rate, fulfillment_rate, alley_sales_total, night_crowd_summary, by_shop, timeline` / 사장: 본인 지표 |
 | B | `POST /turned-away` (P1) | `delta` (`1` 또는 `-1`) | `total` |
 
 ### 7.1.1 B 경로의 상태값과 오류 (2026-12-18 추가)
@@ -319,9 +319,22 @@ npm run dev
   "fulfillment_rate": null,
   "alley_sales_total": {"low": 180000, "high": 240000},
   "night_crowd_summary": {"crowd_level": "보통", "subway_ratio": 1.25, "as_of": "2026-12-25T22:30:00+09:00"},
-  "by_shop": {"N": 1, "H": 0, "C": 0, "S": 0}
+  "by_shop": {"N": 1, "H": 0, "C": 0, "S": 0},
+  "timeline": {
+    "from": "2026-12-25T22:00:00+09:00", "to": "2026-12-26T00:00:00+09:00",
+    "shops": [{"id": "H", "last_order": "23:30", "open_spans": [{"from": "2026-12-25T22:30:00+09:00", "to": "2026-12-25T22:41:00+09:00"}]}],
+    "events": [{"at": "2026-12-25T22:41:00+09:00", "type": "unmet", "shop_id": "H", "reason": "full"}]
+  }
 }
 ```
+
+
+`timeline`은 확정 가게의 주문 가능 구간과 사건이며 `app.agent_events`의 가게 상태 기록에서 조회할 때 계산한다.
+
+- 시각은 `open` 단계의 시연 시각(22:30)에 그 뒤 실제로 흐른 시간을 더한 값이다. 구간은 마지막 주문 시각을, 사건은 자정을 넘지 않는다.
+- `open_spans`의 `to`가 `null`이면 아직 주문할 수 있다. 개점 전에는 빈 배열이다.
+- `type`은 `unmet`, `route`, `arrive`, `alternative_arrive`, `reason`은 `full`, `soldout`, `closed`, `null`이다. 기기 번호는 넣지 않고, 확정 점포가 3곳 미만이면 `unmet`만 준다.
+- 개점 시각 기록이 없는 이전 밤은 `null`이며 화면은 자료 없음으로 적는다.
 
 ### 7.3 PostgreSQL 스키마 및 저장 단위
 
