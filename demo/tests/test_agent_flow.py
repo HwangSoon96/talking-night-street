@@ -178,6 +178,35 @@ def test_rain_withdraw_and_isolation(demo):
     call("agent/respond", write(message_id=card["message_id"], action="keep"), owner, 409)
 
 
+def test_host_knows_which_shops_saved_their_pledge(demo):
+    call, auth, space = demo
+    host, owner = auth("host"), auth("owner", "H")
+    assert call("demo/state", headers=host)["data"]["pledged_ids"] == []
+    for version in (1, 2):
+        call("pledge", write(cost=NIGHT["cost"], need=4, last_order="23:30",
+                             expected_version=version), owner)
+    assert call("demo/state", headers=host)["data"]["pledged_ids"] == ["H"]
+    assert call("demo/step", write(step="settle"), host)["data"]["confirmed_ids"] == []
+    call("demo/reset", write(), host)
+    assert call("demo/state", headers=host)["data"]["pledged_ids"] == []
+
+
+def test_owner_sees_a_pledge_only_after_saving_and_resting_cancels_it(demo):
+    call, auth, space = demo
+    host, owner = auth("host"), auth("owner", "H")
+    first = call("owner", headers=owner)["data"]
+    assert first["pledge"] is None and first["resting"] is False
+    call("pledge", write(cost=NIGHT["cost"], need=3, last_order="23:30", expected_version=1), owner)
+    assert call("owner", headers=owner)["data"]["pledge"]["need"] == 3
+    call("pledge/rest", write(expected_version=1), owner, 409)
+    assert call("pledge/rest", write(expected_version=2), owner)["data"] == {"resting": True}
+    rested = call("owner", headers=owner)["data"]
+    assert rested["pledge"] is None and rested["resting"] is True
+    assert call("demo/state", headers=host)["data"]["pledged_ids"] == []
+    assert "H" not in call("demo/step", write(step="settle"), host)["data"]["confirmed_ids"]
+    assert call("pledge/rest", write(expected_version=4), owner, 400)["code"] == "PLEDGE_CLOSED"
+
+
 def test_owner_knows_when_guiding_is_stopped(demo):
     call, auth, space = demo
     host, owner = auth("host"), auth("owner", "H")

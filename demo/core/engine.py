@@ -33,7 +33,7 @@ def settle(rows, withdrawn=()):
     for key, row in unique.items():
         if row["no_show_count"] >= 2:
             reasons[key] = "excluded_no_show"
-        elif key in withdrawn:
+        elif key in withdrawn or row.get("resting"):
             reasons[key] = "withdrawn"
         elif not minutes(row["close"]) or minutes(row["close"]) >= minutes(row["last_order"]):
             reasons[key] = "already_open"
@@ -46,7 +46,7 @@ def settle(rows, withdrawn=()):
 
 def estimate(rows, shop, pledge, saved=False):
     updated = [
-        dict(r, need=pledge.need, last_order=pledge.last_order, close=pledge.cost.close)
+        dict(r, need=pledge.need, last_order=pledge.last_order, close=pledge.cost.close, resting=False)
         if r["id"] == shop else r for r in rows
     ]
     ids, reasons = settle(updated)

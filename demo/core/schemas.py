@@ -101,6 +101,14 @@ class Save(Pledge, Write):
     pass
 
 
+class Rest(Write):
+    expected_version: PositiveInt
+
+
+class Rested(Model):
+    resting: bool
+
+
 class Estimate(Model):
     eligible: bool
     count: NonNegativeInt
@@ -132,6 +140,7 @@ class Shop(Listing):
 class Snapshot(Progress):
     night: date
     expected_count: NonNegativeInt | None = None
+    pledged_ids: list[str]
     shops: list[Shop]
     guide_codes: list[str]
     arrival_codes: dict[str, str]
@@ -173,6 +182,7 @@ class Owner(Model):
     cost: Cost
     candidate: Candidate
     pledge: Pledge | None
+    resting: bool = False
     phase: Phase
     briefing: str
     history: list[History]

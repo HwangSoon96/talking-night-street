@@ -5,7 +5,14 @@
       "epoch": 2,
       "version": 1,
       "now": "2026-12-22T18:00:00+09:00",
-      "data": {"items": [{"epoch": 1, "night": "2026-12-25"}]}
+      "data": {
+        "items": [
+          {
+            "epoch": 1,
+            "night": "2026-12-25"
+          }
+        ]
+      }
     }
   },
   "POST /demo/spaces": {
@@ -20,7 +27,12 @@
         "night": "2026-12-25",
         "guest_invite": "mock-invite",
         "office_invite": "mock-office",
-        "owner_invites": {"H":"owner-H","C":"owner-C","N":"owner-N","S":"owner-S"},
+        "owner_invites": {
+          "H": "owner-H",
+          "C": "owner-C",
+          "N": "owner-N",
+          "S": "owner-S"
+        },
         "host_token": "mock-host"
       }
     }
@@ -56,6 +68,7 @@
         "crowd_level": "여유",
         "night": "2026-12-25",
         "expected_count": 0,
+        "pledged_ids": [],
         "shops": [
           {
             "id": "N",
@@ -169,9 +182,14 @@
       "data": {
         "epoch": 2,
         "phase": "collecting",
-          "guest_invite": "mock-new",
-          "office_invite": "new-office",
-          "owner_invites": {"H":"new-H","C":"new-C","N":"new-N","S":"new-S"}
+        "guest_invite": "mock-new",
+        "office_invite": "new-office",
+        "owner_invites": {
+          "H": "new-H",
+          "C": "new-C",
+          "N": "new-N",
+          "S": "new-S"
+        }
       }
     }
   },
@@ -214,6 +232,7 @@
           "source": null
         },
         "pledge": null,
+        "resting": false,
         "phase": "collecting",
         "briefing": "한식 손익 기준은 36,088원입니다.",
         "history": [],
@@ -284,6 +303,21 @@
         "target": 36088,
         "teams": 1,
         "saved": true
+      }
+    }
+  },
+  "POST /pledge/rest": {
+    "request": {
+      "request_id": "mock-request",
+      "epoch": 1,
+      "expected_version": 1
+    },
+    "response": {
+      "epoch": 1,
+      "version": 1,
+      "now": "2026-12-22T18:00:00+09:00",
+      "data": {
+        "resting": true
       }
     }
   },

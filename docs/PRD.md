@@ -164,6 +164,8 @@ npm run dev
 - [x] 공간 생성 시 무작위 `space_id`와 역할별 초대 토큰 생성. `app` 스키마 내 모든 테이블은 `(space_id, epoch)`로 격리한다. `POST /demo/reset`은 해당 공간의 `epoch`만 `+1`하고 초기 시드를 다시 넣는다(`public_data`는 불변).
 - [x] `cost` 계산은 `Decimal`로 최종 금액과 팀 수만 올림. `ticket`이 null이면 `teams`도 null.
 - [x] 성사 판정 시 `no_show_count >= 2`인 점포는 참여 셈에서 자동 제외하고 사유(`excluded_no_show`)를 반환한다.
+- [x] 사장님의 “쉴게요”는 `POST /pledge/rest`로 저장한다. 쉬는 가게는 다시 저장할 때까지 미리 보기와 확정의 셈에서 빠진다. 저장한 적이 없거나 쉬는 가게의 `GET /owner` `pledge`는 `null`이다.
+- [x] 확정 시각의 자동 실행과 앱 밖 알림은 없다. 화면은 “수요일 밤 9시에 정해져요”라고만 적고 알려 준다고 약속하지 않는다. 시연에서는 `step=settle`로 정하고 켜 둔 화면은 5초 안에 바뀐다.
 - [x] `POST /pledge` 저장 시 `expected_version`을 검사해 불일치 시 `409 STALE_VERSION` 반환. 미리 보기(`POST /pledge/preview`)는 DB 불변.
 - [x] `POST /demo/step`에서 `step=crowd` 호출 시 `crowd_level`(`여유` ↔ `보통`)을 토글해 시연 중 야장 혼잡도 문구 전환을 검증할 수 있게 한다.
 - [x] 기상 재확인에서 철회한 점포만 제외하고 1곳 여유를 재적용한다.
@@ -244,7 +246,7 @@ npm run dev
 공통 접두어는 `/api`다. 공간 생성·참여 외 요청은 `X-Space-Id`, `X-Device-Id`, `Authorization: Bearer <token>`을 사용한다.
 
 - 성공은 HTTP 200(신규 생성 201) + 공통 봉투(`epoch`, `version`, `now`, `data`).
-- **경합 제어 단순화:** `expected_version` 검사(`409 STALE_VERSION`)는 **`POST /pledge`와 `POST /shop-state` 2곳에만 적용**한다. 이와 별개로 `POST /link`는 선택·길 찾기 시점의 점포 상태를 재확인해 `409 SHOP_UNAVAILABLE`·`409 GUIDE_STOPPED`를 반환한다.
+- **경합 제어 단순화:** `expected_version` 검사(`409 STALE_VERSION`)는 **`POST /pledge`, `POST /pledge/rest`, `POST /shop-state` 3곳에만 적용**한다. 이와 별개로 `POST /link`는 선택·길 찾기 시점의 점포 상태를 재확인해 `409 SHOP_UNAVAILABLE`·`409 GUIDE_STOPPED`를 반환한다.
 - **멱등성 단순화:** 쓰기 요청은 `request_id`와 `epoch`를 포함하며, 서버는 `ON CONFLICT DO NOTHING`으로 중복 실행만 방지한다.
 
 ### 7.1 엔드포인트별 `data` 내부 필드 (완결판)
@@ -253,11 +255,12 @@ npm run dev
 | --- | --- | --- | --- |
 | A | `POST /demo/spaces` | `{}` | `space, host_token, guest_invite, owner_invites, office_invite, night, phase` (사장 초대 코드는 점포 ID별로 발급) |
 | A | `POST /demo/join` | `invite, role, shop_id?` | `space, role_token, role, shop_id` |
-| A | `GET /demo/state` | `host_token` 전용 | `phase, night, expected_count?, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` (`expected_count`는 `collecting`에서 지금 확정하면 성사될 가게 수, 그 밖에는 `null`) |
+| A | `GET /demo/state` | `host_token` 전용 | `phase, night, expected_count?, pledged_ids, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` (`expected_count`는 `collecting`에서 지금 확정하면 성사될 가게 수, 그 밖에는 `null`, `pledged_ids`는 이 밤의 조건을 사장님이 직접 저장한 가게) |
 | A | `POST /demo/step` | `step=settle/open/finish/rain/stop/crowd` | `phase, confirmed_ids, stopped, rainy, crowd_level` |
 | A | `POST /demo/reset` | `host_token` 전용 | 새 `epoch`, 초기 `phase`, 새 `guest_invite, owner_invites, office_invite` |
-| A | `GET /owner` | 사장 토큰 | `shop, cost, candidate, pledge, phase, briefing, history, last_night, opening, confirmed_ids, rainy, stopped` (`confirmed_ids`는 함께 열기로 확정된 가게로 확정 전이나 성사되지 않은 밤에는 빈 배열, `rainy`는 비 예보 여부, `stopped`는 새 손님 안내를 멈췄는지, `last_night`는 직전 금요일의 `night, turned_away, unmet`이고 기록이 없으면 `null`, `opening`은 첫마디 종류 `turned_away/all_served/short_twice/no_record`) |
+| A | `GET /owner` | 사장 토큰 | `shop, cost, candidate, pledge, resting, phase, briefing, history, last_night, opening, confirmed_ids, rainy, stopped` (`confirmed_ids`는 함께 열기로 확정된 가게로 확정 전이나 성사되지 않은 밤에는 빈 배열, `rainy`는 비 예보 여부, `stopped`는 새 손님 안내를 멈췄는지, `last_night`는 직전 금요일의 `night, turned_away, unmet`이고 기록이 없으면 `null`, `opening`은 첫마디 종류 `turned_away/all_served/short_twice/no_record`) |
 | A | `POST /pledge/preview` · `POST /pledge` | `need, last_order, cost, perk?, expected_version` | `eligible, count, reason, target, teams, saved` |
+| A | `POST /pledge/rest` | `expected_version` | `resting` (모으는 중이 아니면 `PLEDGE_CLOSED`) |
 | A | `POST /agent/chat` | `text` (최대 300자), 사장·손님 공용 | `text, facts, actions, extracted_intent, guide_items?, fallback` |
 | A | `GET /agent/messages` | `after=0` | `items, next_seq` |
 | A | `POST /agent/respond` | `message_id, action` | `status, text, facts, actions, guide?, fallback` (`show_alternative` 시 대안 목록 원샷 반환) |

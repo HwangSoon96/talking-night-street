@@ -55,8 +55,10 @@ def demo_join(body: s.Join, x_device_id: str | None = Header(None, min_length=1)
 def demo_state(headers: Headers) -> s.Envelope[s.Snapshot]:
     with session(headers, host) as (db, ctx, row):
         codes = db.execute(f"SELECT * FROM app.guide_qrs WHERE {SCOPE}", key(ctx)).fetchall()
+        rows = shops(db, ctx)
         return envelope(ctx, dict(progress(row), night=ctx.night,
-            shops=[public_shop(r) for r in shops(db, ctx)],
+            pledged_ids=sorted(r["id"] for r in rows if r["pledged"]),
+            shops=[public_shop(r) for r in rows],
             guide_codes=[r["code"] for r in codes if r["purpose"] == "guide"],
             arrival_codes={r["shop_id"]: r["code"] for r in codes if r["purpose"] == "arrive"}))
 
@@ -127,7 +129,8 @@ def owner(headers: Headers) -> s.Envelope[s.Owner]:
         reference_day = ctx.now[:10] if row["phase"] == "finished" else ctx.night
         last_night = NIGHT["last_night"].get(ctx.shop_id)
         return envelope(ctx, dict(shop=public_shop(shop), cost=shop["cost"],
-            candidate=advice.candidate(db, ctx), pledge=advice.pledge_for(shop, ctx),
+            candidate=advice.candidate(db, ctx), pledge=advice.pledge_for(shop, ctx) if shop["pledged"] else None,
+            resting=shop["resting"],
             phase=row["phase"], history=history, last_night=last_night,
             opening=opening(ctx.night, history, last_night),
             confirmed_ids=row["confirmed_ids"], rainy=row["rainy"], stopped=row["stopped"],
@@ -153,6 +156,15 @@ def pledge(body: s.Save, headers: Headers) -> s.Envelope[s.Estimate]:
                     body.perk, *key(ctx), ctx.shop_id))
         emit(db, ctx, "pledge", {"shop_id": ctx.shop_id})
         return envelope(bump(db, ctx), result)
+
+
+@router.post("/pledge/rest", responses=stale)
+def pledge_rest(body: s.Rest, headers: Headers) -> s.Envelope[s.Rested]:
+    with session(headers, owners, body, body.expected_version) as (db, ctx, row):
+        if row["phase"] != "collecting":
+            raise Problem("PLEDGE_CLOSED")
+        emit(db, ctx, "pledge_rest", {"shop_id": ctx.shop_id})
+        return envelope(bump(db, ctx), {"resting": True})
 
 
 def prepare_chat(body, headers):

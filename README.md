@@ -83,7 +83,7 @@ npm ci && npm run dev
 
 ## 독립 개발과 검증
 
-FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 18개 경로별 요청 본문과 성공 응답 예시다. 웹 mock 모드의 토큰은 실제 API에서 사용할 수 없다.
+FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 20개 경로별 요청 본문과 성공 응답 예시다. 웹 mock 모드의 토큰은 실제 API에서 사용할 수 없다.
 
 ### A API 시연 순서
 

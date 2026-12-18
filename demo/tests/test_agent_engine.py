@@ -1,9 +1,9 @@
 from types import SimpleNamespace
 
 from agent.advice import unmet_last_friday
-from core.engine import break_even, settle, briefing, opening
+from core.engine import break_even, estimate, settle, briefing, opening
 from core.samples import NIGHT
-from core.schemas import Cost
+from core.schemas import Cost, Pledge
 
 
 def test_A_01():
@@ -15,6 +15,17 @@ def test_A_01():
     assert not settle(rows, ["0"])[0]
     rows[-1]["need"] = 5
     assert settle(rows)[0] == []
+
+
+def test_resting_shop_is_left_out_until_it_pledges_again():
+    rows = [dict(id=sid, need=n, no_show_count=0, close="22:00", last_order="23:30")
+            for sid, n in zip("NSCH", [2, 2, 3, 3])]
+    assert len(settle(rows)[0]) == 4
+    rows[-1]["resting"] = True
+    ids, reasons = settle(rows)
+    assert "H" not in ids and reasons == {"H": "withdrawn"}
+    pledge = Pledge(need=3, last_order="23:30", cost=NIGHT["cost"], expected_version=1)
+    assert estimate(rows, "H", pledge)["count"] == 4
 
 
 def test_cost_and_briefing():

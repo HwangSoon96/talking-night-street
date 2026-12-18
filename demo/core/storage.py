@@ -149,12 +149,21 @@ def session(headers, roles, write=None, expected=None):
         yield db, ctx, row
 
 
+def pledge_answers(db, ctx):
+    rows = db.execute(f"""SELECT DISTINCT ON (payload->>'shop_id') payload->>'shop_id' AS shop_id, event_type
+                          FROM app.agent_events WHERE {SCOPE} AND event_type IN ('pledge','pledge_rest')
+                          ORDER BY payload->>'shop_id', id DESC""", key(ctx))
+    return {r["shop_id"]: r["event_type"] for r in rows}
+
+
 def shops(db, ctx):
     rows = db.execute(f"""SELECT p.*,s.state FROM app.pledges p JOIN app.shop_states s
                           USING(space_id,epoch,night,shop_id) WHERE {SCOPE}""", key(ctx))
     records = {r["shop_id"]: r for r in rows}
+    answers = pledge_answers(db, ctx)
     return [dict(shop, **{k: records[sid][k] for k in
                          ("need","cost","state","perk","no_show_count")},
+                 resting=answers.get(sid) == "pledge_rest", pledged=answers.get(sid) == "pledge",
                  close=records[sid]["cost"]["close"],
                  last_order=records[sid]["last_order"].strftime("%H:%M"))
             for sid, shop in SHOPS.items()]
