@@ -9,6 +9,10 @@ describe("골목의 답", () => {
     expect(replyFor("guest", "finished").title).toContain("끝났어요");
   });
 
+  it("안내가 멈췄으면 손님에게 집을 보여 준다고 말하지 않는다", () => {
+    expect(replyFor("guest", "operating", true).title).toContain("안내를 멈췄어요");
+  });
+
   it("공간이 아직 없으면 새 밤처럼 모으는 중으로 답한다", () => {
     expect(replyFor("guest", undefined)).toEqual(replyFor("guest", "collecting"));
     expect(replyFor("owner", undefined).sub).toBe("이번 금요일 이야기부터 할게요.");

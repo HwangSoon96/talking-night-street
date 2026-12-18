@@ -52,7 +52,7 @@ export function Landing() {
 
   return (
     <Console
-      talk={(phase) => <DoorTalk phase={phase} onChoose={prepareSpace} onEnter={enter} />}
+      talk={(night) => <DoorTalk night={night} onChoose={prepareSpace} onEnter={enter} />}
       dock={
         startFailed && waitingToEnter ? (
           <RetryNotice

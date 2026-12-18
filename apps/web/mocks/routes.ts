@@ -9,7 +9,14 @@ import {
 } from "./errors";
 import { guestChat, messagesFor, recordLink, respondToMessage, searchGuide } from "./guest";
 import { buildGuide } from "./guide";
-import { applyStep, changeShopState, progressOf, savePledge, type PledgeDraft } from "./operations";
+import {
+  applyStep,
+  changeShopState,
+  progressOf,
+  savePledge,
+  settlementOf,
+  type PledgeDraft,
+} from "./operations";
 import { costOf, estimate, ownerChat, ownerView, shopView } from "./owner";
 import { arrivalCodeOf } from "./night";
 import { breakEvenTarget } from "./pledge";
@@ -87,6 +94,7 @@ function snapshot(state: MockState): Snapshot {
   return {
     ...progressOf(state),
     night: state.night,
+    expected_count: state.phase === "collecting" ? settlementOf(state).count : null,
     shops: shopList(state).map(shopView),
     guide_codes: ["Y01"],
     arrival_codes: Object.fromEntries(

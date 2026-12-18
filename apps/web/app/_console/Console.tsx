@@ -1,15 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { useDemoState } from "@/app/_shared/api/queries";
-import type { Phase } from "@/app/_shared/api/types";
+import type { Snapshot } from "@/app/_shared/api/types";
 import { useSession } from "@/app/_shared/session/store";
 import { PhoneScreen, skyTimeOf, skyVars } from "@/app/_shared/ui";
-import { DOOR_NOW } from "./doorScript";
+import { NEW_SPACE_NOW } from "./doorScript";
 import { PanelBody } from "./PanelBody";
 import { useMediaQuery, WIDE_PANEL_QUERY } from "./useMediaQuery";
 import styles from "./Console.module.css";
 
-const DOOR_TIME = skyTimeOf(DOOR_NOW);
-const DOOR_WEATHER = "sun";
 const PANEL_ID = "console-panel";
 
 export function Console({
@@ -20,7 +18,7 @@ export function Console({
   onStart,
   onNewSpace,
 }: {
-  talk: (phase: Phase | undefined) => ReactNode;
+  talk: (night: Snapshot | undefined) => ReactNode;
   dock?: ReactNode;
   creatingSpace: boolean;
   startFailed: boolean;
@@ -34,12 +32,15 @@ export function Console({
   const [panelOpen, setPanelOpen] = useState(false);
 
   const snapshot = state.data?.data;
+  const now = state.data?.now ?? NEW_SPACE_NOW;
+  const time = skyTimeOf(now);
+  const weather = snapshot?.rainy ? "rain" : "sun";
 
   const panel = (
     <PanelBody
       hasSpace={hasSpace}
       snapshot={snapshot}
-      now={state.data?.now ?? DOOR_NOW}
+      now={now}
       loadFailed={state.isError}
       reloading={state.isFetching}
       onReload={() => void state.refetch()}
@@ -51,14 +52,8 @@ export function Console({
   );
 
   const phone = (
-    <PhoneScreen
-      time={DOOR_TIME}
-      weather={DOOR_WEATHER}
-      now={DOOR_NOW}
-      label="말하는 밤골목 첫 화면"
-      dock={dock}
-    >
-      {talk(snapshot?.phase)}
+    <PhoneScreen time={time} weather={weather} now={now} label="말하는 밤골목 첫 화면" dock={dock}>
+      {talk(snapshot)}
       {wide ? null : (
         <details
           className={styles.fold}
@@ -79,7 +74,7 @@ export function Console({
   return (
     <div
       className={`${styles.wide} ${panelOpen ? styles.withPanel : ""}`}
-      style={skyVars(DOOR_TIME, DOOR_WEATHER, light)}
+      style={skyVars(time, weather, light)}
     >
       <button
         type="button"

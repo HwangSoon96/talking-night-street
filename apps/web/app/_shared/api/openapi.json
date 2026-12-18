@@ -3262,6 +3262,18 @@
             "format": "date",
             "title": "Night"
           },
+          "expected_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Count"
+          },
           "shops": {
             "items": {
               "$ref": "#/components/schemas/Shop"

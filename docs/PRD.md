@@ -220,7 +220,7 @@ npm run dev
 
 | 화면 경로 | 첫 화면과 핵심 요소 | 오류·완료 기준 |
 | --- | --- | --- |
-| `/` | 시연 시작, 공간 참여 QR, 사장·손님·상인회 전환, 단계 이동(**야장 혼잡도 토글 포함**), 초기화 | `GET /api/demo/state` 기반으로 QR·단계 버튼 구성. 초기화는 확인창 필수 |
+| `/` | 시연 시작, 공간 참여 QR, 사장·손님·상인회 전환, 단계 이동(**야장 혼잡도 토글 포함**), 초기화 | `GET /api/demo/state` 기반으로 QR·단계 버튼 구성. 첫 화면의 간판·시각·날씨·안내 문구도 같은 값을 따른다. `expected_count`가 0이면 확정 전에 사장님 약속을 먼저 저장하라고 알린다. 초기화는 확인창 필수 |
 | `/owner` | 사장 에이전트 채팅창(복합 질문 칩 포함), 근거 펼치기, 비용·조건·**그 밤 혜택(선택)** 입력, 미리 보기 → 저장 | 한식 기본 객단가 67,000원(1건) 표시. 미리 보기와 확정 색·문구 구분 |
 | `/owner` 영업 탭 | 열었어요, 만석, 재료 소진, 다시 받아요, 마감, 비 예보 유지·철회 | 마감·철회 재확인. 이중 클릭 방지, `409` 시 최신 상태 재조회 |
 | `/guest?from=Y01` | **야장 혼잡도 연동 상단 배너**, **빠른 업종 칩 + 자연어 입력창**, 추천 가게 카드(**달빛상품권 배지·가게 혜택**·도보·마감 시각), 선택 → 길 찾기 | 만석 시 기존 버튼 비활성화 + 대안 제안 카드 표시. `국수집 보기` 클릭 시 응답의 `guide`로 즉시 렌더 |
@@ -244,7 +244,7 @@ npm run dev
 | --- | --- | --- | --- |
 | A | `POST /demo/spaces` | `{}` | `space, host_token, guest_invite, night, phase` |
 | A | `POST /demo/join` | `invite, role, shop_id?` | `space, role_token, role, shop_id` |
-| A | `GET /demo/state` | `host_token` 전용 | `phase, night, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` |
+| A | `GET /demo/state` | `host_token` 전용 | `phase, night, expected_count?, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` (`expected_count`는 `collecting`에서 지금 확정하면 성사될 가게 수, 그 밖에는 `null`) |
 | A | `POST /demo/step` | `step=settle/open/finish/rain/stop/crowd` | `phase, confirmed_ids, stopped, rainy, crowd_level` |
 | A | `POST /demo/reset` | `host_token` 전용 | 새 `epoch`, 초기 `phase`, 새 초대 코드 |
 | A | `GET /owner` | 사장 토큰 | `shop, cost, candidate, pledge, phase, briefing, history` |

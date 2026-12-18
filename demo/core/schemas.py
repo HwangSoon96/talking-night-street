@@ -126,6 +126,7 @@ class Shop(Listing):
 
 class Snapshot(Progress):
     night: date
+    expected_count: NonNegativeInt | None = None
     shops: list[Shop]
     guide_codes: list[str]
     arrival_codes: dict[str, str]

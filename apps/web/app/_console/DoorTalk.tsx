@@ -2,33 +2,38 @@
 
 import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "motion/react";
-import type { Phase } from "@/app/_shared/api/types";
 import { AlleyIcon, MyWords, SHOP_NAMES, ShopLane } from "@/app/_shared/ui";
 import {
   AGAIN_CHOICES,
   CHOICE_WORDS,
   FIRST_CHOICES,
-  GREETING,
   THINKING_MS,
   THINKING_WORDS,
+  greetingFor,
+  litShopIds,
   readingMs,
   replyFor,
   wordsOf,
   type AlleyLine,
   type Choice,
+  type Night,
   type Visitor,
 } from "./doorScript";
 import styles from "./DoorTalk.module.css";
 
-const LANE = Object.entries(SHOP_NAMES).map(([id, shop]) => ({
-  id,
-  name: shop.name,
-  kind: shop.kind,
-  lit: true,
-}));
+function laneOf(night: Night | undefined) {
+  const lit = litShopIds(night);
+  return Object.entries(SHOP_NAMES).map(([id, shop]) => ({
+    id,
+    name: shop.name,
+    kind: shop.kind,
+    lit: lit.includes(id),
+  }));
+}
 
 const GREETING_LEAD_S = 0.6;
 const REPLY_LEAD_S = 0.1;
+const NEWS_LEAD_S = -0.25;
 
 function SpokenText({ text, from }: { text: string; from: number }) {
   let index = from;
@@ -53,6 +58,8 @@ function SpokenText({ text, from }: { text: string; from: number }) {
 function AlleySpeaks({ line, lead }: { line: AlleyLine; lead: number }) {
   const titleWords = wordsOf(line.title).length;
   const subWords = wordsOf(line.sub).length;
+  const [news, setNews] = useState({ text: line.sub, renewed: false });
+  if (news.text !== line.sub) setNews({ text: line.sub, renewed: true });
   return (
     <div className={styles.speaks} style={{ "--lead": `${lead}s` } as CSSProperties}>
       <span className={styles.mark} aria-hidden="true">
@@ -62,8 +69,11 @@ function AlleySpeaks({ line, lead }: { line: AlleyLine; lead: number }) {
         <SpokenText text={line.title} from={0} />
       </h1>
       {line.sub ? (
-        <p className={styles.sub}>
-          <SpokenText text={line.sub} from={titleWords} />
+        <p
+          className={styles.sub}
+          style={news.renewed ? ({ "--lead": `${NEWS_LEAD_S}s` } as CSSProperties) : undefined}
+        >
+          <SpokenText text={line.sub} from={news.renewed ? 0 : titleWords} />
         </p>
       ) : null}
       {line.question ? (
@@ -76,11 +86,11 @@ function AlleySpeaks({ line, lead }: { line: AlleyLine; lead: number }) {
 }
 
 export function DoorTalk({
-  phase,
+  night,
   onChoose,
   onEnter,
 }: {
-  phase: Phase | undefined;
+  night: Night | undefined;
   onChoose: (choice: Choice) => void;
   onEnter: (visitor: Visitor) => void;
 }) {
@@ -90,17 +100,20 @@ export function DoorTalk({
   const [instant, setInstant] = useState(false);
   const talkRef = useRef<HTMLElement>(null);
   const doorRef = useRef<HTMLDivElement>(null);
-  const phaseRef = useRef(phase);
+  const nightRef = useRef(night);
   const enterRef = useRef(onEnter);
 
   useEffect(() => {
-    phaseRef.current = phase;
+    nightRef.current = night;
     enterRef.current = onEnter;
   });
 
   useEffect(() => {
     if (!said || reply) return;
-    const timer = setTimeout(() => setReply(replyFor(said, phaseRef.current)), THINKING_MS);
+    const timer = setTimeout(() => {
+      const now = nightRef.current;
+      setReply(replyFor(said, now?.phase, now?.stopped));
+    }, THINKING_MS);
     return () => clearTimeout(timer);
   }, [said, reply]);
 
@@ -129,12 +142,12 @@ export function DoorTalk({
     talkRef.current?.focus({ preventScroll: true });
   };
 
-  const line = said ? reply : GREETING;
+  const line = said ? reply : greetingFor(night);
   const choices = !said ? FIRST_CHOICES : said === "who" && reply ? AGAIN_CHOICES : null;
 
   return (
     <div ref={doorRef} className={`${styles.door} ${instant ? styles.instant : ""}`}>
-      <ShopLane shops={LANE} />
+      <ShopLane shops={laneOf(night)} />
       <p className={styles.small}>가게와 숫자는 시연용 가상 자료예요.</p>
       <section
         ref={talkRef}

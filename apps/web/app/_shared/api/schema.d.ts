@@ -1050,6 +1050,8 @@ export interface components {
              * Format: date
              */
             night: string;
+            /** Expected Count */
+            expected_count?: number | null;
             /** Shops */
             shops: components["schemas"]["Shop"][];
             /** Guide Codes */

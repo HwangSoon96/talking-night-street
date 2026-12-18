@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { useStep } from "@/app/_shared/api/mutations";
 import type { Snapshot, Step } from "@/app/_shared/api/types";
 import { Button, RetryNotice, clockLabel } from "@/app/_shared/ui";
@@ -9,7 +10,8 @@ import { Toggle } from "./Toggle";
 import styles from "./Operations.module.css";
 
 const REFUSED_STEP_MESSAGES: Record<string, string> = {
-  NO_CONFIRMED_SHOPS: "함께 열 가게가 아직 없어요. 사장님 약속이 모인 뒤에 영업을 시작해 주세요.",
+  NO_CONFIRMED_SHOPS:
+    "함께 열 가게가 아직 없어요. 처음부터 다시 한 뒤 사장님 약속을 먼저 저장해 주세요.",
   INVALID_PHASE: "지금 단계에서는 보낼 수 없어요. 화면을 지금 단계로 맞췄어요.",
 };
 
@@ -32,6 +34,7 @@ export function Operations({
   const refusal = step.isError ? REFUSED_STEP_MESSAGES[step.error.code] : undefined;
   const failedStep = step.isError && !refusal ? step.variables : undefined;
   const busy = snapshot.crowd_level === CROWD_BUSY;
+  const nobodyTogether = snapshot.phase === "collecting" && snapshot.expected_count === 0;
   return (
     <div className={styles.operations}>
       <PhaseStrip phase={snapshot.phase} />
@@ -48,9 +51,20 @@ export function Operations({
           {refusal}
         </p>
       ) : null}
+      {nobodyTogether ? (
+        <div className={styles.advice}>
+          <p>
+            지금 확정하면 함께 열 집이 없어요. 사장님 화면에서 약속을 저장한 뒤 확정해 주세요. 시연
+            순서로는 한식집이 3집 이상이면 열겠다고 저장해요.
+          </p>
+          <Link href="/owner" className={styles.ownerLink}>
+            사장님 화면에서 약속하기
+          </Link>
+        </div>
+      ) : null}
       {next ? (
         <Button
-          variant="main"
+          variant={nobodyTogether ? "plain" : "main"}
           pending={step.isPending}
           pendingLabel={next.pendingLabel}
           onClick={() => send(next.step)}
