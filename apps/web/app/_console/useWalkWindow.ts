@@ -10,7 +10,11 @@ const GAP_PX = 12;
 
 export type Span = { left: number; right: number };
 
-export function besidePhone(phone: Span, screen: Span, next: Turn): { left: number; width: number } {
+export function besidePhone(
+  phone: Span,
+  screen: Span,
+  next: Turn,
+): { left: number; width: number } {
   const room =
     next === "owner" ? screen.right - phone.right - GAP_PX : phone.left - GAP_PX - screen.left;
   const width = Math.max(WINDOW_SIZE.narrowest, Math.min(WINDOW_SIZE.widest, room));

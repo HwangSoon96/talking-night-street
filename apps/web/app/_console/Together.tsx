@@ -21,7 +21,6 @@ import { CROWD_BUSY, canWait } from "./phase";
 import { OfficeFrame } from "./OfficeFrame";
 import { PhoneFrame, type FrameKind, type FrameLook } from "./PhoneFrame";
 import { arriveAfterWalking, playScene } from "./playScene";
-import { SceneRibbon } from "./SceneRibbon";
 import {
   currentScene,
   hasGuestsArriving,
@@ -39,6 +38,7 @@ import { useRestingPhone } from "./useRestingPhone";
 import { useStageView } from "./useStageView";
 import { useWalkWindow } from "./useWalkWindow";
 import { hasLeftForAlternative, waitOf } from "./waits";
+import { SceneRibbon } from "./SceneRibbon";
 import styles from "./Together.module.css";
 
 type Device = "phone" | "owner" | "guest";
@@ -220,7 +220,8 @@ export function Together({
   };
   const readingProgress = useAdvanceAfterReading({
     stage: stageRef,
-    enabled: autoAdvance && wait !== null && !atOffice && !busy && !player.isError && !snapshot.stopped,
+    enabled:
+      autoAdvance && wait !== null && !atOffice && !busy && !player.isError && !snapshot.stopped,
     selector: wait?.selector ?? "",
     readingMs: wait?.readingMs ?? 0,
     onAdvance: () => wait && player.mutate({ id: wait.to }),

@@ -34,9 +34,7 @@ export function SceneRibbon({
       <div
         className={styles.ribbon}
         data-travelling={travel > 0 ? "true" : undefined}
-        style={
-          { "--count": SCENES.length, "--i": index, "--travel": travel } as CSSProperties
-        }
+        style={{ "--count": SCENES.length, "--i": index, "--travel": travel } as CSSProperties}
       >
         {WHENS.map(({ when, first, count }) => (
           <span key={when} style={{ gridColumn: `${first + 1} / span ${count}` }}>

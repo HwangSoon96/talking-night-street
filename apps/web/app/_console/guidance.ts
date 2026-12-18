@@ -24,8 +24,7 @@ const ACKNOWLEDGE_DECISION =
 const SCAN_FOR_PERK = "밤골국수에 도착했어요. 계산대 QR을 눌러 찍고 혜택을 받아 보세요.";
 const HAND_OVER_PERK =
   "손님이 밤골국수 사장님께 화면을 보여 주고 있어요. “드렸어요”를 눌러 보세요.";
-const START_WALKING =
-  "손님 화면에서 “길 찾기”를 눌러 보세요. 카카오맵이 옆에 작은 창으로 열려요.";
+const START_WALKING = "손님 화면에서 “길 찾기”를 눌러 보세요. 카카오맵이 옆에 작은 창으로 열려요.";
 const PICK_ALTERNATIVE = "손님 화면에서 지금 갈 수 있는 밤골국수를 골라 보세요.";
 
 function startWalking(view: StageView): Guidance | null {
