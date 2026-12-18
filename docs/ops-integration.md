@@ -63,7 +63,7 @@ app.dependency_overrides[ops_session] = real_ops_session
 
 | 번호 | 내용 | B의 현재 선택 | 누구와 |
 |-|-|-|-|
-| 1 | T4 "H 선택"을 어디에 남기나 | **`POST /link step=select`로 남겨야 B-02가 동작**. `agent_sessions.selected_shop`만 바꾸면 미충족이 기록되지 않음 | A·C |
+| 1 | T4 "H 선택"을 어디에 남기나 | **정함(PRD 7절, A).** `POST /link step=select`로 남김. 이래야 B-02가 동작. `agent_sessions.selected_shop`만 바꾸면 미충족이 기록되지 않음 | A·C |
 | 2 | 골목 합계 매출 공개 기준 | 매출을 적은 가게가 3곳 미만이면 `alley_sales_total`을 null로 숨김. 1~2곳이면 합계로 한 가게 매출을 알 수 있어서. 웹 `record.js`의 `SHOW_AT = 3`과 같음 | 전원 |
 | 3 | 보고서의 매출 보고 가게 수 | 웹 `SALES.shops`가 있지만 API에는 없음. 필요하면 `Report`에 필드 추가(PRD·스키마·mock 함께) | C |
 | 4 | 상인회 "영업 중 재생"의 시간순 기록 | 웹 `record.js`는 `pick/unmet/route/arrive` 시간순 목록을 쓰지만 API는 합계만 줌. 필요하면 `GET /night-summary`에 `log` 추가 | C |
