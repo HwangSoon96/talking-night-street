@@ -22,7 +22,7 @@ it("우리 가게가 함께 열지 않기로 정해지면 저절로 넘어가지
   expect(waitOf({ ...decided, confirmed_ids: [] })).toBeNull();
 });
 
-it("만석 뒤 손님이 권한 집의 길 찾기를 누른 다음에만 도착으로 넘어간다", () => {
+it("만석 뒤 손님이 권한 집의 길 찾기를 누른 다음에만 계산대 QR을 찍을 차례가 된다", () => {
   const spot = { top: 0, left: 0, width: 1, height: 1, radius: "0px", uncovered: true };
   const guestAt = (shop: string, cue: "route" | "routed"): PageView => ({
     path: "/guest",

@@ -110,6 +110,14 @@
   display: none;
 }
 
+.stage[data-tablet][data-counter] .mid {
+  display: block;
+}
+
+.stage[data-tablet][data-counter] .owner {
+  display: none;
+}
+
 .mid {
   align-self: center;
 }

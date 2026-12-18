@@ -80,7 +80,7 @@ describe("지금 누를 곳", () => {
     });
   });
 
-  it("밤골국수 보기를 누른 뒤에는 밤골국수를, 고른 뒤에는 길 찾기와 도착을 차례로 안내한다", async () => {
+  it("밤골국수 보기를 누른 뒤에는 밤골국수를, 고른 뒤에는 길 찾기와 계산대 QR을 차례로 안내한다", async () => {
     const night = await nightAt("gone");
     const listed = currentScene(night, "gone", guestAt(null).guest);
     expect(listed).toBe("gone");
@@ -93,8 +93,10 @@ describe("지금 누를 곳", () => {
       target: "route",
     });
     const going = guidanceOf(night, listed, guestAt("N", "routed"));
-    expect(going.turn).toBeNull();
-    expect(going.hint).toContain("도착");
+    expect(going).toMatchObject({ turn: "guest", target: null });
+    expect(going.hint).toContain("계산대 QR을 눌러");
+    const elsewhere = guidanceOf(night, listed, guestAt("C", "routed"));
+    expect(elsewhere.turn).toBeNull();
   });
 
   it("손님이 목록으로 돌아오거나 도착하면 장면도 따라간다", async () => {

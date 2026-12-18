@@ -26,7 +26,7 @@ export function UnknownCode() {
       <AlleySays
         mark
         title="이 QR은 우리 골목 것이 아니에요"
-        sub="가게 문 앞에 붙은 QR을 다시 찍어 주세요."
+        sub="가게 계산대에 있는 QR을 다시 찍어 주세요."
       />
       <Link className={styles.more} href="/guest">
         골목 다른 집 보기

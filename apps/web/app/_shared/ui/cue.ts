@@ -10,7 +10,6 @@ export type Cue =
   | "route"
   | "routed"
   | "receive"
-  | "confirm"
   | `shop-${string}`;
 
 export const CUE_ATTRIBUTE = "data-cue";

@@ -2,27 +2,28 @@
 
 import { useState } from "react";
 
-export type Receipt = "none" | "asked" | "received";
+export type Receipt = { perk: string; at: string };
 
 function storageKey(args: { spaceId: string; epoch: number; shopId: string }): string {
-  return `night-street.ticket.${args.spaceId}.${args.epoch}.${args.shopId}`;
+  return `night-street.perk.${args.spaceId}.${args.epoch}.${args.shopId}`;
 }
 
-function readReceipt(key: string): Receipt {
+function readReceipt(key: string): Receipt | null {
   const stored = window.sessionStorage.getItem(key);
-  return stored === "asked" || stored === "received" ? stored : "none";
+  return stored ? (JSON.parse(stored) as Receipt) : null;
 }
 
 export function useTicketReceipt(args: { spaceId: string; epoch: number; shopId: string }): {
-  receipt: Receipt;
-  ask(): void;
-  receive(): void;
+  receipt: Receipt | null;
+  receive(receipt: Receipt): void;
 } {
   const key = storageKey(args);
-  const [receipt, setReceipt] = useState<Receipt>(() => readReceipt(key));
-  const keep = (next: Receipt) => {
-    window.sessionStorage.setItem(key, next);
-    setReceipt(next);
+  const [receipt, setReceipt] = useState(() => readReceipt(key));
+  return {
+    receipt,
+    receive: (next) => {
+      window.sessionStorage.setItem(key, JSON.stringify(next));
+      setReceipt(next);
+    },
   };
-  return { receipt, ask: () => keep("asked"), receive: () => keep("received") };
 }

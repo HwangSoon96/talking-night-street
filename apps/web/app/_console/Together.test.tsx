@@ -86,7 +86,7 @@ describe("사장님과 손님, 한 번에 보기", () => {
     await waitFor(() =>
       expect(screen.getByTitle("손님 화면")).toHaveAttribute("src", "/v/N?from=Y01"),
     );
-    expect(screen.getByRole("heading", { name: "밤골국수 문 앞 QR" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "밤골국수 계산대 QR" })).toBeInTheDocument();
   });
 
   it("4집으로 저장한 약속은 묻지 않고 바꾸는 일 없이 함께 열지 않는 결과로 간다", async () => {

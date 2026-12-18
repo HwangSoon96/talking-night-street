@@ -21,9 +21,9 @@ const BACK_TO_DEMO_SHOP = "사장님 화면과 이어 보려면 “다른 집”
 const ON_THE_WAY_ELSEWHERE = "손님이 다른 집으로 가고 있어요. 다음은 위쪽의 “도착”이에요.";
 const ACKNOWLEDGE_DECISION =
   "조건이 맞은 집들이 정해졌어요. 사장님 화면에서 “네, 알겠어요”를 눌러 보세요.";
-const RECEIVE_PERK =
-  "손님이 밤골국수에 도착했어요. 손님 화면에서 “사장님 앞에서 받기”를 눌러 보세요.";
-const CONFIRM_PERK = "밤골국수 사장님이 확인할 차례예요. “사장님이 확인했어요”를 눌러 보세요.";
+const SCAN_FOR_PERK = "밤골국수에 도착했어요. 계산대 QR을 눌러 찍고 혜택을 받아 보세요.";
+const HAND_OVER_PERK =
+  "손님이 밤골국수 사장님께 화면을 보여 주고 있어요. “드렸어요”를 눌러 보세요.";
 const START_WALKING =
   "손님 화면에서 “길 찾기”를 눌러 보세요. 카카오맵이 옆에 작은 창으로 열려요.";
 const PICK_ALTERNATIVE = "손님 화면에서 지금 갈 수 있는 밤골국수를 골라 보세요.";
@@ -34,6 +34,8 @@ function startWalking(view: StageView): Guidance | null {
 }
 
 function afterFull(hint: string, view: StageView): Guidance {
+  if (view.guest?.shop === ALTERNATIVE_SHOP && view.guest.spots.routed)
+    return { turn: "guest", target: null, hint: SCAN_FOR_PERK };
   if (view.guest?.shop)
     return startWalking(view) ?? { turn: null, target: null, hint: ON_THE_WAY_ELSEWHERE };
   return { turn: "guest", target: `shop-${ALTERNATIVE_SHOP}`, hint };
@@ -67,9 +69,7 @@ export function guidanceOf(snapshot: Snapshot, scene: SceneId, view: StageView):
         : { turn: "guest", target: "alternative", hint };
     case "arrive":
       if (view.guest?.spots.receive)
-        return { turn: "guest", target: "receive", hint: RECEIVE_PERK };
-      if (view.guest?.spots.confirm)
-        return { turn: "guest", target: "confirm", hint: CONFIRM_PERK };
+        return { turn: "guest", target: "receive", hint: HAND_OVER_PERK };
       return { turn: "guest", target: null, hint };
     case "end":
       return { turn: "owner", target: null, hint };

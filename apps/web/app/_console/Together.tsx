@@ -2,7 +2,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useReducedMotion } from "motion/react";
 import {
   useEffect,
-  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -205,12 +204,18 @@ export function Together({
   const busy = player.isPending;
   if (stageView.guest && !busy && chosen !== scene) setChosen(scene);
   const wait = waitOf(snapshot);
-  const leftForAlternative =
-    autoAdvance && !snapshot.stopped && hasLeftForAlternative(scene, stageView.guest);
-  const arrive = useEffectEvent(() => player.mutate({ id: "arrive", walked: true }));
-  useEffect(() => {
-    if (leftForAlternative) arrive();
-  }, [leftForAlternative]);
+  const atCounter = !snapshot.stopped && hasLeftForAlternative(scene, stageView.guest);
+  const [sawCounter, setSawCounter] = useState(false);
+  if (sawCounter !== atCounter) {
+    setSawCounter(atCounter);
+    if (atCounter) setTab("qr");
+  }
+  const scan = (address: string) => {
+    fire("stand", "guest");
+    setTab("guest");
+    if (atCounter) player.mutate({ id: "arrive", walked: true });
+    else showGuest(address);
+  };
   const readingProgress = useAdvanceAfterReading({
     stage: stageRef,
     enabled: autoAdvance && wait !== null && !busy && !player.isError && !snapshot.stopped,
@@ -363,6 +368,7 @@ export function Together({
         style={{ zoom }}
         data-tab={tab}
         data-tablet={tablet === "phone" ? undefined : "true"}
+        data-counter={atCounter ? "true" : undefined}
       >
         <div className={`${styles.col} ${styles.owner}`}>
           <PhoneFrame
@@ -381,12 +387,10 @@ export function Together({
         </div>
         <div className={`${styles.col} ${styles.mid}`}>
           <GuideStand
-            arriving={scene === "arrive"}
-            phoneOff={!guestLit}
-            onScan={(address) => {
-              fire("stand", "guest");
-              showGuest(address);
-            }}
+            arriving={atCounter || scene === "arrive"}
+            inviting={atCounter && !busy}
+            phoneOff={!guestLit || busy}
+            onScan={scan}
           />
         </div>
         <div className={`${styles.col} ${styles.guest}`}>
