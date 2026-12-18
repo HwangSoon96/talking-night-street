@@ -1,3 +1,6 @@
+from types import SimpleNamespace
+
+from agent.advice import unmet_last_friday
 from core.engine import break_even, settle, briefing, opening
 from core.samples import NIGHT
 from core.schemas import Cost
@@ -34,3 +37,11 @@ def test_opening_follows_last_night_and_warns_first_about_cost():
     assert opening(night, history, korean) == "short_twice"
     old = [{**h, "night": h["night"].replace("2026", "2025")} for h in history]
     assert opening(night, old, None) == "no_record"
+
+
+def test_chat_uses_the_same_last_friday_record_as_the_first_word():
+    before = SimpleNamespace(shop_id="H", now=NIGHT["now"], night=NIGHT["night"])
+    assert unmet_last_friday(before) == NIGHT["last_night"]["H"]["unmet"]
+    assert unmet_last_friday(SimpleNamespace(**{**vars(before), "shop_id": "N"})) is None
+    after = SimpleNamespace(**{**vars(before), "now": "2026-12-26T00:01:00+09:00"})
+    assert unmet_last_friday(after) is None

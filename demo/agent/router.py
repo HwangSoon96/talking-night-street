@@ -8,6 +8,7 @@ from psycopg.types.json import Jsonb
 
 from agent import advice, claude
 from agent.events import consume, notify, send
+from agent.owner_talk import DESCRIPTIONS
 from agent.trace import event, finish, recording, snapshot
 from api.ops import service
 from core import schemas as s
@@ -158,9 +159,8 @@ def prepare_chat(body, headers):
     with session(headers, users, body) as (db, ctx, row):
         snapshot(ctx, row)
         if row["stopped"]:
-            return ctx, stopped_reply(), {}
-        reply, evidence = advice.prepare(db, ctx, row, body.text)
-        return ctx, reply, evidence
+            return ctx, advice.Prepared(stopped_reply(), skip="resident_stop")
+        return ctx, advice.prepare(db, ctx, row, body.text)
 
 
 def checked_reply(headers, ctx, reply):
@@ -179,12 +179,22 @@ def checked_reply(headers, ctx, reply):
 @router.post("/agent/chat")
 async def agent_chat(body: s.Chat, headers: Headers, response: Response) -> s.Envelope[s.Reply]:
     with recording(body.text, response, "chat"):
-        ctx, reply, evidence = await run_in_threadpool(prepare_chat, body, headers)
-        if not evidence:
-            event("skip", reason="resident_stop")
+        ctx, prepared = await run_in_threadpool(prepare_chat, body, headers)
+        reply = await reply_to(body.text, prepared)
+        if prepared.skip == "resident_stop":
             return finish(envelope(ctx, reply))
-        reply = await claude.render(body.text, reply, evidence)
         return finish(await run_in_threadpool(checked_reply, headers, ctx, reply))
+
+
+async def reply_to(question, prepared):
+    if prepared.choices:
+        topic = await claude.pick_topic(question, {k: DESCRIPTIONS[k] for k in prepared.choices})
+        if topic:
+            return prepared.choices[topic].model_copy(update={"fallback": False})
+    if prepared.skip:
+        event("skip", reason=prepared.skip)
+        return prepared.reply
+    return await claude.render(question, prepared.reply, prepared.evidence, topics=prepared.topics)
 
 
 def stopped_reply():

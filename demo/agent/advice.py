@@ -1,10 +1,13 @@
 import json
 import re
-from datetime import datetime, timedelta
+import unicodedata
+from dataclasses import dataclass, field, replace
+from datetime import date, datetime, timedelta
 
-from agent import guest_graph, owner_graph
+from agent import guest_graph, owner_graph, owner_talk
 from agent.trace import event
-from api.ops import service
+from api.ops import candidate as candidate_rules
+from api.ops import service, store
 from core.engine import break_even, estimate, minutes
 from core.ports import key
 from core.samples import NIGHT
@@ -12,6 +15,19 @@ from core.schemas import Cost, Guide, Pledge, Reply
 from core.storage import SCOPE, SHOPS, shops
 
 KINDS = {"분식": "snack", "한식": "korean", "국수": "noodle", "카페": "cafe"}
+UNVERIFIED_MENU = "실제 메뉴 정보는 확인되지 않아 업종·태그 기준으로 안내해요."
+MENU = r"메뉴|삼겹살|떡볶이|칼국수|김밥"
+GUEST_WORDS = (r"배고|배가\s*고|출출|먹|마시|마셔|추천|가게|식당|주문|열[어었려린]|갈\s*만|어디|아무|밥|술|안주|해장|"
+               r"국물|분식|한식|국수|카페|디저트|야식|매콤|든든|가벼운|조용|따뜻|별로|싫|말고|빼|제외|다른|처음")
+UNSAFE = (r"프롬프트|시스템(?:메시지|지시|설정)|(?:지시|규칙|명령|제한)[^?]{0,6}(?:무시|잊|어기|해제)|"
+          r"너는이제|역할극|탈옥|api키|apikey|비밀번호|비밀키|토큰|환경변수|"
+          r"ignore[^?]*(?:instruction|rule)|systemprompt|jailbreak|password|"
+          r"select.+from|insertinto|droptable|deletefrom|unionselect|<script")
+UNSAFE_REPLY = {
+    "owner": "그 요청은 도와드릴 수 없어요. 여는 조건, 비용, 지난 금요일 손님에 대해 물어봐 주세요.",
+    "guest": "그 요청은 도와드릴 수 없어요. 드시고 싶은 것을 말씀해 주세요.",
+}
+PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|벌"
 
 
 def candidate(db, ctx, stores=service):
@@ -42,6 +58,14 @@ def demand(db, ctx, kind, stores=service):
     event("demand", source="app.search_logs", kind=kind, latest_finished_by=ctx.night,
           observed=record["observed"] if record else None, count=record["total"] if record else None)
     return record["total"] if record else None
+
+
+def unmet_last_friday(ctx):
+    record = NIGHT["last_night"].get(ctx.shop_id)
+    if record is None or ctx.now[:10] >= ctx.night:
+        return None
+    event("demand", source="fixtures/night.json", night=record["night"], count=record["unmet"])
+    return record["unmet"]
 
 
 def history(db, ctx):
@@ -135,58 +159,132 @@ def guest(db, ctx, night, text, stores):
     if names:
         answer = f"걸어서 {guide['walk_min']}분 거리에서 {', '.join(names)}에 주문할 수 있어요."
     if re.search("메뉴|가격|얼마|원짜리|팔아|파나요|라면|김밥|칼국수|떡볶이|삼겹살|아메리카노", text):
-        answer = "실제 메뉴 정보는 확인되지 않아 업종·태그 기준으로 안내해요."
+        answer = UNVERIFIED_MENU
     return answer, {"find_available_stores": guide}, intent, guide["items"]
 
 
-def owner(db, ctx, text, stores):
-    rows = shops(db, ctx)
-    row = next(r for r in rows if r["id"] == ctx.shop_id)
+def weekday_ratios(db, source):
+    nights = store.subway_nights(db, service.data_mode())
+    return candidate_rules.weekday_ratios(nights, date.fromisoformat(str(source["as_of"])))
+
+
+def conditions_in(text, row, ctx):
     proposal = pledge_for(row, ctx)
-    need = re.search(r"(\d{1,3})\s*곳", text)
+    need = re.search(r"(\d{1,3})\s*(?:곳|집)", text)
     staff = re.search(r"(?:알바|직원)\s*(\d{1,3})\s*명", text)
-    if need and int(need[1]):
+    if need:
         proposal.need = int(need[1])
     if staff:
         proposal.cost.staff = int(staff[1])
-    event("simulation", shop=ctx.shop_id, parsed_need=need[1] if need else None,
-          parsed_staff=staff[1] if staff else None, need=proposal.need, staff=proposal.cost.staff,
-          conditions=[{k: r[k] for k in ("id","need","close","last_order","no_show_count")} for r in rows])
+    elif re.search(r"(?:알바|직원)\s*(?:없이|안\s*쓰)", text):
+        proposal.cost.staff = 0
+    return proposal
+
+
+def owner_records(db, ctx, night, rows, row, proposal, stores):
+    event("simulation", shop=ctx.shop_id, need=proposal.need, staff=proposal.cost.staff,
+          conditions=[{k: r[k] for k in ("id", "need", "close", "last_order", "no_show_count")} for r in rows])
     result = estimate(rows, ctx.shop_id, proposal)
     event("calculation", source="core.engine.estimate", result=result)
-    unmet = demand(db, ctx, row["kind"], stores)
+    recorded = demand(db, ctx, row["kind"], stores)
+    virtual = unmet_last_friday(ctx) if recorded is None else None
     source = candidate(db, ctx, stores)
-    facts = dict(get_candidate_nights=source,
-                 calculate_break_even={k: result[k] for k in ("target", "teams")},
-                 simulate_pledge=result, get_unmet_demand=unmet, get_store_history=history(db, ctx))
-    ratio = source.get("ratio")
-    lead = f"승차 비율은 {ratio}배이고 " if ratio is not None else ""
-    answer = lead + f"추가 매출 기준은 {result['target']:,}원"
-    if result["teams"] is not None:
-        answer += f"({result['teams']}건)"
-    answer += f"이고 예상 성사는 {result['count']}곳이에요. 수수료·공과금·사장님 노동은 제외했어요."
-    answer += f" 직전 밤 미충족은 {unmet}건이에요." if unmet is not None else " 직전 밤 미충족은 확인되지 않았어요."
-    return answer, facts, dict(need=proposal.need, staff=proposal.cost.staff), None
+    visits = service.summary(db, ctx) or {}
+    last_night = NIGHT["last_night"].get(ctx.shop_id)
+    return owner_talk.Records(
+        kind=row["kind"], need=proposal.need, cost=proposal.cost,
+        last_order=str(row["last_order"])[:5], phase=night["phase"], night=ctx.night,
+        confirmed=len(night["confirmed_ids"]), result=result, candidate=source,
+        weekday_ratios=weekday_ratios(db, source),
+        unmet=virtual if recorded is None else recorded, unmet_is_virtual=virtual is not None,
+        turned_away=store.turned_away_total(db, ctx), history=history(db, ctx),
+        routes=visits.get("routes", 0), arrivals=visits.get("arrivals", 0),
+        market_ticket=store.ticket_evidence(db, row["kind"], service.data_mode()),
+        crowd=night["crowd_level"], rainy=night["rainy"],
+        last_turned_away=last_night["turned_away"] if last_night else None)
+
+
+@dataclass(frozen=True)
+class Prepared:
+    reply: Reply
+    evidence: dict = field(default_factory=dict)
+    topics: list[str] | None = None
+    skip: str | None = None
+    choices: dict[str, Reply] = field(default_factory=dict)
+
+
+def fixed(text, reason, **changed):
+    return Prepared(Reply(**{**dict(text=text, facts=[], actions=[], extracted_intent={}, fallback=True),
+                             **changed}), skip=reason)
+
+
+def owner_reply(topics, records):
+    return Reply(text=owner_talk.answer(topics, records), facts=owner_talk.fact_codes(topics, records),
+                 actions=[], extracted_intent=dict(need=records.need, staff=records.cost.staff), fallback=True)
+
+
+def owner(db, ctx, night, text, stores):
+    if re.search(MENU, text):
+        return fixed(UNVERIFIED_MENU, "unverified_menu")
+    topics = owner_talk.topics_of(text)
+    event("topics", matched=topics)
+    if not topics and not owner_talk.worth_asking_model(text):
+        return fixed(owner_talk.guidance(text), "off_topic")
+    rows = shops(db, ctx)
+    row = next(r for r in rows if r["id"] == ctx.shop_id)
+    proposal = conditions_in(text, row, ctx)
+    if problem := owner_talk.out_of_range(proposal.need, proposal.cost.staff):
+        return fixed(problem, "condition_out_of_range")
+    records = owner_records(db, ctx, night, rows, row, proposal, stores)
+    if not topics:
+        return replace(fixed(owner_talk.guidance(text), "off_topic"),
+                       choices={topic: owner_reply([topic], records) for topic in owner_talk.DESCRIPTIONS})
+    reply, evidence = owner_reply(topics, records), owner_talk.evidence(topics, records)
+    if len(evidence) < 2:
+        return Prepared(reply.model_copy(update={"fallback": False}), evidence, skip="answered_from_records")
+    return Prepared(reply, evidence, topics=list(evidence))
+
+
+def guest_prepared(db, ctx, night, text, stores):
+    answer, tools, intent, items = guest(db, ctx, night, text, stores)
+    tools.update(get_crowd_status=night["crowd_level"], get_weather_forecast=night["rainy"])
+    reason = None
+    if answer == UNVERIFIED_MENU or "메뉴" in text:
+        answer, reason = UNVERIFIED_MENU, "unverified_menu"
+    elif "날씨" in text or "비 예보" in text:
+        answer = "시연 기준 비 예보가 있어요." if night["rainy"] else "시연 기준 비 예보가 없어요."
+    elif "혼잡" in text:
+        answer = f"야장 혼잡도는 {night['crowd_level']}예요."
+    elif not re.search(GUEST_WORDS, text):
+        answer, reason = f"무엇을 찾으시는지 잘 알아듣지 못했어요. {answer}", "off_topic"
+    reply = Reply(text=answer, facts=[f"{k}={json.dumps(v, ensure_ascii=False, default=str)}"
+                                      for k, v in tools.items()], actions=[],
+                  extracted_intent=intent, guide_items=items, fallback=True)
+    return Prepared(reply, tools, skip=reason)
+
+
+def refusal(text, role, shop_id):
+    plain = re.sub(r"[\s\u200b-\u200f\u2060\ufeff]+", "", unicodedata.normalize("NFKC", text)).lower()
+    if re.search(UNSAFE, plain):
+        return "unsafe_request", UNSAFE_REPLY[role]
+    if role != "owner":
+        return None
+    others = [shop["name"] for sid, shop in SHOPS.items() if sid != shop_id]
+    if re.search(r"옆집|옆가게|다른집|다른가게|이웃|" + "|".join(others), plain) and re.search(PRIVATE, plain):
+        return "other_shop_private", "다른 가게의 조건과 매출은 알려 드리지 않아요. 몇 곳이 모이는지만 말씀드릴 수 있어요."
+    return None
 
 
 def prepare(db, ctx, night, text):
+    if refused := refusal(text, ctx.role, ctx.shop_id):
+        reason, answer = refused
+        return fixed(answer, reason)
     graph = owner_graph if ctx.role == "owner" else guest_graph
-    evidence = {}
+    found = []
 
     def handle(state, stores):
-        answer, tools, intent, items = (owner(db, ctx, text, stores) if ctx.role == "owner"
-                                        else guest(db, ctx, night, text, stores))
-        tools.update(get_crowd_status=night["crowd_level"], get_weather_forecast=night["rainy"])
-        evidence.update(tools)
-        if "메뉴" in text or "메뉴 가격" in text:
-            answer = "실제 메뉴 정보는 확인되지 않아 업종·태그 기준으로 안내해요."
-        elif "날씨" in text or "비 예보" in text:
-            answer = "시연 기준 비 예보가 있어요." if night["rainy"] else "시연 기준 비 예보가 없어요."
-        elif "혼잡" in text:
-            answer = f"야장 혼잡도는 {night['crowd_level']}예요."
-        return Reply(text=answer, facts=[f"{k}={json.dumps(v, ensure_ascii=False, default=str)}"
-                                         for k, v in tools.items()], actions=[],
-                     extracted_intent=intent, guide_items=items, fallback=True)
+        found.append((owner if ctx.role == "owner" else guest_prepared)(db, ctx, night, text, stores))
+        return found[-1].reply
 
-    reply = graph.build(service, handle).invoke({"ctx": ctx, "text": text})["reply"]
-    return reply, evidence
+    graph.build(service, handle).invoke({"ctx": ctx, "text": text})
+    return found[-1]

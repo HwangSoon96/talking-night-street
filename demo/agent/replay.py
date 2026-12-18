@@ -61,7 +61,8 @@ def main():
         parser.error("모델 설정을 원래 기록과 맞춰 주세요.")
     from core.schemas import Reply
     reply = Reply(text=saved["template"], fallback=True, facts=[], actions=[], extracted_intent={})
-    new = asyncio.run(claude.render(question, reply, saved["evidence"], saved["alternative"]))
+    new = asyncio.run(claude.render(question, reply, saved["evidence"], saved["alternative"],
+                                    topics=saved.get("topics")))
     print(json.dumps({"replay": new.text, "fallback": new.fallback}, ensure_ascii=False))
 
 

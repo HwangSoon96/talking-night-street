@@ -11,10 +11,11 @@
 | search_result | 가게 조회 함수 또는 시연 데이터가 돌려준 가게, 도보 시간, 마감과 혜택 |
 | simulation · calculation | 사장 질문에서 뽑은 가상 조건과 인원, 기존 참여 조건, 손익·성사 계산 결과 |
 | candidate · demand · history | 후보일과 근거 출처, 미충족 집계의 대상 밤, 점포별 과거 기록. null은 정보 없음이고 0은 확인된 0건이다. |
+| topics · topic_choice | 사장 질문에서 규칙으로 고른 주제. 규칙으로 못 고르면 모델이 고른 주제와 채택 여부가 `topic_choice`에 남는다. |
 | prepared | 서버가 확보한 전체 조회 자료, 검증 기준 문구, 호출 경로, 모델과 제한 시간 |
-| tool_result · model_request | 단순 질문은 서버 문구만 전달한다. 사장 복합 질문은 질문에 맞춰 서버가 고른 도구의 결과와 서버 요약을 전달한다. `prepared`의 전체 자료가 모델 입력에 그대로 들어가지는 않는다. |
+| tool_result · model_request | 손님의 단순 질문은 서버 문구만 전달한다. 조회가 하나인 사장 질문은 모델을 부르지 않는다. 사장 복합 질문은 질문에 맞춰 서버가 고른 도구의 결과와 서버 요약을 전달한다. `prepared`의 전체 자료가 모델 입력에 그대로 들어가지는 않는다. |
 | model_response · validation | 모델이 작성한 답변과 검증 결과. `missing`은 빠진 값이고 `unexpected`는 새로 생긴 값이다. |
-| skip · model_error | 모델을 생략한 이유 또는 오류 종류와 HTTP 상태. 모델이 응답하지 않았으면 모델 원문 단계가 없다. |
+| skip · model_error | 모델을 생략한 이유(`unsafe_request`, `other_shop_private`, `off_topic`, `condition_out_of_range`, `unverified_menu`, `answered_from_records`, `resident_stop`) 또는 오류 종류와 HTTP 상태. 모델이 응답하지 않았으면 모델 원문 단계가 없다. |
 | recheck · final | 생성 중 상태 변경이나 주민 중단 여부를 확인한 뒤 서버가 반환한 결과 |
 
 실제 검색은 DB와 시연 자료를 대상으로 한다. 외부 검색엔진 키워드나 모델 내부 사고 과정은 기록하지 않는다. 사실 검증은 숫자·일부 가게명·보장 표현·문장 수에 한정되므로 통과해도 관계를 잘못 설명했는지 직접 대조한다.

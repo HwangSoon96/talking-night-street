@@ -85,7 +85,7 @@ def test_trace_replays_template_without_credentials(demo, tmp_path, monkeypatch)
     assert space["host_token"] not in raw and owner["Authorization"].split()[1] not in raw
     result = replay.review(replay.read(path))
     assert result["question"] == question
-    assert result["search"]["parsed_need"] == "3"
+    assert result["search"]["need"] == 3
     assert result["evidence"]["calculate_break_even"]["target"] == 36088
     assert result["final"] == response["data"]["text"]
     assert not result["sent"] and result["failure_or_skip"]["reason"] == "template_mode"

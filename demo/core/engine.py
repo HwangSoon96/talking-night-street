@@ -9,9 +9,17 @@ def minutes(clock):
     return h * 60 + m
 
 
-def break_even(cost: Cost):
+def extra_labor(cost: Cost):
     duration = 1440 - minutes(cost.close) if minutes(cost.close) else 0
-    labor = Decimal(cost.staff * cost.wage * duration * (10000 + cost.premium_bp))
+    return Decimal(cost.staff * cost.wage * duration * (10000 + cost.premium_bp))
+
+
+def labor_cost(cost: Cost):
+    return int((extra_labor(cost) / 600000).to_integral_value(rounding=ROUND_CEILING))
+
+
+def break_even(cost: Cost):
+    labor = extra_labor(cost)
     amount = labor / (60 * (10000 - cost.food_bp))
     target = int(amount.to_integral_value(rounding=ROUND_CEILING))
     teams = (target + cost.ticket - 1) // cost.ticket if cost.ticket else None
