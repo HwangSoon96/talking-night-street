@@ -14,7 +14,8 @@ def test_trace_rejected_reply(tmp_path, monkeypatch):
     monkeypatch.setattr(trace, "DIRECTORY", tmp_path)
     question = "김테스트 010-1234-5678 혼잡도와 국수집 추천"
     model = Mock()
-    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(text="분식집까지 9분이에요."))
+    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(
+        text="분식집까지 9분이에요.", response_metadata={"stop_reason": "end_turn"}))
     monkeypatch.setattr(claude, "briefer", lambda: model)
     response = Response()
     evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "여유"}
@@ -37,7 +38,7 @@ def test_replay_keeps_owner_conditions(tmp_path, monkeypatch):
     answer = "3곳으로 낮추면 예상 성사는 4곳이에요."
     model = Mock()
     model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(
-        text=answer))
+        text=answer, response_metadata={"stop_reason": "end_turn"}))
     monkeypatch.setattr(claude, "briefer", lambda: model)
     response = Response()
     question = "3곳으로 낮추고 알바 1명 쓰면 성사될까? 비밀메모"

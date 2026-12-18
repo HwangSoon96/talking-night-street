@@ -15,6 +15,10 @@ from agent import claude
 from core.schemas import Reply
 
 
+def answered(text, stop_reason="end_turn"):
+    return SimpleNamespace(text=text, response_metadata={"stop_reason": stop_reason})
+
+
 @pytest.fixture(autouse=True)
 def clean_client():
     claude.client.cache_clear()
@@ -45,7 +49,7 @@ def test_timeout(monkeypatch):
 ])
 def test_A_02_tool_call(monkeypatch, answer, fallback):
     model = Mock()
-    reply_ = answer if isinstance(answer, Exception) else SimpleNamespace(text=answer)
+    reply_ = answer if isinstance(answer, Exception) else answered(answer)
     model.bind_tools.return_value.ainvoke = AsyncMock(side_effect=[reply_])
     monkeypatch.setattr(claude, "briefer", lambda: model)
     monkeypatch.setattr(claude, "rewriter", lambda: pytest.fail("owner questions use briefer"))
@@ -106,7 +110,7 @@ def test_A_02_sdk_payload(monkeypatch, reject):
 @pytest.mark.parametrize("answer", ["국수집까지 8분이에요.", "분식집까지 9분이에요.", TimeoutError()])
 def test_A_02_one_call(monkeypatch, alternative, answer):
     model = Mock()
-    model.ainvoke = AsyncMock(return_value=SimpleNamespace(text=answer))
+    model.ainvoke = AsyncMock(return_value=answered(answer))
     if isinstance(answer, Exception):
         model.ainvoke.side_effect = answer
     monkeypatch.setattr(claude, "rewriter", lambda: model)
@@ -144,7 +148,7 @@ def test_A_02_owner_may_repeat_own_conditions():
 
 def test_A_02_tools_limited_to_asked_topics(monkeypatch):
     model = Mock()
-    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(text=""))
+    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=answered(""))
     monkeypatch.setattr(claude, "briefer", lambda: model)
     reply = Reply(text="성사 4곳이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
     owner_tools = ("calculate_break_even", "simulate_pledge", "get_unmet_demand",
@@ -176,3 +180,17 @@ def test_live_claude():
 ])
 def test_A_02_negated_guarantee(text, reason):
     assert claude.validation(text, "성사 4곳이에요.")["reason"] == reason
+
+
+@pytest.mark.parametrize("stop_reason", ["max_tokens", "refusal", None])
+def test_A_02_unfinished_reply_falls_back(monkeypatch, stop_reason):
+    model = Mock()
+    model.ainvoke = AsyncMock(return_value=answered("국수집까지 8분이에요. 그리고", stop_reason))
+    monkeypatch.setattr(claude, "rewriter", lambda: model)
+    events = []
+    monkeypatch.setattr(claude, "event", lambda stage, **fields: events.append((stage, fields)))
+    reply = Reply(text="국수집까지 8분이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
+    result = asyncio.run(claude.render("가게 추천", reply, {}))
+    assert result == reply
+    assert dict(events)["validation"] == {"reason": stop_reason or "missing_stop_reason"}
+

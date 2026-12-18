@@ -102,6 +102,14 @@ def needs_tools(question, evidence):
     return len(asked_topics(question, evidence)) >= 2
 
 
+def finished_text(step, message):
+    stop_reason = message.response_metadata.get("stop_reason")
+    text = message.text.strip()
+    event("model_response", step=step, text=text, stop_reason=stop_reason,
+          usage=getattr(message, "usage_metadata", None))
+    return (text, None) if stop_reason == "end_turn" else (None, stop_reason or "missing_stop_reason")
+
+
 async def compose(model, question, template, evidence, alternative):
     from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
     if alternative or not needs_tools(question, evidence):
@@ -112,9 +120,7 @@ async def compose(model, question, template, evidence, alternative):
         ]
         event("model_request", step="direct", system=messages[0].content, input=template)
         async with asyncio.timeout(seconds(alternative)):
-            text = (await model.ainvoke(messages)).text.strip()
-            event("model_response", step="direct", text=text)
-            return text
+            return finished_text("direct", await model.ainvoke(messages))
     evidence = {k: evidence[k] for k in asked_topics(question, evidence)}
     tools = [dict(name=k, description=k, input_schema={"type": "object", "properties": {},
              "additionalProperties": False}) for k in evidence]
@@ -133,9 +139,7 @@ async def compose(model, question, template, evidence, alternative):
     event("model_request", step="answer", system=messages[0].content, input=messages[-1].content,
           tools=list(evidence))
     async with asyncio.timeout(OWNER_SECONDS):
-        text = (await model.bind_tools(tools, tool_choice={"type": "none"}).ainvoke(messages)).text.strip()
-        event("model_response", step="answer", text=text)
-        return text
+        return finished_text("answer", await model.bind_tools(tools, tool_choice={"type": "none"}).ainvoke(messages))
 
 
 async def render(question, reply, evidence, alternative=False):
@@ -153,8 +157,8 @@ async def render(question, reply, evidence, alternative=False):
     try:
         model = rewriter() if direct else briefer()
         if model:
-            text = await compose(model, question, reply.text, evidence, alternative)
-            verdict = validation(text, reply.text, allowed)
+            text, unfinished = await compose(model, question, reply.text, evidence, alternative)
+            verdict = {"reason": unfinished} if unfinished else validation(text, reply.text, allowed)
             event("validation", **verdict)
             if verdict["reason"] == "accepted":
                 return reply.model_copy(update={"text": text, "fallback": False})
