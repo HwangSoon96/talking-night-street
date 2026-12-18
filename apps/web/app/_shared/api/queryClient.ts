@@ -6,7 +6,8 @@ import {
 } from "@tanstack/react-query";
 import { useSession } from "@/app/_shared/session/store";
 import type { Role } from "./types";
-import { ApiError } from "./client";
+import { readSharedSession } from "@/app/_shared/session/sharedSession";
+import { ApiError, rejectedTokenOf } from "./client";
 
 const ROLES = new Set<string>(["host", "owner", "guest", "office"]);
 
@@ -17,7 +18,9 @@ function isExpiredToken(error: ApiError): boolean {
 function dropExpiredSession(role: unknown, error: unknown) {
   if (!(error instanceof ApiError) || !isExpiredToken(error)) return;
   if (typeof role !== "string" || !ROLES.has(role)) return;
-  const { sessions } = useSession.getState();
+  const { sessions } = readSharedSession();
+  const rejected = rejectedTokenOf(error);
+  if (rejected !== undefined && sessions[role as Role]?.token !== rejected) return;
   const rest = { ...sessions };
   delete rest[role as Role];
   useSession.setState({ sessions: rest });

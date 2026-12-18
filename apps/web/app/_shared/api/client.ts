@@ -18,6 +18,12 @@ export class ApiError extends Error {
   }
 }
 
+const rejectedTokens = new WeakMap<ApiError, string>();
+
+export function rejectedTokenOf(error: ApiError): string | undefined {
+  return rejectedTokens.get(error);
+}
+
 export type Credentials = { spaceId: string; deviceId: string; token: string };
 
 type RequestOptions = { body?: unknown; credentials?: Credentials; signal?: AbortSignal };
@@ -96,7 +102,11 @@ export async function request<T>(
     const response = await fetch(`${API_BASE}${path}`, init).catch(() => {
       throw new ApiError(0, "NETWORK", "인터넷 연결을 확인해 주세요");
     });
-    if (!response.ok) throw await toApiError(response);
+    if (!response.ok) {
+      const error = await toApiError(response);
+      if (options.credentials) rejectedTokens.set(error, options.credentials.token);
+      throw error;
+    }
     return await readEnvelope<T>(response);
   } finally {
     guard.release();
