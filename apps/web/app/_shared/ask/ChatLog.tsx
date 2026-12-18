@@ -18,7 +18,7 @@ function Waiting() {
           <ShopWindow key={kind} kind={kind} lit size="s" labelled={false} />
         ))}
       </span>
-      확인하고 있어요
+      분석 중이에요
     </p>
   );
 }
