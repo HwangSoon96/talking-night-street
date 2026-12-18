@@ -142,6 +142,7 @@ def owner(headers: Headers) -> s.Envelope[s.Owner]:
         last_night = NIGHT["last_night"].get(ctx.shop_id)
         return envelope(ctx, dict(shop=public_shop(shop), cost=shop["cost"],
             candidate=advice.candidate(db, ctx), pledge=advice.pledge_for(shop, ctx) if shop["pledged"] else None,
+            night=ctx.night, candidate_nights=service.candidate_nights(db, ctx),
             resting=shop["resting"],
             phase=row["phase"], history=history, last_night=last_night,
             opening=opening(ctx.night, history, last_night),

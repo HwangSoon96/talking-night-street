@@ -2,7 +2,9 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
+from api.ops.candidate import CANDIDATE_RATIO, is_candidate
 from core.engine import labor_cost
+from core.samples import NIGHT
 from core.schemas import Cost
 
 NEED_RANGE = (2, 4)
@@ -16,6 +18,7 @@ KIND_OBJECT = {"korean": "한식을", "noodle": "국수를", "snack": "분식을
 STARTED = ("operating", "finished")
 
 PATTERNS = {
+    "candidates": r"후보[^?]*(?:어떻게|기준|정해|정하|고르|골라|뽑)|(?:어떻게|기준|무슨)[^?]*후보",
     "friday": r"이번\s*금요일|왜[^?]*(?:요일|날)|후보|승차|지하철|행사|무슨\s*요일|언제\s*열",
     "dropout": r"빠지|빠져|철회|취소",
     "settle": r"성사|조건|참여|(?:몇|\d+)\s*(?:곳|집)|모이|모여|해볼\s*만|낮추|함께\s*열",
@@ -34,6 +37,7 @@ PATTERNS = {
     "crowd": r"혼잡|붐비|붐벼",
 }
 DESCRIPTIONS = {
+    "candidates": "함께 여는 밤의 후보 날짜를 정하는 기준",
     "friday": "왜 그 요일에 여는지, 지하철 승차",
     "dropout": "가게가 빠지거나 철회하면 어떻게 되는지",
     "settle": "몇 곳이 모이면 함께 열 수 있는지",
@@ -52,6 +56,7 @@ DESCRIPTIONS = {
     "crowd": "야장 혼잡도",
 }
 TOOLS = {
+    "candidates": "get_candidate_nights",
     "friday": "get_candidate_nights", "forecast": "get_candidate_nights",
     "settle": "simulate_pledge", "cost": "calculate_break_even", "ticket": "get_market_ticket",
     "unmet": "get_unmet_demand", "turned_away": "get_turned_away", "history": "get_store_history",
@@ -99,6 +104,8 @@ def topics_of(question):
         return ["cost"]
     if "destination" in found:
         return ["destination"]
+    if "candidates" in found and "friday" in found:
+        found.remove("friday")
     if "forecast" in found and "friday" in found:
         found.remove("friday")
     return found
@@ -152,6 +159,21 @@ def friday(records, alone):
     rank = RANKS[sum(value > ranked[index] for value in ranked)]
     return (f"화양동 {clause}로 일주일 중 {rank} 높아요. "
             "동네 전체 승차라 우리 골목 손님 수는 아니에요.")
+
+
+def candidates(records, alone):
+    rule = (f"밤 9시부터 자정까지 화양동 지하철 승차(서울특별시 자료)가 평소의 {CANDIDATE_RATIO}배 "
+            "이상인 요일과, 근처에 하루짜리 행사가 있는 날을 후보로 올려요.")
+    if not alone:
+        return rule
+    saved = records.weekday_ratios is None
+    ratios = NIGHT["weekday_ratios"] if saved else records.weekday_ratios
+    chosen = ", ".join(f"{WEEKDAYS[index]}요일 {ratio:.2f}배" for index, ratio in enumerate(ratios)
+                       if is_candidate(ratio, False))
+    period = f"{month_day(records.candidate['as_of'])}까지 8주"
+    basis = f"{period}를 저장해 둔 시연값으로는" if saved else f"{period} 자료로는"
+    found = f"{basis} {chosen}예요." if chosen else f"{basis} 기준을 넘은 요일이 없어요."
+    return f"{rule} {found} 동네 전체 승차라 우리 골목 손님 수는 아니에요."
 
 
 def dropout(records, alone):
@@ -262,6 +284,7 @@ def crowd(records, alone):
 
 
 SENTENCES = {
+    "candidates": candidates,
     "friday": friday, "dropout": dropout, "settle": settle, "cost": cost, "ticket": ticket,
     "forecast": forecast, "destination": destination, "turned_away": turned_away, "unmet": unmet,
     "report": report, "history": history, "arrivals": arrivals, "last_order": last_order,
@@ -301,6 +324,7 @@ def evidence(topics, records):
 
 def fact_codes(topics, records):
     codes = {
+        "candidates": f"candidate.threshold_{CANDIDATE_RATIO}",
         "friday": f"candidate.ratio_{records.candidate.get('ratio')}",
         "forecast": f"candidate.ratio_{records.candidate.get('ratio')}",
         "cost": f"break_even.{records.result['target']}",

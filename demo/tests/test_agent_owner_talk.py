@@ -181,3 +181,22 @@ def test_answer_denying_a_finished_calculation_is_rejected():
     source = "3곳 조건이면 지금 4곳이 함께 열 수 있어요."
     denied = "3곳 조건은 따로 계산하지 못했고 지금 4곳이 함께 열 수 있어요."
     assert claude.validation(denied, source)["reason"] == "denies_record"
+
+
+@pytest.mark.parametrize("question", ["후보는 어떻게 정해요?", "후보일 기준이 뭐예요?", "어떻게 후보를 뽑아요?"])
+def test_candidate_rule_is_explained_with_every_chosen_weekday(question):
+    topics, text = say(question, weekday_ratios=None, phase="confirmed")
+    assert topics == ["candidates"] and list(owner_talk.evidence(topics, records())) == ["get_candidate_nights"]
+    assert "1.1배 이상" in text and "행사" in text and "서울특별시" in text
+    assert "금요일 1.25배, 토요일 1.24배" in text and "11월 29일까지 8주" in text
+    assert "저장해 둔 시연값" in text and "손님 수는 아니에요" in text
+
+
+def test_candidate_rule_uses_measured_weekdays_first():
+    text = say("후보는 어떻게 정해요?")[1]
+    assert "토요일 1.30배" in text and "저장해 둔 시연값" not in text
+    assert "기준을 넘은 요일이 없어요" in say("후보는 어떻게 정해요?", weekday_ratios=[1.0] * 7)[1]
+
+
+def test_asking_why_friday_still_explains_friday_only():
+    assert owner_talk.topics_of("왜 이번 금요일이 후보예요?") == ["friday"]

@@ -63,3 +63,25 @@ def test_crowd_summary_for_office(db):
     crowd = store.crowd_summary(db, ctx(), Port())
     assert crowd == {"crowd_level": "보통", "subway_ratio": 1.247, "as_of": NOW}
     schemas.Crowd.model_validate(crowd)
+
+
+def test_candidate_nights_cover_this_week_and_next():
+    days = candidate.calendar_days(date(2026, 12, 23))
+    assert (days[0], days[-1], len(days)) == (date(2026, 12, 21), date(2027, 1, 3), 14)
+    assert candidate.candidate_nights(days, NIGHT["weekday_ratios"], set()) == [
+        date(2026, 12, 25), date(2026, 12, 26), date(2027, 1, 1), date(2027, 1, 2)]
+
+
+def test_candidate_nights_follow_ratio_boundary_and_events():
+    days = candidate.calendar_days(date(2026, 12, 23))
+    ratios = [1.10, 1.099, 0.9, 0.9, 0.9, 0.9, 0.9]
+    assert candidate.candidate_nights(days, ratios, {date(2026, 12, 30)}) == [
+        date(2026, 12, 21), date(2026, 12, 28), date(2026, 12, 30)]
+
+
+def test_saved_weekday_ratios_match_measured_candidates():
+    measured = candidate.weekday_ratios(NIGHTS, date(2026, 11, 29))
+    days = candidate.calendar_days(date(2026, 12, 23))
+    assert candidate.candidate_nights(days, [round(r, 3) for r in measured], set()) == (
+        candidate.candidate_nights(days, NIGHT["weekday_ratios"], set()))
+    assert [round(measured[k], 2) for k in (4, 5)] == NIGHT["weekday_ratios"][4:6]

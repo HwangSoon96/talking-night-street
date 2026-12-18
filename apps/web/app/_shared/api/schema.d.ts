@@ -906,6 +906,13 @@ export interface components {
         /** Owner */
         Owner: {
             shop: components["schemas"]["Shop"];
+            /**
+             * Night
+             * Format: date
+             */
+            night: string;
+            /** Candidate Nights */
+            candidate_nights: string[];
             cost: components["schemas"]["Cost"];
             candidate: components["schemas"]["Candidate"];
             pledge: components["schemas"]["Pledge"] | null;

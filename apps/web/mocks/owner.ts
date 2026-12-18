@@ -1,4 +1,5 @@
 import type { Answer, Cost, Estimate, Owner, Reply, Shop, ShopId } from "@/app/_shared/api/types";
+import { addMinutes, atClock, dateOf, parseIso } from "./clock";
 import { invalidPhase } from "./errors";
 import { CANDIDATE, DEFAULT_COST, KIND_NOUN, LAST_NIGHT, SHOP_ORDER } from "./night";
 import { settlementOf, type PledgeDraft } from "./operations";
@@ -97,12 +98,29 @@ export function briefing(state: MockState, shop: ShopRecord): string {
   return sentences.slice(0, 2).join(" ");
 }
 
+const CALENDAR_DAYS = 14;
+const DAY_MINUTES = 24 * 60;
+const CANDIDATE_WEEKDAYS = [5, 6];
+
+function candidateNights(now: string): string[] {
+  const noon = atClock(dateOf(now), "12:00");
+  const weekday = new Date(parseIso(noon)).getUTCDay();
+  const monday = addMinutes(noon, -((weekday + 6) % 7) * DAY_MINUTES);
+  return Array.from({ length: CALENDAR_DAYS }, (_day, index) =>
+    addMinutes(monday, index * DAY_MINUTES),
+  )
+    .filter((day) => CANDIDATE_WEEKDAYS.includes(new Date(parseIso(day)).getUTCDay()))
+    .map(dateOf);
+}
+
 export function ownerView(state: MockState, shop: ShopRecord): Owner {
   return {
     shop: shopView(shop),
     cost: costOf(shop),
     candidate: CANDIDATE,
     pledge: shop.pledge ? { ...shop.pledge, expected_version: state.version } : null,
+    night: state.night,
+    candidate_nights: candidateNights(state.now),
     resting: shop.resting,
     phase: state.phase,
     briefing: briefing(state, shop),
@@ -177,6 +195,12 @@ export function ownerChat(state: MockState, shop: ShopRecord, text: string): Rep
     return plain(
       `손님이나 매출이 늘어난다고는 약속드릴 수 없어요. 대신 ${won(target)}을 넘는 결제가 몇 건 필요한지는 알려 드릴 수 있어요.`,
       [`break_even.${target}`],
+    );
+  }
+  if (/후보/.test(text)) {
+    return plain(
+      "밤 9시부터 자정까지 화양동 지하철 승차(서울특별시 자료)가 평소의 1.1배 이상인 요일과, 근처에 하루짜리 행사가 있는 날을 후보로 올려요. 11월 29일까지 8주를 저장해 둔 시연값으로는 금요일 1.25배, 토요일 1.24배예요. 동네 전체 승차라 우리 골목 손님 수는 아니에요.",
+      ["candidate.threshold_1.1"],
     );
   }
   if (/왜|금요일/.test(text)) {

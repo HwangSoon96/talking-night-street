@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from datetime import date
 from typing import Any
 
 from api.ops import guide, store
@@ -48,6 +49,10 @@ def data_mode() -> str:
 
 def candidate(conn: Any, ctx: Ctx) -> dict:
     return store.candidate(conn, ctx, data_mode())
+
+
+def candidate_nights(conn: Any, ctx: Ctx) -> list[date]:
+    return store.candidate_nights(conn, ctx, data_mode())
 
 
 def set_state(conn: Any, ctx: Ctx, shop_id: str, state: str) -> dict:

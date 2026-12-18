@@ -16,9 +16,10 @@ import {
   type Entrance,
   type FactRow,
 } from "@/app/_shared/ui";
-import { isFridayNight } from "./clock";
+import { dateOf, isFridayNight } from "./clock";
 import { DECIDED_NIGHT_MARK } from "./decidedNightMark";
 import { confirmedLane } from "./laneOf";
+import { NightCalendar } from "./NightCalendar";
 import { OwnerFrame } from "./OwnerFrame";
 import { CHOICES, useOwnerConfirm } from "./useOwnerConfirm";
 import type { ShopStateChange } from "./useShopStateChange";
@@ -51,8 +52,8 @@ function leadOf(view: ConfirmedView, owner: Owner, tonight: boolean, acknowledge
   if (view === "confirmed-together" && acknowledged) {
     return (
       <AlleySays
-        title={"금요일 저녁에 이 화면을\n다시 열어 주세요"}
-        sub="그때까지 하실 일은 없어요."
+        title={"금요일 저녁에\n다시 만나요"}
+        sub="그날은 이 화면이 문 여는 화면으로 바뀌어요. 그때까지 하실 일은 없어요."
         focusOnChange
       />
     );
@@ -85,17 +86,30 @@ function leadOf(view: ConfirmedView, owner: Owner, tonight: boolean, acknowledge
 
 function Together({
   owner,
+  now,
   tonight,
   acknowledged,
+  onAsk,
 }: {
   owner: Owner;
+  now: string;
   tonight: boolean;
   acknowledged: boolean;
+  onAsk: (question: string) => void;
 }) {
   const lane = confirmedLane(owner, false);
+  const calendar = (
+    <NightCalendar
+      today={dateOf(now)}
+      night={owner.night}
+      candidateNights={owner.candidate_nights}
+      onAsk={acknowledged ? onAsk : undefined}
+    />
+  );
   if (acknowledged) {
     return (
       <>
+        {calendar}
         <GlassCard>
           <b>마지막 주문은 {clockLabel(owner.shop.last_order)}이에요</b>그때까지 주문을 받으시면
           돼요.
@@ -117,6 +131,7 @@ function Together({
   const spare = COUNT_WORDS[Math.max(0, togetherCount(owner) - 1)];
   return (
     <>
+      {calendar}
       <Facts rows={memberRows(owner)} />
       {spare ? <Small>한 집이 못 열어도 {spare} 집이 남아요.</Small> : null}
     </>
@@ -161,6 +176,7 @@ export function OwnerConfirmed({
   failing,
   entrance,
   onKeepOpen,
+  onAsk,
 }: {
   view: ConfirmedView;
   owner: Owner;
@@ -170,6 +186,7 @@ export function OwnerConfirmed({
   failing: boolean;
   entrance: Entrance;
   onKeepOpen: () => void;
+  onAsk: (question: string) => void;
 }) {
   const confirm = useOwnerConfirm(change);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -222,7 +239,13 @@ export function OwnerConfirmed({
       contentKey={acknowledged && view === "confirmed-together" ? "confirmed-ok" : view}
     >
       {view === "confirmed-together" ? (
-        <Together owner={owner} tonight={tonight} acknowledged={acknowledged} />
+        <Together
+          owner={owner}
+          now={now}
+          tonight={tonight}
+          acknowledged={acknowledged}
+          onAsk={onAsk}
+        />
       ) : null}
       {view === "confirmed-short" ? <Short owner={owner} /> : null}
       {view === "confirmed-briefing" ? <GlassCard>{owner.briefing}</GlassCard> : null}

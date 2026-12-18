@@ -10,6 +10,7 @@ import type { Reset } from "@/app/_shared/api/types";
 import { useSession } from "@/app/_shared/session/store";
 import { BASE } from "@/tests/fixtures";
 import { renderApp, signInAs } from "@/tests/render";
+import { DECIDED_NIGHT_SELECTOR } from "./decidedNightMark";
 import { OwnerScreen } from "./OwnerScreen";
 
 async function openOwner(prepare: () => void = () => undefined) {
@@ -279,6 +280,54 @@ describe("사장님 영업 화면 (/owner)", () => {
     expect(
       await screen.findByRole("heading", { name: "금요일 밤 네 집이 함께 열어요" }),
     ).toBeInTheDocument();
+  });
+
+  it("정해진 밤을 달력에 표시하고 확인한 뒤에도 남긴다", async () => {
+    const { user } = await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+    });
+    const calendar = await screen.findByRole("table", { name: "함께 여는 밤 달력" });
+    expect(screen.getByText("12월 25일 금요일")).toBeInTheDocument();
+    expect(screen.getByText("이틀 뒤예요")).toBeInTheDocument();
+    expect(within(calendar).getByText("함께").closest("time")).toHaveAttribute(
+      "datetime",
+      "2026-12-25",
+    );
+    expect(within(calendar).getAllByText("후보")).toHaveLength(3);
+
+    expect(document.querySelector(DECIDED_NIGHT_SELECTOR)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "네, 알겠어요" }));
+    expect(document.querySelector(DECIDED_NIGHT_SELECTOR)).not.toBeNull();
+
+    expect(await screen.findByRole("heading", { name: /다시 만나요/ })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "함께 여는 밤 달력" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "후보는 어떻게 정해요?" }));
+
+    const answer = await screen.findByRole("log");
+    await waitFor(() => expect(answer).toHaveTextContent(/금요일 1.25배, 토요일 1.24배/));
+  });
+
+  it("조건 화면에서 결정 화면으로 넘어간 뒤에도 후보 설명을 물을 수 있다", async () => {
+    MotionGlobalConfig.skipAnimations = false;
+    const { user, queryClient } = await openOwner(() => drivePledge("H", 2));
+    await screen.findByRole("heading", { name: /수요일 밤 9시에 정해져요/ });
+    driveStep("settle");
+    await act(() => queryClient.refetchQueries());
+    await user.click(await screen.findByRole("button", { name: "네, 알겠어요" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: /정해져요/ })).not.toBeInTheDocument(),
+    );
+    await user.click(await screen.findByRole("button", { name: "후보는 어떻게 정해요?" }));
+    const answer = await screen.findByRole("log");
+    await waitFor(() => expect(answer).toHaveTextContent(/토요일 1.24배/));
+  });
+
+  it("함께 열지 못한 밤에는 달력을 보이지 않는다", async () => {
+    await openOwner(() => driveStep("settle"));
+    await screen.findByRole("heading", { name: "이번 금요일은 평소대로 닫으세요" });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
   it.each([

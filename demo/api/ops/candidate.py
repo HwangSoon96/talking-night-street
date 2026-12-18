@@ -6,6 +6,7 @@ from datetime import date, timedelta
 WINDOW_WEEKS = 8
 MISSING_DAYS_ALLOWED = 2
 CANDIDATE_RATIO = 1.10
+CALENDAR_DAYS = 14
 
 
 def weekday_ratios(nights: dict[date, float], end: date,
@@ -28,3 +29,13 @@ def night_ratio(nights: dict[date, float], night: date, as_of: date) -> float | 
 
 def is_candidate(ratio: float | None, event: bool) -> bool:
     return event or (ratio is not None and ratio >= CANDIDATE_RATIO)
+
+
+def calendar_days(today: date) -> list[date]:
+    monday = today - timedelta(days=today.weekday())
+    return [monday + timedelta(days=offset) for offset in range(CALENDAR_DAYS)]
+
+
+def candidate_nights(days: list[date], ratios: list[float | None],
+                     event_days: set[date]) -> list[date]:
+    return [day for day in days if is_candidate(ratios[day.weekday()], day in event_days)]

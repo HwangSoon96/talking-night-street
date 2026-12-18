@@ -387,13 +387,25 @@ def with_event(found: dict, conn, night: date) -> dict:
             "source": f"{found['source']}; 서울시 문화행사 정보(OA-15486) 건대입구역 1km 안 하루 행사: {titles}"}
 
 
+def reference_day(nights: dict[date, float], ctx: Ctx, mode: str) -> date | None:
+    if mode == "snapshot":
+        return date.fromisoformat(fixture()["candidate"]["as_of"])
+    return max((day for day in nights if day <= now_of(ctx).date()), default=None)
+
+
+def candidate_nights(conn, ctx: Ctx, mode: str = "snapshot") -> list[date]:
+    nights = subway_nights(conn, mode)
+    as_of = reference_day(nights, ctx, mode)
+    measured = None if as_of is None else candidate_rules.weekday_ratios(nights, as_of)
+    ratios = fixture()["weekday_ratios"] if measured is None else [round(r, 3) for r in measured]
+    days = candidate_rules.calendar_days(now_of(ctx).date())
+    event_days = {day for day in days if nearby_events(conn, day)}
+    return candidate_rules.candidate_nights(days, ratios, event_days)
+
+
 def candidate(conn, ctx: Ctx, mode: str = "snapshot") -> dict:
     nights = subway_nights(conn, mode)
-    if mode == "snapshot":
-        as_of = date.fromisoformat(fixture()["candidate"]["as_of"])
-    else:
-        usable = [d for d in nights if d <= now_of(ctx).date()]
-        as_of = max(usable) if usable else None
+    as_of = reference_day(nights, ctx, mode)
     night = date.fromisoformat(ctx.night)
     ratio = None if as_of is None else candidate_rules.night_ratio(nights, night, as_of)
     if ratio is None:

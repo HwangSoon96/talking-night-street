@@ -31,7 +31,7 @@ function OwnerScreenBody() {
   const query = useOwner();
   const change = useShopStateChange();
   const [suggestion, setSuggestion] = useState<PledgeSuggestion>();
-  const ask = useRef<AskHandle>(null);
+  const askOfStage = useRef<Record<string, AskHandle | null>>({});
   const [greetFirst] = useQueryState("first", parseAsString);
   const [rainAnswered, setRainAnswered] = useState(false);
   const [showingQr, setShowingQr] = useState(false);
@@ -73,9 +73,13 @@ function OwnerScreenBody() {
 
   const { data: owner, now } = query.data;
   const failing = query.isError;
+  const stage = stageOf(view);
+  const askAlley = (question: string) => askOfStage.current[stage]?.ask(question);
   const actions = (
     <AskAlley
-      ref={ask}
+      ref={(handle) => {
+        askOfStage.current[stage] = handle;
+      }}
       owner={owner}
       onApplyPledge={setSuggestion}
       onMarkFull={() => {
@@ -95,7 +99,7 @@ function OwnerScreenBody() {
           suggestion={suggestion}
           failing={failing}
           greetFirst={greetFirst !== null}
-          onAsk={(question) => ask.current?.ask(question)}
+          onAsk={askAlley}
         />
       );
     }
@@ -148,6 +152,7 @@ function OwnerScreenBody() {
         failing={failing}
         entrance={entrance}
         onKeepOpen={() => setRainAnswered(true)}
+        onAsk={askAlley}
       />
     );
   };
