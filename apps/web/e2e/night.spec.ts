@@ -3,10 +3,11 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 async function openConsole(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
   await page.goto("/");
-  await page.getByRole("button", { name: "시연 시작하기" }).click();
+  await expect(page.getByRole("button", { name: "2차 갈 데 찾고 있어요" })).toBeVisible();
   const fold = page.getByText("시연 조작판 열기");
-  await expect(page.getByText("2차 갈 데 찾고 있어요")).toBeVisible();
   if (await fold.isVisible()) await fold.click();
+  await page.getByRole("button", { name: "시연 시작하기" }).click();
+  await expect(page.getByRole("button", { name: "함께 열기 확정하기" })).toBeVisible();
   return page;
 }
 

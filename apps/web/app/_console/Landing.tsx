@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "@/app/_shared/session/store";
-import { LoadingScreen } from "@/app/_shared/ui";
-import { Console } from "./Console";
-import { Door } from "./Door";
+import { LoadingScreen, RetryNotice } from "@/app/_shared/ui";
 import { useCreateSpace } from "@/app/_shared/session/useCreateSpace";
+import { Console } from "./Console";
+import { DoorTalk } from "./DoorTalk";
+import { VISITOR_HREF, type Visitor } from "./doorScript";
 
 const subscribeNothing = () => () => undefined;
 
@@ -17,32 +19,53 @@ function useIsClient(): boolean {
   );
 }
 
+const hasSpaceNow = () => Boolean(useSession.getState().spaceId);
+
 export function Landing() {
   const isClient = useIsClient();
-  const spaceId = useSession((state) => state.spaceId);
-  const [entered, setEntered] = useState(false);
   const start = useCreateSpace();
+  const router = useRouter();
+  const entering = useRef<Visitor | null>(null);
+  const [waitingToEnter, setWaitingToEnter] = useState(false);
 
   if (!isClient) return <LoadingScreen />;
 
-  const startSpace = () => start.mutate(undefined, { onSuccess: () => setEntered(true) });
+  const createSpace = () =>
+    start.mutate(undefined, {
+      onSuccess: () => {
+        if (entering.current) router.push(VISITOR_HREF[entering.current]);
+      },
+    });
 
-  if (entered && spaceId) {
-    return (
-      <Console
-        creatingSpace={start.isPending}
-        onNewSpace={(done) => start.mutate(undefined, { onSuccess: done })}
-      />
-    );
-  }
+  const prepareSpace = () => {
+    if (!hasSpaceNow() && !start.isPending) createSpace();
+  };
+
+  const enter = (visitor: Visitor) => {
+    entering.current = visitor;
+    setWaitingToEnter(true);
+    if (hasSpaceNow()) router.push(VISITOR_HREF[visitor]);
+    else if (!start.isPending) createSpace();
+  };
+
+  const startFailed = start.isError && !hasSpaceNow();
 
   return (
-    <Door
-      hasSpace={Boolean(spaceId)}
-      pending={start.isPending}
-      failed={start.isError}
-      onStart={startSpace}
-      onContinue={() => setEntered(true)}
+    <Console
+      talk={(phase) => <DoorTalk phase={phase} onChoose={prepareSpace} onEnter={enter} />}
+      dock={
+        startFailed && waitingToEnter ? (
+          <RetryNotice
+            message="골목을 열지 못했어요. 인터넷을 확인해 주세요."
+            onRetry={createSpace}
+            pending={start.isPending}
+          />
+        ) : undefined
+      }
+      creatingSpace={start.isPending}
+      startFailed={startFailed}
+      onStart={createSpace}
+      onNewSpace={(done) => start.mutate(undefined, { onSuccess: done })}
     />
   );
 }

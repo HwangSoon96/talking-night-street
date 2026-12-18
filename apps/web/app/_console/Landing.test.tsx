@@ -25,29 +25,60 @@ function setScreenWidth(width: number) {
   };
 }
 
+const WIDE = 821;
+
+async function openWidePanel(user: { click: (element: Element) => Promise<void> }) {
+  await user.click(await screen.findByRole("button", { name: "시연 조작판 열기" }));
+}
+
 async function openConsole(width = 1000) {
   setScreenWidth(width);
   await signInAs("host");
   const view = renderApp(<Landing />);
-  await view.user.click(await screen.findByRole("button", { name: "이어서 하기" }));
+  if (width >= WIDE) await openWidePanel(view.user);
   await screen.findByRole("list", { name: "밤의 단계" });
   return view;
 }
 
+const TALK_WAIT = { timeout: 6000 };
+
+const spoken = (text: string) => (_: string, element: Element | null) =>
+  element?.tagName === "P" && element.textContent === text;
+
 afterEach(() => {
+  window.history.replaceState(null, "", "/");
   setScreenWidth(0);
   vi.restoreAllMocks();
 });
 
 describe("첫 화면", () => {
-  it("공간이 없으면 시연 시작하기만 보이고, 누르면 공간을 만들어 조작판으로 간다", async () => {
-    setScreenWidth(1000);
-    const { user } = renderApp(<Landing />);
+  it("공간이 없어도 골목이 먼저 인사하고 묻고, 네 대답을 보인다", async () => {
+    setScreenWidth(400);
+    renderApp(<Landing />);
+    expect(await screen.findByRole("heading", { name: /화양사거리 골목이에요/ })).toBeInTheDocument();
+    expect(screen.getByText(spoken("오늘은 어떻게 오셨어요?"))).toBeInTheDocument();
+    const replies = screen.getByRole("list", { name: "대답 고르기" });
+    expect(within(replies).getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "2차 갈 데 찾고 있어요",
+      "저 여기서 가게 해요",
+      "상인회에서 왔어요",
+      "골목이 말을 해요?",
+    ]);
     expect(screen.queryByRole("button", { name: "이어서 하기" })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: "시연 시작하기" }));
-    expect(await screen.findByRole("list", { name: "밤의 단계" })).toBeInTheDocument();
-    expect(useSession.getState().spaceId).not.toBeNull();
-    expect(mockState().space).not.toBeNull();
+  });
+
+  it("넓은 화면의 첫 화면은 휴대폰 하나만 보이고 조작판은 버튼으로 연다", async () => {
+    setScreenWidth(1100);
+    const { user } = renderApp(<Landing />);
+    const toggle = await screen.findByRole("button", { name: "시연 조작판 열기" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("region", { name: "시연 조작판" })).not.toBeInTheDocument();
+    await user.click(toggle);
+    expect(screen.getByRole("region", { name: "시연 조작판" })).toBeInTheDocument();
+    const close = screen.getByRole("button", { name: "시연 조작판 닫기" });
+    expect(close).toHaveAttribute("aria-expanded", "true");
+    await user.click(close);
+    expect(screen.queryByRole("region", { name: "시연 조작판" })).not.toBeInTheDocument();
   });
 
   it("가상 자료라고 알린다", async () => {
@@ -55,16 +86,27 @@ describe("첫 화면", () => {
     expect(await screen.findByText(/시연용 가상 자료/)).toBeInTheDocument();
   });
 
-  it("공간이 있으면 이어서 하기와 처음부터가 보인다", async () => {
-    await signInAs("host");
-    renderApp(<Landing />);
-    expect(await screen.findByRole("button", { name: "이어서 하기" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "처음부터" })).toBeInTheDocument();
+  it("공간이 없으면 조작판에 시연 시작하기가 있고, 누르면 공간을 만든다", async () => {
+    setScreenWidth(1000);
+    const { user } = renderApp(<Landing />);
+    await openWidePanel(user);
+    await user.click(await screen.findByRole("button", { name: "시연 시작하기" }));
+    expect(await screen.findByRole("list", { name: "밤의 단계" })).toBeInTheDocument();
+    expect(useSession.getState().spaceId).not.toBeNull();
+    expect(mockState().space).not.toBeNull();
   });
 
-  it("공간을 만들지 못하면 다시 시도할 수 있다", async () => {
+  it("공간이 있으면 대화와 조작판이 바로 보인다", async () => {
+    await openConsole();
+    expect(screen.getByRole("heading", { name: /화양사거리 골목이에요/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "시연 시작하기" })).not.toBeInTheDocument();
+  });
+
+  it("조작판에서 공간을 만들지 못하면 다시 시도할 수 있다", async () => {
+    setScreenWidth(1000);
     server.use(http.post(`${API}/demo/spaces`, () => HttpResponse.error()));
     const { user } = renderApp(<Landing />);
+    await openWidePanel(user);
     await user.click(await screen.findByRole("button", { name: "시연 시작하기" }));
     const alert = await screen.findByRole("alert");
     server.resetHandlers();
@@ -73,28 +115,67 @@ describe("첫 화면", () => {
   });
 });
 
-describe("골목이 묻는 네 대답", () => {
-  it("손님, 사장님, 상인회 화면으로 가는 길이 있다", async () => {
-    await openConsole();
-    expect(screen.getByRole("link", { name: "2차 갈 데 찾고 있어요" })).toHaveAttribute(
-      "href",
-      "/guest?from=Y01",
+describe("골목과 나누는 첫 대화", () => {
+  it("2차를 고르면 내 말이 올라가고, 골목이 답한 뒤 공간을 만들어 손님 화면으로 간다", async () => {
+    setScreenWidth(400);
+    const { user } = renderApp(<Landing />);
+    await user.click(await screen.findByRole("button", { name: "2차 갈 데 찾고 있어요" }));
+    const talk = screen.getByRole("region", { name: "골목과 나누는 말" });
+    expect(within(talk).getByText("2차 갈 데 찾고 있어요")).toBeInTheDocument();
+    expect(within(talk).getByText("불 켜진 집을 보고 있어요")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "대답 고르기" })).not.toBeInTheDocument();
+    expect(
+      await within(talk).findByRole("heading", { name: /아직 안내 전이에요/ }, TALK_WAIT),
+    ).toBeInTheDocument();
+    await waitFor(
+      () => expect(`${window.location.pathname}${window.location.search}`).toBe("/guest?from=Y01"),
+      TALK_WAIT,
     );
-    expect(screen.getByRole("link", { name: "저 여기서 가게 해요" })).toHaveAttribute(
-      "href",
-      "/owner",
-    );
-    expect(screen.getByRole("link", { name: "상인회에서 왔어요" })).toHaveAttribute(
-      "href",
-      "/office",
-    );
-  });
+    expect(useSession.getState().spaceId).not.toBeNull();
+  }, 15_000);
 
-  it("골목이 말을 해요를 누르면 사장님이 알려 준 것만 말한다고 설명한다", async () => {
-    const { user } = await openConsole();
+  it("가게를 한다고 하면 사장님으로 반기고 사장님 화면으로 간다", async () => {
+    const { user } = await openConsole(400);
+    await user.click(screen.getByRole("button", { name: "저 여기서 가게 해요" }));
+    expect(
+      await screen.findByRole("heading", { name: /사장님이셨군요/ }, TALK_WAIT),
+    ).toBeInTheDocument();
+    expect(screen.getByText(spoken("이번 금요일 이야기부터 할게요."))).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe("/owner"), TALK_WAIT);
+  }, 15_000);
+
+  it("상인회를 고르면 상인회 화면으로 간다", async () => {
+    const { user } = await openConsole(400);
+    await user.click(screen.getByRole("button", { name: "상인회에서 왔어요" }));
+    expect(
+      await screen.findByRole("heading", { name: /모아 둔 기록이 있어요/ }, TALK_WAIT),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(window.location.pathname).toBe("/office"), TALK_WAIT);
+  }, 15_000);
+
+  it("골목이 말을 해요를 누르면 누구의 말인지 밝히고 다시 묻는다", async () => {
+    const { user } = await openConsole(400);
     await user.click(screen.getByRole("button", { name: "골목이 말을 해요?" }));
-    expect(await screen.findByText(/알려 준 것만 말해요/)).toBeInTheDocument();
-  });
+    expect(
+      await screen.findByRole("heading", { name: /알려 준 것만 말해요/ }, TALK_WAIT),
+    ).toBeInTheDocument();
+    expect(screen.getByText(spoken("그럼, 어떻게 오셨어요?"))).toBeInTheDocument();
+    const replies = screen.getByRole("list", { name: "대답 고르기" });
+    expect(within(replies).getAllByRole("button")).toHaveLength(3);
+    expect(within(replies).queryByRole("button", { name: "골목이 말을 해요?" })).toBeNull();
+    expect(window.location.pathname).toBe("/");
+  }, 15_000);
+
+  it("고른 뒤 공간을 만들지 못하면 휴대폰 화면에서 다시 보낼 수 있다", async () => {
+    setScreenWidth(400);
+    server.use(http.post(`${API}/demo/spaces`, () => HttpResponse.error()));
+    const { user } = renderApp(<Landing />);
+    await user.click(await screen.findByRole("button", { name: "상인회에서 왔어요" }));
+    const alert = await screen.findByRole("alert", {}, TALK_WAIT);
+    server.resetHandlers();
+    await user.click(within(alert).getByRole("button", { name: "다시 보내기" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/office"), TALK_WAIT);
+  }, 15_000);
 });
 
 describe("시연 조작판", () => {
