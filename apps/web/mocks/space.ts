@@ -1,4 +1,5 @@
 import type { Role, ShopId, Space } from "@/app/_shared/api/types";
+import { createId } from "@/app/_shared/session/store";
 import {
   deviceInUse,
   forbidden,
@@ -92,7 +93,7 @@ export function joinSpace(
   const deviceKey = `${device}|${role}`;
   if (deviceKey in state.devices && state.devices[deviceKey] !== shopId) throw deviceInUse();
   state.devices[deviceKey] = shopId;
-  const token = `tok-${nextCounter(state)}`;
+  const token = `tok-${createId()}`;
   state.tokens[token] = { role, shopId };
   return { space: state.space, role_token: token, role, shop_id: shopId };
 }

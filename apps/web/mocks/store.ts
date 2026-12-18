@@ -19,3 +19,8 @@ export function writeMock(state: MockState): void {
 export function resetMock(): void {
   window.localStorage.removeItem(MOCK_STORAGE_KEY);
 }
+
+export async function withoutOtherTabs<T>(work: () => T): Promise<T> {
+  const locks = window.navigator.locks as LockManager | undefined;
+  return locks ? locks.request(MOCK_STORAGE_KEY, work) : work();
+}

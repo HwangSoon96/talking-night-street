@@ -1,6 +1,6 @@
 import { http, HttpResponse, type HttpHandler } from "msw";
 import { handle, type MockRequest } from "./engine";
-import { readMock, writeMock } from "./store";
+import { readMock, withoutOtherTabs, writeMock } from "./store";
 
 const DEFAULT_BASE = "http://localhost:8000/api";
 
@@ -32,8 +32,11 @@ async function respond(request: Request): Promise<Response> {
     body: await bodyOf(request),
     headers: request.headers,
   };
-  const { state, response } = handle(readMock(), mockRequest);
-  writeMock(state);
+  const response = await withoutOtherTabs(() => {
+    const handled = handle(readMock(), mockRequest);
+    writeMock(handled.state);
+    return handled.response;
+  });
   return HttpResponse.json(response.body as Record<string, unknown>, { status: response.status });
 }
 
