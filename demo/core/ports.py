@@ -11,8 +11,8 @@ Role = Literal["host", "owner", "guest", "office"]
 class Ctx:
     space: str
     epoch: int
-    night: str          # YYYY-MM-DD
-    now: str            # ISO8601, Asia/Seoul
+    night: str
+    now: str
     role: Role
     shop_id: str | None
     device_id: str
@@ -33,16 +33,33 @@ class NightPort(Protocol):
     def emit(self, conn: Any, ctx: Ctx, event_type: str, payload: dict) -> None: ...
 
 
+def key(ctx):
+    return ctx.space, ctx.epoch, ctx.night
+
+
 def get_night(conn: Any, ctx: Ctx) -> dict:
-    """phase, confirmed_ids, stopped, crowd_level, version"""
-    raise NotImplementedError
+    from psycopg.rows import dict_row
+    with conn.cursor(row_factory=dict_row) as cur:
+        return cur.execute(
+            """SELECT phase,confirmed_ids,stopped,rainy,crowd_level,version
+               FROM app.nights WHERE (space_id,epoch,night)=(%s,%s,%s)""", key(ctx)
+        ).fetchone()
 
 
 def get_pledges(conn: Any, ctx: Ctx) -> list[dict]:
-    """[{shop_id, last_order, close, perk, no_show_count}]"""
-    raise NotImplementedError
+    from psycopg.rows import dict_row
+    with conn.cursor(row_factory=dict_row) as cur:
+        return cur.execute(
+            """SELECT shop_id,to_char(last_order,'HH24:MI') AS last_order,
+                      to_char(close,'HH24:MI') AS close,perk,no_show_count
+               FROM app.pledges WHERE (space_id,epoch,night)=(%s,%s,%s)""", key(ctx)
+        ).fetchall()
 
 
 def emit(conn: Any, ctx: Ctx, event_type: str, payload: dict) -> None:
-    """상태 변경 트랜잭션 안에서 agent_events 에 기록. 워커가 커밋 후 SKIP LOCKED 로 소비."""
-    raise NotImplementedError
+    from psycopg.types.json import Jsonb
+    conn.execute(
+        """INSERT INTO app.agent_events(space_id,epoch,night,event_type,payload)
+           VALUES (%s,%s,%s,%s,%s)""",
+        (*key(ctx), event_type, Jsonb({**payload, "device_id": ctx.device_id})),
+    )
