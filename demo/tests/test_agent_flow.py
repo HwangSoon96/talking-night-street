@@ -1,4 +1,6 @@
 import os
+from importlib.util import find_spec
+from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 import pytest
@@ -81,7 +83,9 @@ def test_A_03(demo):
     headers = (space["space"], "guest", guest["Authorization"].split()[1])
     with session(headers, {"guest"}) as (db, ctx, row):
         assert get_night(db, ctx)["phase"] == "operating"
-        assert len(get_pledges(db, ctx)) == 4
+        pledges = get_pledges(db, ctx)
+        assert len(pledges) == 4
+        assert all(p["target"] == 36088 and "cost" not in p for p in pledges)
         db.execute(f"UPDATE app.shop_states SET state='open' WHERE {SCOPE} AND shop_id='H'", key(ctx))
     chat = call("agent/chat", write(text="따뜻한 국물 먹고 싶은데 분식은 별로야"), guest)["data"]
     assert chat["extracted_intent"]["rejected_kinds"] == ["snack"]
@@ -134,3 +138,59 @@ def test_join_without_device_and_cafe_warning(demo):
     call("agent/chat", write(text="조건"), headers)
     headers["X-Device-Id"] = "another"
     call("owner", headers=headers, status=403)
+
+
+@pytest.mark.skipif(find_spec("api.ops.deps") is None, reason="requires B operations router")
+def test_ABC_01_two_nights_with_operations(demo):
+    call, auth, space = demo
+    host = auth("host")
+    summary = f"night-summary?night={space['night']}"
+    for epoch in (1, 2):
+        def post(path, actor, **payload):
+            return call(path, {**write(**payload), "epoch": epoch}, actor)
+
+        owner, guest, office = auth("owner", "H"), auth("guest"), auth("office")
+        data = call("owner", headers=owner)
+        estimate = post("pledge", owner, need=3, expected_version=data["version"],
+                        cost=data["data"]["cost"], last_order="23:30", perk="음료 1잔")
+        assert estimate["data"]["target"] == 36088
+        post("demo/step", host, step="settle")
+        shared = call(summary, headers=office)["data"]["share_url"]
+        assert parse_qs(urlsplit(shared).query)["invite"] == [space["guest_invite"]]
+        assert space["host_token"] not in shared
+        post("demo/step", host, step="open")
+        crowd = post("demo/step", host, step="crowd")
+        opened = post("shop-state", owner, state="open", expected_version=crowd["version"])
+        listings = call("guide", headers=guest)["data"]["items"]
+        assert len(listings) == 4
+        assert all("target" not in item and "cost" not in item for item in listings)
+        post("agent/chat", guest, text="따뜻한 국물, 분식은 별로")
+        origin = {"from": "Y01"}
+        post("link", guest, step="select", to_shop="H", **origin)
+        post("shop-state", owner, state="full", expected_version=opened["version"])
+        blocked = call("link", dict(write(step="route", to_shop="H", **origin), epoch=epoch),
+                       guest, status=409)
+        assert blocked["code"] == "SHOP_UNAVAILABLE"
+        messages = call("agent/messages", headers=guest)["data"]["items"]
+        card, = [m for m in messages if "show_alternative" in m["actions"]]
+        guide = post("agent/respond", guest, message_id=card["message_id"],
+                     action="show_alternative")["data"]["guide"]
+        assert [i["id"] for i in guide["items"]] == ["N", "C"]
+        assert guide["items"][0]["dalbit_voucher"]
+        for step, counted in [("route", True), ("arrive", True), ("arrive", False)]:
+            assert post("link", guest, step=step, to_shop="N", **origin)["data"]["counted"] is counted
+        assert post("sales", owner, low=40000, high=50000)["data"]["outcome"] == "above"
+        post("demo/step", host, step="finish")
+        report = call(summary, headers=office)["data"]
+        assert report["phase"] == "finished"
+        assert report["unmet"] == {"korean": 1}
+        assert report["routes"] == report["arrivals"] == report["alternative_arrivals"] == 1
+        assert report["alternative_rate"] == 1
+        assert report["alley_sales_total"] is None
+        assert report["fulfillment_rate"] == 1
+        assert "1건" in call("owner", headers=owner)["data"]["briefing"]
+        assert "by_shop" not in call(summary, headers=owner)["data"]
+        call(summary, headers=guest, status=403)
+        if epoch == 1:
+            space.update(post("demo/reset", host)["data"])
+            call("guide", headers=guest, status=403)

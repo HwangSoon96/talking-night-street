@@ -47,13 +47,18 @@ def get_night(conn: Any, ctx: Ctx) -> dict:
 
 
 def get_pledges(conn: Any, ctx: Ctx) -> list[dict]:
+    from core.engine import break_even
+    from core.schemas import Cost
     from psycopg.rows import dict_row
     with conn.cursor(row_factory=dict_row) as cur:
-        return cur.execute(
+        pledges = cur.execute(
             """SELECT shop_id,to_char(last_order,'HH24:MI') AS last_order,
-                      to_char(close,'HH24:MI') AS close,perk,no_show_count
+                      to_char(close,'HH24:MI') AS close,perk,no_show_count,cost
                FROM app.pledges WHERE (space_id,epoch,night)=(%s,%s,%s)""", key(ctx)
         ).fetchall()
+    for pledge in pledges:
+        pledge["target"] = break_even(Cost(**pledge.pop("cost")))[0]
+    return pledges
 
 
 def emit(conn: Any, ctx: Ctx, event_type: str, payload: dict) -> None:

@@ -135,7 +135,8 @@ npm run dev
 ### 3.3 A와 B의 내부 인터페이스
 
 - A가 PostgreSQL 커넥션 풀에서 세션(`conn`)과 `ctx(space, epoch, night, now, role, shop_id, device_id, version)`를 만들어 B 함수에 전달한다. B 함수는 임의로 commit하지 않는다.
-- A 제공 `core/ports.py`: `get_night(conn, ctx)`는 `phase, confirmed_ids, stopped, crowd_level, version` 반환. `get_pledges(conn, ctx)`는 `shop_id, last_order, close, perk, no_show_count` 목록 반환.
+- A 제공 `core/ports.py`: `get_night(conn, ctx)`는 `phase, confirmed_ids, stopped, rainy, crowd_level, version` 반환. `get_pledges(conn, ctx)`는 `shop_id, last_order, close, perk, no_show_count, target` 목록 반환. `target`은 매출 구간 판정에만 쓰는 점포별 손익 기준이며 공개 안내에 포함하지 않는다.
+- 손님 선택은 `POST /link`의 `step=select`로 기록한다. B의 `shop_state` 이벤트에 담긴 `lost` 목록에서 해당 손님을 확인하고 A가 거절 업종을 제외한 대안을 안내한다. 선택·길 찾기 시점에 재확인한 점포가 주문 불가하면 `409 SHOP_UNAVAILABLE`, 주민 중단이면 `409 GUIDE_STOPPED`를 반환한다.
 - B 제공 `ops/service.py`:
   - `available(conn, ctx, from_code, kind, exclude_id=None, exclude_kinds=None)`: 7절 `guide` 데이터 반환(`dalbit_voucher`, `perk`, `crowd` 포함).
   - `summary(conn, ctx)`: 보고서 데이터 반환(확정 명단, 공유 URL, 골목 합계 매출, 인구·승차 요약 포함).
@@ -235,7 +236,7 @@ npm run dev
 공통 접두어는 `/api`다. 공간 생성·참여 외 요청은 `X-Space-Id`, `X-Device-Id`, `Authorization: Bearer <token>`을 사용한다.
 
 - 성공은 HTTP 200(신규 생성 201) + 공통 봉투(`epoch`, `version`, `now`, `data`).
-- **경합 제어 단순화:** `expected_version` 검사(`409 STALE_VERSION`)는 **`POST /pledge`와 `POST /shop-state` 2곳에만 적용**한다.
+- **경합 제어 단순화:** `expected_version` 검사(`409 STALE_VERSION`)는 **`POST /pledge`와 `POST /shop-state` 2곳에만 적용**한다. 이와 별개로 `POST /link`는 선택·길 찾기 시점의 점포 상태를 재확인해 `409 SHOP_UNAVAILABLE`·`409 GUIDE_STOPPED`를 반환한다.
 - **멱등성 단순화:** 쓰기 요청은 `request_id`와 `epoch`를 포함하며, 서버는 `ON CONFLICT DO NOTHING`으로 중복 실행만 방지한다.
 
 ### 7.1 엔드포인트별 `data` 내부 필드 (완결판)
@@ -255,7 +256,7 @@ npm run dev
 | B | `POST /shop-state` | `state, expected_version` | `shop_id, state, changed_at` |
 | B | `GET /guide` | `from=Y01, kind=any` | `status, from, kind, walk_min, crowd, items` (각 item에 `dalbit_voucher`, `perk` 포함) |
 | B | `POST /search` | `from, kind` | `guide` 형식 + `result(found/unmet/unknown/blocked), reasons, counted` |
-| B | `POST /link` | `step=select/route/arrive, from, to_shop` | `counted, attributed_from, to_shop, map_url` |
+| B | `POST /link` | `step=select/route/arrive, from, to_shop` | `counted, attributed_from, to_shop, map_url` (`select`·`route`에서 주문 불가 시 `409 SHOP_UNAVAILABLE`, 주민 중단 시 `409 GUIDE_STOPPED`) |
 | B | `POST /sales` | `low, high` | `outcome(below/above/uncertain)` |
 | B | `GET /night-summary` | `night`, 역할은 토큰 추출 | 운영자: `confirmed_shops, share_url, routes, arrivals, unmet, alternative_rate, fulfillment_rate, alley_sales_total, night_crowd_summary, by_shop` / 사장: 본인 지표 |
 | B | `POST /turned-away` (P1) | `delta` (`1` 또는 `-1`) | `total` |

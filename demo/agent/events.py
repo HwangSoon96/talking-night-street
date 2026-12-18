@@ -29,6 +29,7 @@ def notify(db, ctx, event, payload):
     night = get_night(db, ctx)
     if night["stopped"] and event != "stop":
         return
+    lost = {entry["device_id"] for entry in payload.get("lost", [])}
     for user in db.execute(f"SELECT * FROM app.agent_sessions WHERE {SCOPE}", key(ctx)).fetchall():
         device, role = user["device_id"], user["role"]
         if event == "stop" and role in ("guest", "owner"):
@@ -36,7 +37,14 @@ def notify(db, ctx, event, payload):
         elif (role == "owner" and event == "rain" and night["phase"] == "confirmed"
               and user["shop_id"] in night["confirmed_ids"]):
             send(db, ctx, device, role, "비 예보가 있어요. 영업을 유지할까요?", ["keep", "withdraw"])
-        elif role == "guest" and sid in SHOPS and user["selected_shop"] == sid:
+        elif role == "guest" and sid in SHOPS:
+            if state in ("full", "soldout", "closed") and "lost" in payload:
+                if device not in lost:
+                    continue
+                db.execute(f"""UPDATE app.agent_sessions SET selected_shop=%s
+                    WHERE {SCOPE} AND device_id=%s AND role='guest'""", (sid, *key(ctx), device))
+            elif user["selected_shop"] != sid:
+                continue
             guest = replace(ctx, role="guest", device_id=device, shop_id=None)
             guide = available(db, guest, night, user)
             if guide["status"] != "active":

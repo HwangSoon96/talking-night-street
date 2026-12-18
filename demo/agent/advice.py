@@ -22,14 +22,17 @@ def candidate(db, ctx, stores=service):
 
 def demand(db, ctx, kind, stores=service):
     try:
-        return stores.summary(db, ctx).get("unmet", {}).get(kind)
+        summary = stores.summary(db, ctx)
+        if summary and "unmet" in summary:
+            return summary["unmet"].get(kind)
     except NotImplementedError:
-        record = db.execute("""SELECT count(*) FILTER (WHERE unmet) AS total FROM app.search_logs
+        pass
+    record = db.execute("""SELECT count(*) FILTER (WHERE unmet) AS total FROM app.search_logs
             WHERE space_id=%s AND epoch=%s AND kind=%s AND night=(
               SELECT max(night) FROM app.nights WHERE space_id=%s AND epoch=%s AND night<=%s
               AND phase='finished' AND cardinality(confirmed_ids)>0)
             HAVING count(*)>0""", (ctx.space, ctx.epoch, kind, *key(ctx))).fetchone()
-        return record["total"] if record else None
+    return record["total"] if record else None
 
 
 def history(db, ctx):

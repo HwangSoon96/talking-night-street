@@ -10,6 +10,7 @@ from agent.router import router as agent_router
 from api.ops.router import router as ops_router
 
 from agent.events import worker
+from agent.operations import install
 from core.storage import Problem
 
 
@@ -47,3 +48,4 @@ def health() -> dict:
 
 app.include_router(agent_router, prefix="/api")
 app.include_router(ops_router, prefix="/api")
+install(app)

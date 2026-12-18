@@ -1,4 +1,5 @@
 import hashlib
+import hmac
 import os
 import secrets
 from contextlib import contextmanager
@@ -45,8 +46,14 @@ def digest(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
+def guest_invite(space, epoch, host_hash):
+    signature = hmac.digest(host_hash.encode(), f"guest:{space}:{epoch}".encode(), "sha256")
+    return f"{space}.{signature.hex()}"
+
+
 def seed(db, space, epoch, host_hash):
     invite = {k: f"{space}.{token()}" for k in ["guest", "office", *SHOPS]}
+    invite["guest"] = guest_invite(space, epoch, host_hash)
     db.execute("INSERT INTO app.spaces VALUES (%s,%s,%s,%s)",
                (space, epoch, host_hash, Jsonb({k: digest(v) for k, v in invite.items()})))
     scope = (space, epoch, NIGHT["night"])

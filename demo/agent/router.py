@@ -8,6 +8,7 @@ from psycopg.types.json import Jsonb
 
 from agent import advice, claude
 from agent.events import consume, notify, send
+from api.ops import service
 from core import schemas as s
 from core.engine import briefing, estimate, settle
 from core.ports import emit, key
@@ -84,9 +85,15 @@ def demo_step(body: s.Step, headers: Headers) -> s.Envelope[s.Progress]:
         elif step == "open":
             if not row["confirmed_ids"]:
                 raise Problem("NO_CONFIRMED_SHOPS")
-            db.execute(f"""UPDATE app.shop_states SET state='open',changed_at=%s WHERE {SCOPE}
-                AND shop_id=ANY(%s) AND shop_id!='H' AND state='unknown'""",
-                       (ctx.now, *key(ctx), row["confirmed_ids"]))
+            for shop in shops(db, ctx):
+                sid = shop["id"]
+                if sid == "H" or sid not in row["confirmed_ids"] or shop["state"] != "unknown":
+                    continue
+                if hasattr(service, "set_state"):
+                    service.set_state(db, ctx, sid, "open")
+                else:
+                    db.execute(f"""UPDATE app.shop_states SET state='open',changed_at=%s
+                        WHERE {SCOPE} AND shop_id=%s""", (ctx.now, *key(ctx), sid))
         elif step == "finish":
             db.execute(f"""UPDATE app.pledges SET no_show_count=no_show_count+1 WHERE {SCOPE}
                 AND shop_id=ANY(%s) AND shop_id IN (SELECT shop_id FROM app.shop_states
@@ -113,10 +120,12 @@ def owner(headers: Headers) -> s.Envelope[s.Owner]:
     with session(headers, owners) as (db, ctx, row):
         shop = next(r for r in shops(db, ctx) if r["id"] == ctx.shop_id)
         history = advice.history(db, ctx)
+        reference_day = ctx.now[:10] if row["phase"] == "finished" else ctx.night
         return envelope(ctx, dict(shop=public_shop(shop), cost=shop["cost"],
             candidate=advice.candidate(db, ctx), pledge=advice.pledge_for(shop, ctx),
             phase=row["phase"], history=history,
-            briefing=briefing(ctx.night, row["rainy"], history, advice.demand(db, ctx, shop["kind"]))))
+            briefing=briefing(reference_day, row["rainy"] and row["phase"] != "finished",
+                              history, advice.demand(db, ctx, shop["kind"]))))
 
 
 @router.post("/pledge/preview")
