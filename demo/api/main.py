@@ -1,14 +1,36 @@
-"""말하는 밤골목 API 진입점 (담당 A).
+import asyncio
+import os
+from contextlib import asynccontextmanager, suppress
 
-실행 (demo 디렉터리): python -m uvicorn api.main:app --port 8000 --env-file ../.env
-"""
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from agent.router import router as agent_router
 from api.ops.router import router as ops_router
 
-app = FastAPI(title="말하는 밤골목 API (static mocks)", version="2.2")
+from agent.events import worker
+from core.storage import Problem
+
+
+@asynccontextmanager
+async def lifespan(app):
+    task = asyncio.create_task(worker()) if os.getenv("DATABASE_URL") else None
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
+
+
+app = FastAPI(title="말하는 밤골목 API", version="2.2", lifespan=lifespan)
+
+
+@app.exception_handler(Problem)
+async def problem(request, exc):
+    return JSONResponse({"code": exc.code, "message": exc.code}, status_code=exc.status)
 
 app.add_middleware(
     CORSMiddleware,

@@ -242,16 +242,16 @@ npm run dev
 
 | 담당 | 메서드·경로 | 요청 예시 또는 쿼리 | 성공 응답 `data` 핵심 필드 |
 | --- | --- | --- | --- |
-| A | `POST /demo/spaces` | `{}` | `space, host_token, guest_invite, night, phase` |
+| A | `POST /demo/spaces` | `{}` | `space, host_token, guest_invite, owner_invites, office_invite, night, phase` (사장 초대 코드는 점포 ID별로 발급) |
 | A | `POST /demo/join` | `invite, role, shop_id?` | `space, role_token, role, shop_id` |
 | A | `GET /demo/state` | `host_token` 전용 | `phase, night, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` |
 | A | `POST /demo/step` | `step=settle/open/finish/rain/stop/crowd` | `phase, confirmed_ids, stopped, rainy, crowd_level` |
-| A | `POST /demo/reset` | `host_token` 전용 | 새 `epoch`, 초기 `phase`, 새 초대 코드 |
+| A | `POST /demo/reset` | `host_token` 전용 | 새 `epoch`, 초기 `phase`, 새 `guest_invite, owner_invites, office_invite` |
 | A | `GET /owner` | 사장 토큰 | `shop, cost, candidate, pledge, phase, briefing, history` |
 | A | `POST /pledge/preview` · `POST /pledge` | `need, last_order, cost, perk?, expected_version` | `eligible, count, reason, target, teams, saved` |
 | A | `POST /agent/chat` | `text` (최대 300자), 사장·손님 공용 | `text, facts, actions, extracted_intent, guide_items?, fallback` |
 | A | `GET /agent/messages` | `after=0` | `items, next_seq` |
-| A | `POST /agent/respond` | `message_id, action` | `status, text, facts, actions, guide?` (`show_alternative` 시 대안 목록 원샷 반환) |
+| A | `POST /agent/respond` | `message_id, action` | `status, text, facts, actions, guide?, fallback` (`show_alternative` 시 대안 목록 원샷 반환) |
 | B | `POST /shop-state` | `state, expected_version` | `shop_id, state, changed_at` |
 | B | `GET /guide` | `from=Y01, kind=any` | `status, from, kind, walk_min, crowd, items` (각 item에 `dalbit_voucher`, `perk` 포함) |
 | B | `POST /search` | `from, kind` | `guide` 형식 + `result(found/unmet/unknown/blocked), reasons, counted` |
@@ -265,7 +265,7 @@ npm run dev
 **`POST /agent/respond` (`action: "show_alternative"` 원샷 반환 예시)**
 ```json
 {
-  "status": "ok",
+  "status": "ok", "fallback": false,
   "text": "거절하신 분식을 빼고, 걸어서 8분 거리 국수집을 찾았어요. 달빛상품권 사용 가능하고 음료 1잔 혜택도 있어요.",
   "facts": ["H.full", "N.open", "N.margin_62"],
   "actions": [],
