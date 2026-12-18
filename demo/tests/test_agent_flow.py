@@ -193,6 +193,9 @@ def test_ABC_01_two_nights_with_operations(demo):
             return call(path, {**write(**payload), "epoch": epoch}, actor)
 
         owner, guest, office = auth("owner", "H"), auth("guest"), auth("office")
+        if epoch == 2:
+            assert call(f"{summary}&epoch=1", headers=office)["data"]["arrivals"] == 1
+            call(f"{summary}&epoch=2", headers=office, status=404)
         data = call("owner", headers=owner)
         estimate = post("pledge", owner, need=3, expected_version=data["version"],
                         cost=data["data"]["cost"], last_order="23:30", perk="음료 1잔")
@@ -234,6 +237,14 @@ def test_ABC_01_two_nights_with_operations(demo):
         assert "1건" in call("owner", headers=owner)["data"]["briefing"]
         assert "by_shop" not in call(summary, headers=owner)["data"]
         call(summary, headers=guest, status=403)
+        archive = call("night-reports", headers=office)["data"]["items"]
+        assert archive == [{"epoch": n, "night": space["night"]} for n in range(epoch, 0, -1)]
+        archived = call(f"{summary}&epoch=1", headers=office)["data"]
+        assert archived["arrivals"] == 1
+        assert archived["unmet"] == {"korean": 1}
+        assert archived["share_url"] is None
+        call(f"{summary}&epoch=3", headers=office, status=404)
+        call(f"{summary}&epoch=1", headers=owner, status=403)
         if epoch == 1:
             space.update(post("demo/reset", host)["data"])
             call("guide", headers=guest, status=403)
