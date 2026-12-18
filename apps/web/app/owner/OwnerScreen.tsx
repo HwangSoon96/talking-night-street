@@ -7,6 +7,7 @@ import { useOwner } from "@/app/_shared/api/queries";
 import { AskAlley, type AskHandle, type PledgeSuggestion } from "@/app/_shared/ask/AskAlley";
 import { LoadingScreen, RetryNotice, ScreenSwap } from "@/app/_shared/ui";
 import { AnsweredMessageProvider } from "./AnsweredMessage";
+import { AskQuestionProvider } from "./AskQuestion";
 import { OwnerConfirmed } from "./OwnerConfirmed";
 import { OwnerFinished } from "./OwnerFinished";
 import { OwnerNotTogether } from "./OwnerNotTogether";
@@ -157,5 +158,9 @@ function OwnerScreenBody() {
     );
   };
 
-  return <ScreenSwap screenKey={stageOf(view)}>{screenOf()}</ScreenSwap>;
+  return (
+    <AskQuestionProvider value={askAlley}>
+      <ScreenSwap screenKey={stage}>{screenOf()}</ScreenSwap>
+    </AskQuestionProvider>
+  );
 }

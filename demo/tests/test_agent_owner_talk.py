@@ -200,3 +200,9 @@ def test_candidate_rule_uses_measured_weekdays_first():
 
 def test_asking_why_friday_still_explains_friday_only():
     assert owner_talk.topics_of("왜 이번 금요일이 후보예요?") == ["friday"]
+
+
+def test_estimate_asked_from_alley_message_fits_every_phase():
+    topics, text = say("영업 조건과 비용을 계산해 주세요", phase="confirmed", confirmed=4)
+    assert topics == ["settle", "cost"]
+    assert "이미 4곳이 함께 열기로" in text and "36,088원" in text and claude.grounded(text, text)

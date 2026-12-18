@@ -53,8 +53,11 @@ def demo_join(body: s.Join, x_device_id: str | None = Header(None, min_length=1)
     with database() as db:
         ctx, data = join(db, body, x_device_id)
         if ctx.role in users and x_device_id:
-            text = "원하는 업종이나 분위기를 알려 주세요." if ctx.role == "guest" else "후보일의 영업 조건을 미리 계산해 보세요."
-            send(db, ctx, ctx.device_id, ctx.role, text)
+            if ctx.role == "guest":
+                send(db, ctx, ctx.device_id, ctx.role, "원하는 업종이나 분위기를 알려 주세요.")
+            else:
+                send(db, ctx, ctx.device_id, ctx.role, "영업 조건과 비용이 궁금하시면 계산해 드릴게요.",
+                     ["ask_estimate"])
         return envelope(ctx, data)
 
 

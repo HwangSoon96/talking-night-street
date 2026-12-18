@@ -324,6 +324,39 @@ describe("사장님 영업 화면 (/owner)", () => {
     await waitFor(() => expect(answer).toHaveTextContent(/토요일 1.24배/));
   });
 
+  it("골목의 말을 누르면 묻기가 열리고 계산을 물어 답을 보인다", async () => {
+    server.use(
+      http.get(`${BASE}/agent/messages`, () =>
+        HttpResponse.json({
+          epoch: 1,
+          version: 1,
+          now: "2026-12-23T21:00:00+09:00",
+          data: {
+            items: [
+              {
+                message_id: "m1",
+                seq: 1,
+                text: "영업 조건과 비용이 궁금하시면 계산해 드릴게요.",
+                facts: [],
+                actions: ["ask_estimate"],
+              },
+            ],
+            next_seq: 1,
+          },
+        }),
+      ),
+    );
+    const { user } = await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+    });
+    await user.click(await screen.findByRole("button", { name: /계산해 드릴게요\. 묻기/ }));
+    const answer = await screen.findByRole("log");
+    expect(answer).toHaveTextContent("영업 조건과 비용을 계산해 주세요");
+    await waitFor(() => expect(answer).toHaveTextContent("36,088원"));
+    expect(screen.queryByText("골목의 말")).not.toBeInTheDocument();
+  });
+
   it("함께 열지 못한 밤에는 달력을 보이지 않는다", async () => {
     await openOwner(() => driveStep("settle"));
     await screen.findByRole("heading", { name: "이번 금요일은 평소대로 닫으세요" });
