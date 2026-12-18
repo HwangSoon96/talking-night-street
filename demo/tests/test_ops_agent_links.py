@@ -68,3 +68,11 @@ def test_share_url_only_for_office_and_host(demo):
     assert call(summary, headers=host)["data"]["share_url"]
     assert "share_url" not in call(summary, headers=owner)["data"]
     call(summary, headers=guest_as(call, space, "g-summary"), status=403)
+
+
+def test_link_and_search_are_guest_only(demo):
+    call, auth, space = demo
+    post, host, owner, opened = opened_night(call, auth)
+    for path, body in (("link", dict(step="select", to_shop="H")), ("search", dict(kind="any"))):
+        refused = call(path, write(**body, **{"from": "Y01"}), owner, status=403)
+        assert refused["code"] == "FORBIDDEN"
