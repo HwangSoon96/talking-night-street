@@ -4,6 +4,7 @@ import { useReducedMotion } from "motion/react";
 import Link from "next/link";
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -23,7 +24,7 @@ import { JoinQr } from "./JoinQr";
 import { NewSpaceConfirm } from "./NewSpaceConfirm";
 import { CROWD_BUSY, canWait } from "./phase";
 import { PhoneFrame, type FrameKind, type FrameLook } from "./PhoneFrame";
-import { playScene } from "./playScene";
+import { arriveAfterWalking, playScene } from "./playScene";
 import { SceneRibbon } from "./SceneRibbon";
 import {
   currentScene,
@@ -40,7 +41,7 @@ import { useBeams } from "./useBeams";
 import { useMediaQuery } from "./useMediaQuery";
 import { useRestingPhone } from "./useRestingPhone";
 import { useStageView } from "./useStageView";
-import { waitOf } from "./waits";
+import { hasLeftForAlternative, waitOf } from "./waits";
 import styles from "./Together.module.css";
 
 type Asking = "reset" | "space" | { scene: SceneId } | null;
@@ -133,11 +134,13 @@ function Tool({
   );
 }
 
+type Play = { id: SceneId; walked?: boolean };
+
 function useScenePlayer(onPlayed: (id: SceneId) => void) {
   const queryClient = useQueryClient();
-  return useMutation<Envelope<Snapshot>, ApiError, SceneId>({
-    mutationFn: playScene,
-    onSuccess: (_envelope, id) => onPlayed(id),
+  return useMutation<Envelope<Snapshot>, ApiError, Play>({
+    mutationFn: ({ id, walked }) => (walked ? arriveAfterWalking() : playScene(id)),
+    onSuccess: (_envelope, { id }) => onPlayed(id),
     onSettled: (envelope) => {
       const { spaceId } = useSession.getState();
       if (!spaceId) return;
@@ -218,12 +221,18 @@ export function Together({
   const busy = player.isPending || reset.isPending;
   if (stageView.guest && !busy && chosen !== scene) setChosen(scene);
   const wait = waitOf(snapshot);
+  const leftForAlternative =
+    autoAdvance && !snapshot.stopped && hasLeftForAlternative(scene, stageView.guest);
+  const arrive = useEffectEvent(() => player.mutate({ id: "arrive", walked: true }));
+  useEffect(() => {
+    if (leftForAlternative) arrive();
+  }, [leftForAlternative]);
   const readingProgress = useAdvanceAfterReading({
     stage: stageRef,
     enabled: autoAdvance && wait !== null && !busy && !player.isError && !snapshot.stopped,
     selector: wait?.selector ?? "",
     readingMs: wait?.readingMs ?? 0,
-    onAdvance: () => wait && player.mutate(wait.to),
+    onAdvance: () => wait && player.mutate({ id: wait.to }),
   });
   const waiting = readingProgress === null ? null : wait;
   const savedBeforePoll = waiting !== null && scene === "hello";
@@ -253,7 +262,7 @@ export function Together({
   });
   const choose = (id: SceneId) => {
     if (losesRecord(snapshot, planScene(snapshot, id))) setAsking({ scene: id });
-    else player.mutate(id);
+    else player.mutate({ id });
   };
   const askedScene = asking !== null && typeof asking === "object" ? asking.scene : null;
   const crowded = snapshot.crowd_level === CROWD_BUSY;
@@ -464,7 +473,7 @@ export function Together({
         confirmLabel="다시 만들기"
         cancelLabel="그만두기"
         pending={player.isPending}
-        onConfirm={() => askedScene && player.mutate(askedScene)}
+        onConfirm={() => askedScene && player.mutate({ id: askedScene })}
       />
       <ConfirmSheet
         open={asking === "reset"}

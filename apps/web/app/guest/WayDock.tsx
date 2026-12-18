@@ -8,6 +8,7 @@ import {
   ButtonLink,
   ButtonRow,
   clockLabel,
+  cueMark,
   josa,
   ShopMark,
 } from "@/app/_shared/ui";
@@ -24,6 +25,7 @@ export function WayDock({
   reopenedText,
   routeFailed,
   routeClosed,
+  routed,
   onBack,
   onRoute,
   onRetryRoute,
@@ -35,6 +37,7 @@ export function WayDock({
   reopenedText: string | null;
   routeFailed: boolean;
   routeClosed: boolean;
+  routed: boolean;
   onBack: () => void;
   onRoute: () => void;
   onRetryRoute: () => void;
@@ -81,6 +84,7 @@ export function WayDock({
             </Button>
           ) : (
             <ButtonLink
+              {...cueMark(routed ? "routed" : "route")}
               href={walkLink(from, item.id)}
               target="_blank"
               rel="noopener"

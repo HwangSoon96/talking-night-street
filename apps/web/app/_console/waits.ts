@@ -2,7 +2,8 @@ import type { Snapshot } from "@/app/_shared/api/types";
 import { DEMO_OWNER_SHOP } from "@/app/_shared/session/store";
 import { SAVED_PLEDGE_SELECTOR } from "@/app/owner/_pledge/savedPledgeMark";
 import { DECIDED_NIGHT_SELECTOR } from "@/app/owner/decidedNightMark";
-import type { SceneId } from "./scenes";
+import { ALTERNATIVE_SHOP, type SceneId } from "./scenes";
+import type { PageView } from "./useStageView";
 
 export type Wait = {
   from: SceneId;
@@ -27,6 +28,14 @@ const UNTIL_FRIDAY: Wait = {
   readingMs: 4_000,
   hint: "함께 열 집들이 정해졌어요. 시연이라 곧 금요일 밤으로 넘어가요.",
 };
+
+export function hasLeftForAlternative(scene: SceneId, guest: PageView | null): boolean {
+  return (
+    (scene === "full" || scene === "gone") &&
+    guest?.shop === ALTERNATIVE_SHOP &&
+    guest.spots.routed !== undefined
+  );
+}
 
 export function waitOf(snapshot: Snapshot): Wait | null {
   if (snapshot.phase === "collecting") return UNTIL_DECISION;

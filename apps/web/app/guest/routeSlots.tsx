@@ -68,7 +68,8 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
   const item = items.find((candidate) => candidate.id === view.shopId);
 
   if (view.kind === "way" && item) {
-    const routeClosed = flow.routeUnorderable && flow.route.variables?.to_shop === item.id;
+    const routed = flow.route.variables?.to_shop === item.id && !flow.route.isPending;
+    const routeClosed = flow.routeUnorderable && routed;
     return {
       map: (
         <WalkMap
@@ -88,6 +89,7 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
           reopenedText={reopenedTextOf(message, view.shopId)}
           routeFailed={flow.route.isError && !routeClosed}
           routeClosed={routeClosed}
+          routed={routed}
           onBack={onBack}
           onRoute={() => flow.recordRoute(item.id)}
           onRetryRoute={() => flow.recordRoute(item.id)}

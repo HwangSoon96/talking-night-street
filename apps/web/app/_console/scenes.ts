@@ -178,7 +178,7 @@ function stepsDuringOperating(id: SceneId, snapshot: Snapshot | undefined): Scen
   if (id === "full") return [...opened, "shopFull"];
   if (id === "way") return [...opened, "guestSelects"];
   if (id === "gone") return [...opened, "guestSelects", "shopFull"];
-  if (id === "arrive") return [...opened, "guestSelects", "shopFull", "guestGoesElsewhere"];
+  if (id === "arrive") return [...opened, "guestSelects", "shopFull", "guestGoesElsewhere", "shopOpen"];
   return opened;
 }
 
@@ -228,16 +228,16 @@ export function hintOf(snapshot: Snapshot, id: SceneId): string {
 const GUEST_SCENES: Partial<Record<SceneId, SceneId>> = {
   way: "open",
   gone: "full",
-  arrive: "full",
+  arrive: "open",
 };
 
 export type GuestPlace = { path: string; shop: string | null };
 
 function sceneFromGuest(seen: SceneId, guest: GuestPlace): SceneId | null {
   const choseDemoShop = guest.shop === DEMO_OWNER_SHOP;
+  if (guest.path === ARRIVAL_PATH && (seen === "open" || seen === "full")) return "arrive";
   if (seen === "open") return choseDemoShop ? "way" : "open";
   if (seen !== "full") return null;
-  if (guest.path === ARRIVAL_PATH) return "arrive";
   return choseDemoShop ? "gone" : null;
 }
 

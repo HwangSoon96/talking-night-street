@@ -1,7 +1,7 @@
 "use client";
 
 import type { Item } from "@/app/_shared/api/types";
-import { Button, clockLabel, SHOP_NAMES, ShopWindow } from "@/app/_shared/ui";
+import { Button, clockLabel, cueMark, SHOP_NAMES, ShopWindow } from "@/app/_shared/ui";
 import glass from "@/app/_shared/ui/glass.module.css";
 import { useTicketReceipt } from "./useTicketReceipt";
 import styles from "./ArrivalScreen.module.css";
@@ -19,14 +19,14 @@ function PerkTear(props: { receipt: ReturnType<typeof useTicketReceipt>; receive
     return (
       <>
         <p>사장님께 이 화면을 보여 주세요.</p>
-        <Button variant="main" onClick={receive}>
+        <Button {...cueMark("confirm")} variant="main" onClick={receive}>
           사장님이 확인했어요
         </Button>
       </>
     );
   }
   return (
-    <Button variant="main" onClick={ask}>
+    <Button {...cueMark("receive")} variant="main" onClick={ask}>
       사장님 앞에서 받기
     </Button>
   );

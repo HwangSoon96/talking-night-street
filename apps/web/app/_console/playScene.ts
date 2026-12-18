@@ -130,6 +130,11 @@ async function act(action: SceneAction, epoch: number): Promise<number> {
   }
 }
 
+export async function arriveAfterWalking(): Promise<Envelope<Snapshot>> {
+  await changeShop("open");
+  return send<Snapshot>("host", "GET", "/demo/state");
+}
+
 export async function playScene(id: SceneId): Promise<Envelope<Snapshot>> {
   const start = await send<Snapshot>("host", "GET", "/demo/state");
   let epoch = start.epoch;

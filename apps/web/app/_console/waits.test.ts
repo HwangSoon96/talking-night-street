@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import { signInAs } from "@/tests/render";
 import { playScene } from "./playScene";
 import type { SceneId } from "./scenes";
-import { waitOf } from "./waits";
+import type { PageView } from "./useStageView";
+import { hasLeftForAlternative, waitOf } from "./waits";
 
 async function nextOf(id: SceneId) {
   return waitOf((await playScene(id)).data)?.to ?? null;
@@ -19,4 +20,17 @@ it("우리 가게가 함께 열지 않기로 정해지면 저절로 넘어가지
   await signInAs("host");
   const decided = (await playScene("decided")).data;
   expect(waitOf({ ...decided, confirmed_ids: [] })).toBeNull();
+});
+
+it("만석 뒤 손님이 권한 집의 길 찾기를 누른 다음에만 도착으로 넘어간다", () => {
+  const spot = { top: 0, left: 0, width: 1, height: 1, radius: "0px", uncovered: true };
+  const guestAt = (shop: string, cue: "route" | "routed"): PageView => ({
+    path: "/guest",
+    shop,
+    spots: { [cue]: spot },
+  });
+  expect(hasLeftForAlternative("gone", guestAt("N", "route"))).toBe(false);
+  expect(hasLeftForAlternative("gone", guestAt("C", "routed"))).toBe(false);
+  expect(hasLeftForAlternative("way", guestAt("N", "routed"))).toBe(false);
+  expect(hasLeftForAlternative("gone", guestAt("N", "routed"))).toBe(true);
 });
