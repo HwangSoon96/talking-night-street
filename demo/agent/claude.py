@@ -86,7 +86,8 @@ async def compose(model, question, template, evidence, alternative):
     event("model_request", step="select_tools", system=messages[0].content,
           input="input.question", tools=list(evidence))
     async with asyncio.timeout(3):
-        first = await model.bind_tools(tools, tool_choice="auto").ainvoke(messages)
+        with_tools = model.bind_tools(tools, tool_choice="auto")
+        first = await with_tools.ainvoke(messages)
         event("tool_selection", tools=[call["name"] if call["name"] in evidence else "unknown"
                                       for call in first.tool_calls],
               text=getattr(first, "text", ""))
@@ -104,7 +105,7 @@ async def compose(model, question, template, evidence, alternative):
         messages.append(HumanMessage(content="검증된 요약을 바탕으로 답하세요. " + template))
         event("model_request", step="answer", input=messages[-1].content,
               tool_results=[call["name"] for call in first.tool_calls])
-        text = (await model.ainvoke(messages)).text.strip()
+        text = (await with_tools.ainvoke(messages)).text.strip()
         event("model_response", step="answer", text=text)
         return text
 

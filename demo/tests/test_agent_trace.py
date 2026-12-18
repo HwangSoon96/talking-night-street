@@ -14,9 +14,9 @@ def test_trace_rejected_reply(tmp_path, monkeypatch):
     monkeypatch.setattr(trace, "DIRECTORY", tmp_path)
     question = "김테스트 010-1234-5678 혼잡도와 국수집 추천"
     model = Mock()
-    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(
-        tool_calls=[dict(name="find_available_stores", id="tool", args={})]))
-    model.ainvoke = AsyncMock(return_value=SimpleNamespace(text="분식집까지 9분이에요."))
+    model.bind_tools.return_value.ainvoke = AsyncMock(side_effect=[
+        SimpleNamespace(tool_calls=[dict(name="find_available_stores", id="tool", args={})]),
+        SimpleNamespace(text="분식집까지 9분이에요.")])
     monkeypatch.setattr(claude, "client", lambda: model)
     response = Response()
     evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "여유"}

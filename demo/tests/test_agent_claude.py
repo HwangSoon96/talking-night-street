@@ -44,10 +44,8 @@ def test_timeout(monkeypatch):
 def test_A_02_tool_call(monkeypatch, answer, fallback):
     model = Mock()
     first = SimpleNamespace(tool_calls=[dict(name="find_available_stores", args={}, id="abc")])
-    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=first)
-    model.ainvoke = AsyncMock(return_value=SimpleNamespace(text=answer))
-    if isinstance(answer, Exception):
-        model.ainvoke.side_effect = answer
+    second = answer if isinstance(answer, Exception) else SimpleNamespace(text=answer)
+    model.bind_tools.return_value.ainvoke = AsyncMock(side_effect=[first, second])
     monkeypatch.setattr(claude, "client", lambda: model)
     reply = Reply(text="국수집까지 8분이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
     evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "여유"}
@@ -55,8 +53,8 @@ def test_A_02_tool_call(monkeypatch, answer, fallback):
     assert result.fallback is fallback
     assert result.text == reply.text
     assert [t["name"] for t in model.bind_tools.call_args.args[0]] == list(evidence)
-    model.bind_tools.return_value.ainvoke.assert_awaited_once()
-    model.ainvoke.assert_awaited_once()
+    assert model.bind_tools.return_value.ainvoke.await_count == 2
+    model.ainvoke.assert_not_called()
     assert model.bind_tools.call_args.kwargs["tool_choice"] == "auto"
 
 
@@ -92,6 +90,7 @@ def test_A_02_sdk_payload(monkeypatch, reject):
     assert result.fallback is reject
     if not reject:
         assert requests[1]["messages"][-1]["content"][0]["tool_use_id"] == "tool_1"
+        assert requests[1]["tools"] == requests[0]["tools"]
 
 
 @pytest.mark.parametrize("alternative", [False, True])
