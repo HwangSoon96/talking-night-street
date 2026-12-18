@@ -39,6 +39,12 @@ const OUTCOME_TITLES: Record<Outcome["outcome"], string> = {
   uncertain: "비용을 채웠는지는\n아직 알 수 없어요",
 };
 
+const NEXT_STEPS: Record<Outcome["outcome"], string> = {
+  below: "직원 수나 닫는 시간을 바꿔서 다시 계산해 보세요.",
+  above: "이번과 같은 조건으로 먼저 계산해 보세요.",
+  uncertain: "한 번 더 열면 금액을 또 적어 보고 정하세요.",
+};
+
 const RANGE_FULL_WON = 150000;
 
 const percentOf = (won: number) => Math.min(100, (won / RANGE_FULL_WON) * 100);
@@ -118,7 +124,7 @@ export function OwnerFinished({
         ) : outcome ? (
           <AlleySays
             title={OUTCOME_TITLES[outcome]}
-            sub="이 내용은 사장님만 볼 수 있어요."
+            sub={"이 금액은 사장님만 봐요.\n상인회에는 골목 합계만 보여요."}
             focusOnChange
           />
         ) : (
@@ -162,6 +168,7 @@ export function OwnerFinished({
             />
           ) : null}
           <Counts now={now} />
+          <Notice title="다음에 여실 때는" body={NEXT_STEPS[outcome]} />
           {owner.briefing ? <Notice title="다음 밤에 알아 둘 것" body={owner.briefing} /> : null}
         </>
       ) : later ? (

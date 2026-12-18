@@ -386,10 +386,10 @@ describe("사장님 영업 화면 (/owner)", () => {
   });
 
   it.each([
-    ["없었어요", "더 연 비용에는 못 미쳤어요"],
-    ["3만~7만 원", "비용을 채웠는지는 아직 알 수 없어요"],
-    ["7만~15만 원", "어젯밤 더 연 시간은 손해가 아니에요"],
-  ])("매출 %s를 적으면 서버 판정 글을 보인다", async (range, outcome) => {
+    ["없었어요", "더 연 비용에는 못 미쳤어요", "직원 수나 닫는 시간을 바꿔서"],
+    ["3만~7만 원", "비용을 채웠는지는 아직 알 수 없어요", "금액을 또 적어 보고"],
+    ["7만~15만 원", "어젯밤 더 연 시간은 손해가 아니에요", "같은 조건으로"],
+  ])("매출 %s를 적으면 서버 판정 글과 다음에 할 일을 보인다", async (range, outcome, next) => {
     const { user } = await openOwner(() => {
       operate();
       driveStep("finish");
@@ -399,6 +399,7 @@ describe("사장님 영업 화면 (/owner)", () => {
     await user.click(await screen.findByRole("button", { name: range }));
 
     expect(await screen.findByText(outcome)).toBeInTheDocument();
+    expect(screen.getByText("다음에 여실 때는").parentElement).toHaveTextContent(next);
   });
 
   async function ownerWithBriefing(briefing: string) {
