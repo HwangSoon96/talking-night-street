@@ -11,3 +11,22 @@
   line-height: 1.35;
   letter-spacing: -0.03em;
 }
+
+:global([data-card]) + .words {
+  margin-top: 16px;
+}
+
+:global([data-bare]) .words,
+:global([data-dock]) .words {
+  margin: 4px 4px 0 auto;
+}
+
+:global([data-column="lead"]) > .words {
+  margin-right: 0;
+}
+
+:global([data-kind]) .words {
+  min-height: 56px;
+  padding: 13px 24px;
+  font-size: 20px;
+}

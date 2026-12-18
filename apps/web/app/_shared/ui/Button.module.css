@@ -1,16 +1,21 @@
 .button {
   display: block;
   width: 100%;
-  min-height: 52px;
-  padding: 8px 14px;
+  min-height: 56px;
+  padding: 6px 12px;
   border-radius: 30px;
   font-size: 18px;
   font-weight: 650;
   letter-spacing: -0.025em;
   line-height: 1.25;
   text-align: center;
-  white-space: nowrap;
   transition: scale 0.15s ease-out;
+}
+
+.link {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
 }
 
 .button:active:not(:disabled) {
@@ -19,38 +24,66 @@
 
 .button:disabled {
   opacity: 0.55;
+  cursor: default;
 }
 
 .main {
   background: var(--btn);
   color: var(--btnInk);
+  box-shadow: none;
 }
 
 .plain {
-  background: color-mix(in srgb, var(--cardInk) 9%, var(--glass));
+  background: color-mix(in srgb, var(--cardInk) 9%, transparent);
   color: var(--cardInk);
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cardInk) 70%, transparent);
 }
 
+:global([data-bare]) .plain {
+  background: var(--glass);
+}
+
 .quiet {
+  width: auto;
   min-height: 48px;
+  align-self: center;
+  margin: 0 0 -8px;
+  padding: 0 18px;
   color: var(--cardInk);
-  text-decoration: underline;
-  text-underline-offset: 4px;
   font-size: 16px;
+  font-weight: 600;
+  letter-spacing: normal;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
 }
 
 .row {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 9px;
 }
 
-.row > * {
-  flex: 1 1 auto;
-  width: auto;
+.wideLast {
+  grid-template-columns: 1fr 1.7fr;
 }
 
-.wideLast > :last-child {
-  flex-grow: 1.7;
+.row > * {
+  min-width: 0;
+}
+
+:global([data-kind]) .button:not(.quiet) {
+  min-height: 64px;
+  border-radius: 32px;
+  font-size: 20px;
+}
+
+:global([data-kind]) .quiet {
+  font-size: 18px;
+}
+
+@media (max-height: 680px) {
+  :global([data-kind="wide"]) .button:not(.quiet) {
+    min-height: 56px;
+  }
 }

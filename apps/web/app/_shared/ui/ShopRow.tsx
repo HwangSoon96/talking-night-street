@@ -6,11 +6,19 @@ import type { Item } from "@/app/_shared/api/types";
 import glass from "./glass.module.css";
 import { Icon } from "./Icon";
 import { ShopMark } from "./ShopMark";
+import { ShopWindow } from "./ShopWindow";
 import { clockLabel, lastOrderLabel } from "./format";
 import styles from "./ShopRow.module.css";
 
-export function ShopList({ children }: { children: ReactNode }) {
-  return <ul className={`${glass.glass} ${styles.list}`}>{children}</ul>;
+export function ShopList({
+  children,
+  tone = "plain",
+}: {
+  children: ReactNode;
+  tone?: "plain" | "draft" | "shut";
+}) {
+  const toneClass = tone === "plain" ? "" : styles[tone];
+  return <ul className={`${glass.glass} ${styles.list} ${toneClass}`}>{children}</ul>;
 }
 
 export function ShopRow({
@@ -18,30 +26,87 @@ export function ShopRow({
   onSelect,
   note,
   leaving,
+  hideConfirmed = false,
 }: {
   item: Item;
   onSelect: () => void;
   note?: string;
   leaving?: string;
+  hideConfirmed?: boolean;
 }) {
   return (
     <m.li layout className={styles.item}>
-      <button type="button" className={styles.row} onClick={onSelect}>
-        <ShopMark shopId={item.id} kind={item.kind} lit={!leaving} labelled={false} />
+      <button
+        type="button"
+        className={`${styles.row} ${leaving ? styles.dying : ""}`}
+        onClick={onSelect}
+      >
+        <ShopMark shopId={item.id} kind={item.kind} lit labelled={false} className={styles.lamp} />
         <span className={styles.main}>
-          <b className={styles.name}>
-            <span>{item.name}</span>
+          <b>
+            {item.name}
             {item.dalbit_voucher ? <span className={styles.gift}>상품권</span> : null}
           </b>
           {item.perk}
         </span>
         <span className={styles.end}>
           <b>{leaving ?? lastOrderLabel(item.last_order)}</b>
-          {clockLabel(item.confirmed_at)} 확인
+          {hideConfirmed ? null : `${clockLabel(item.confirmed_at)} 확인`}
         </span>
         <Icon name="펼침" className={styles.chevron} />
         {note ? <span className={styles.note}>{note}</span> : null}
       </button>
     </m.li>
+  );
+}
+
+export function ClosedRow({
+  kind,
+  name,
+  note,
+  status,
+}: {
+  kind: string;
+  name: string;
+  note: string;
+  status: string;
+}) {
+  return (
+    <li className={styles.item}>
+      <button type="button" className={styles.row} disabled>
+        <ShopWindow kind={kind} lit={false} labelled={false} />
+        <span className={styles.main}>
+          <b>{name}</b>
+          {note}
+        </span>
+        <span className={styles.end}>
+          <b>{status}</b>
+        </span>
+      </button>
+    </li>
+  );
+}
+
+export function ChoiceRow({ children, onSelect }: { children: ReactNode; onSelect: () => void }) {
+  return (
+    <li className={styles.item}>
+      <button type="button" className={`${styles.row} ${styles.choice}`} onClick={onSelect}>
+        <span className={styles.main}>{children}</span>
+        <Icon name="펼침" className={styles.chevron} />
+      </button>
+    </li>
+  );
+}
+
+export function RowButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className={`${glass.glass} ${styles.row} ${styles.single}`}
+      onClick={onClick}
+    >
+      <span className={styles.main}>{children}</span>
+      <Icon name="펼침" className={styles.chevron} />
+    </button>
   );
 }

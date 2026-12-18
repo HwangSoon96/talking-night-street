@@ -13,7 +13,7 @@ export function Notice({
   body?: string;
 }) {
   return (
-    <div role="status" className={`${glass.glass} ${styles.notice}`}>
+    <div role="status" className={`${glass.glass} ${styles.notice}`} data-notice>
       {tone === "crowd" ? <i className={styles.crowd} aria-hidden="true" /> : null}
       <div>
         <b>{title}</b>

@@ -182,3 +182,9 @@ export function projectInto(
     y: originY - (lat - centerY) * scale,
   });
 }
+
+export function headingDegrees(path: readonly LngLat[]): number {
+  const a = path[0];
+  const b = path[Math.min(3, path.length - 1)];
+  return Math.round((Math.atan2((b[0] - a[0]) * LONGITUDE_SQUASH, b[1] - a[1]) * 180) / Math.PI);
+}

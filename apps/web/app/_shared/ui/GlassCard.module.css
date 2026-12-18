@@ -4,6 +4,10 @@
   border-radius: 28px;
 }
 
+:global([data-tk]) + .card {
+  margin-top: 16px;
+}
+
 .card b {
   display: block;
   margin-bottom: 3px;
@@ -29,4 +33,32 @@
   font-size: 16px;
   font-weight: 650;
   line-height: 1.5;
+}
+
+:global([data-kind]) .card {
+  padding: 22px 26px 24px;
+}
+
+:global([data-kind]) .card b {
+  font-size: 21px;
+}
+
+:global([data-kind]) .mark {
+  font-size: 18px;
+}
+
+:global([data-screen="owner"][data-in="page"]) .card,
+:global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .card {
+  transition:
+    opacity 0.3s ease-out,
+    translate 0.3s ease-out;
+  transition-delay: 0.14s;
+}
+
+@starting-style {
+  :global([data-screen="owner"][data-in="page"]) .card,
+  :global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .card {
+    opacity: 0;
+    translate: 0 12px;
+  }
 }

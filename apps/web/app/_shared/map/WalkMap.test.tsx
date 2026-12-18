@@ -21,6 +21,7 @@ function installFakeKakao() {
   }
   class FakeLine {
     setMap = vi.fn<(...args: unknown[]) => void>();
+    setPath = vi.fn<(...args: unknown[]) => void>();
     constructor() {
       polylines.push(this);
     }
@@ -216,11 +217,11 @@ describe("WalkMap 카카오맵", () => {
     });
     await screen.findByRole("button", { name: "전체 길" });
     const map = fake.maps[fake.maps.length - 1];
-    expect(map.setBounds.mock.lastCall?.[3]).toBe(240 + 74);
+    expect(map.setBounds.mock.lastCall?.[3]).toBe(240 + 58);
 
     act(() => resize(320));
 
-    expect(map.setBounds.mock.lastCall?.[3]).toBe(320 + 74);
+    expect(map.setBounds.mock.lastCall?.[3]).toBe(320 + 58);
   });
 
   it("아래 카드 높이를 아직 모르면 280으로 맞춘다", async () => {
@@ -231,6 +232,6 @@ describe("WalkMap 카카오맵", () => {
     });
     await screen.findByRole("button", { name: "전체 길" });
     const map = fake.maps[fake.maps.length - 1];
-    expect(map.setBounds.mock.lastCall?.[3]).toBe(280 + 74);
+    expect(map.setBounds.mock.lastCall?.[3]).toBe(280 + 58);
   });
 });

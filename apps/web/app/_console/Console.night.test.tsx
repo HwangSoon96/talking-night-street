@@ -58,7 +58,9 @@ describe("첫 화면은 조작판의 밤을 그대로 보인다", () => {
     await waitFor(() => expect(signOf("국수집")).toHaveTextContent("켜짐"));
     expect(signOf("한식집")).toHaveTextContent("꺼짐");
     expect(phone()).toHaveTextContent("지금 세 집이 불을 켜 두었어요");
-    expect(screen.getByRole("banner")).toHaveTextContent("10시 30분");
+    expect(
+      within(screen.getByRole("banner")).getByRole("button", { name: "밝게" }),
+    ).toBeInTheDocument();
 
     await press(user, /밤 끝내기/);
     await waitFor(() => expect(signOf("국수집")).toHaveTextContent("꺼짐"));

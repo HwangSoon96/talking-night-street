@@ -5,7 +5,7 @@ import type { ApiError } from "@/app/_shared/api/client";
 import { useChat, useLink, useRespond, useSearch } from "@/app/_shared/api/mutations";
 import type { Message, Reply } from "@/app/_shared/api/types";
 import { acceptKindWish, ALTERNATIVE_ACTION, ignoreTagWish, RESTART_WISH } from "./copy";
-import { chipsOf, wasHeard, type Listing, type WishChip } from "./listingView";
+import { chipsOf, wasHeard, type ClosedShop, type Listing, type WishChip } from "./listingView";
 
 const UNORDERABLE_CODES: readonly string[] = ["SHOP_UNAVAILABLE", "GUIDE_STOPPED"];
 
@@ -81,7 +81,7 @@ export function useGuestFlow(args: {
     });
   }
 
-  function showAlternativeOf(message: Message, label: string) {
+  function showAlternativeOf(message: Message, label: string, closed: ClosedShop | null) {
     showAlternative.mutate(
       { message_id: message.message_id, action: ALTERNATIVE_ACTION },
       {
@@ -93,6 +93,7 @@ export function useGuestFlow(args: {
             walkMin: guide?.walk_min ?? walkMin,
             label,
             fallback: envelope.data.fallback ?? false,
+            closed,
           });
           setShopId(null);
         },

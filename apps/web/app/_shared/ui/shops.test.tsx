@@ -94,6 +94,16 @@ describe("ShopLane", () => {
     expect(items[1]).toHaveTextContent("꺼짐");
   });
 
+  it("상태 글이 있으면 켜짐과 꺼짐 대신 적는다", () => {
+    render(
+      <ShopLane
+        shops={[{ id: "H", name: "한식집", kind: "korean", lit: false, status: "탐색 중" }]}
+      />,
+    );
+    expect(screen.getByRole("listitem")).toHaveTextContent("탐색 중");
+    expect(screen.getByRole("listitem")).not.toHaveTextContent("꺼짐");
+  });
+
   it("라벨이 있으면 함께 적는다", () => {
     render(
       <ShopLane

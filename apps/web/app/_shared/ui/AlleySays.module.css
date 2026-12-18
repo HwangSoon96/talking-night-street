@@ -1,22 +1,39 @@
 .says {
-  padding-top: 12px;
+  display: contents;
 }
 
-.mark {
+.large {
+  display: block;
+}
+
+:global([data-fill]) .large {
+  margin-top: auto;
+}
+
+.largeMark {
+  display: block;
+  width: fit-content;
+  margin: 0 8px;
+}
+
+:global([data-kind="wide"]) :global([data-column="lead"]) .largeMark {
+  margin: 24px 8px 0;
+}
+
+.talk {
   display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  margin: 0 0 4px 8px;
-  border-radius: 17px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  color: var(--cardInk);
+  grid-template-columns: 46px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px 8px 0;
 }
 
-.mark svg {
-  width: 56%;
-  height: 56%;
+.talk .title {
+  padding: 0;
+  font-size: 27px;
+}
+
+.talk .sub {
+  padding: 5px 0 0;
 }
 
 .title {
@@ -27,18 +44,109 @@
   line-height: 1.28;
 }
 
-.title:focus {
-  outline: none;
-  box-shadow: none;
-}
-
-.title:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  box-shadow: 0 0 0 6px var(--focus-edge);
+.large .title {
+  padding-top: 18px;
+  font-size: 30px;
 }
 
 .sub {
   padding: 6px 8px 0;
   font-size: 17px;
   font-weight: 500;
+}
+
+.large .sub {
+  padding-top: 10px;
+  font-size: 20px;
+  line-height: 1.45;
+  letter-spacing: -0.025em;
+}
+
+.title:is(:focus, :focus-visible) {
+  outline: none;
+  box-shadow: none;
+}
+
+:global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .title,
+:global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .sub {
+  transition:
+    opacity 0.3s ease-out,
+    translate 0.3s ease-out;
+}
+
+:global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .title {
+  transition-delay: 0s;
+}
+
+:global([data-screen="guest"]:is([data-in="list"], [data-in="page"])) .sub {
+  transition-delay: 0.07s;
+}
+
+:global([data-screen="guest"][data-in="here"]) :is(.title, .sub) {
+  transition-delay: 0.2s;
+}
+
+@starting-style {
+  :global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .title,
+  :global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .sub {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+:global([data-screen="guest"][data-in="back"]) .title {
+  transition: translate 0.22s ease-out;
+}
+
+@starting-style {
+  :global([data-screen="guest"][data-in="back"]) .title {
+    translate: -8px 0;
+  }
+}
+
+:global([data-kind]) .title {
+  font-size: 35px;
+}
+
+:global([data-kind]) .talk .title {
+  font-size: 35px;
+}
+
+:global([data-kind]) .talk {
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 16px;
+}
+
+:global([data-kind]) .sub {
+  font-size: 20px;
+}
+
+:global([data-kind]) .large .title {
+  padding-top: 22px;
+  font-size: 40px;
+}
+
+:global([data-kind]) .large .sub {
+  padding-top: 12px;
+  font-size: 23px;
+}
+
+@media (max-height: 680px) {
+  :global([data-kind="wide"]) .title,
+  :global([data-kind="wide"]) .talk .title {
+    font-size: 29px;
+  }
+
+  :global([data-kind="wide"]) .large .title {
+    padding-top: 12px;
+    font-size: 32px;
+  }
+
+  :global([data-kind="wide"]) .large .sub {
+    font-size: 20px;
+  }
+
+  :global([data-kind="wide"]) :global([data-column="lead"]) .largeMark {
+    margin-top: 0;
+  }
 }

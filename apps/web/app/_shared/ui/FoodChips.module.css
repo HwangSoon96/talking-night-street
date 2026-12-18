@@ -1,0 +1,48 @@
+.foods {
+  display: grid;
+  grid-template-columns: 1.16fr 1fr 1fr 1fr 1fr;
+  gap: 2px;
+}
+
+.foods button {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 3px;
+  min-height: 68px;
+  border-radius: 24px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1.2;
+  text-align: center;
+  transition: scale 0.15s ease-out;
+}
+
+.foods button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.foods button:disabled {
+  opacity: 0.55;
+}
+
+.foods svg {
+  width: 28px;
+  height: 28px;
+}
+
+.foods [aria-pressed="true"] {
+  background: var(--btn);
+  color: var(--btnInk);
+}
+
+:global([data-kind]) .foods button {
+  min-height: 78px;
+  font-size: 18px;
+}
+
+:global([data-kind]) .foods svg {
+  width: 32px;
+  height: 32px;
+}

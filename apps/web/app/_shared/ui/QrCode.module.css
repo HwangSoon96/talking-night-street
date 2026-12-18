@@ -1,4 +1,5 @@
 .frame {
+  display: block;
   width: 100%;
   padding: 10%;
   border-radius: 34px;
@@ -6,10 +7,47 @@
   box-shadow:
     0 0 0 1px rgb(255 236 190 / 0.9),
     0 0 60px rgb(255 190 90 / 0.42);
+  transition: transform 0.15s ease-out;
+}
+
+button.frame:active {
+  transform: scale(0.985);
 }
 
 .frame svg {
-  display: block;
   width: 100%;
   height: auto;
+}
+
+:global([data-lt]) .frame {
+  box-shadow:
+    0 0 0 1.5px rgb(168 100 0 / 0.5),
+    0 18px 40px -18px rgb(120 70 0 / 0.5);
+}
+
+.box {
+  width: 246px;
+  margin: 22px auto 10px;
+}
+
+:global([data-kind="wide"]) .box {
+  width: 300px;
+  margin: 8px auto;
+}
+
+:global([data-kind="wide"]) :global([data-column="main"]) > .box {
+  margin-top: auto;
+}
+
+:global([data-screen="owner"][data-in="qr"]) .box {
+  transition:
+    opacity 0.35s ease-out,
+    scale 0.35s var(--soft);
+}
+
+@starting-style {
+  :global([data-screen="owner"][data-in="qr"]) .box {
+    opacity: 0;
+    scale: 0.98;
+  }
 }

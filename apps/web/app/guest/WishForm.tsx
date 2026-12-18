@@ -39,7 +39,13 @@ export function WishForm({
         placeholder={placeholder}
         {...register("text")}
       />
-      <Button type="submit" variant="main" pending={pending} pendingLabel="찾는 중이에요">
+      <Button
+        type="submit"
+        variant="main"
+        className={styles.wishSend}
+        pending={pending}
+        pendingLabel="찾는 중이에요"
+      >
         찾기
       </Button>
     </form>

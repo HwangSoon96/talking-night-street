@@ -7,6 +7,16 @@
   border-radius: 24px;
   font-size: 16px;
   line-height: 1.4;
+  transition:
+    opacity 0.3s ease-out,
+    translate 0.3s ease-out;
+}
+
+@starting-style {
+  .notice {
+    opacity: 0;
+    translate: 0 -12px;
+  }
 }
 
 .notice b {
@@ -28,4 +38,12 @@
     transparent 16px 20px,
     color-mix(in srgb, currentColor 35%, transparent) 20px 26px
   );
+}
+
+:global([data-kind]) .notice {
+  font-size: 18px;
+}
+
+:global([data-column="lead"]) > .notice {
+  margin: 8px 0 14px;
 }

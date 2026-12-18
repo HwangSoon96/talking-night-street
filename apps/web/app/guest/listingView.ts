@@ -7,7 +7,16 @@ export type Listing =
   | { source: "all" }
   | { source: "kind"; kind: string; result: SearchResult }
   | { source: "wish"; text: string; reply: Reply }
-  | { source: "alternative"; items: Item[]; walkMin: number; label: string; fallback: boolean };
+  | {
+      source: "alternative";
+      items: Item[];
+      walkMin: number;
+      label: string;
+      fallback: boolean;
+      closed: ClosedShop | null;
+    };
+
+export type ClosedShop = { kind: string; name: string; status: string };
 
 export type WishChip = { key: string; label: string; kind: "tag" | "rejected"; value: string };
 
@@ -20,6 +29,7 @@ export type ListingView = {
   restHeading: string | null;
   rest: Item[];
   footnote: string | null;
+  closed: ClosedShop | null;
 };
 
 const REST_HEADING = "다른 집도 열려 있어요";
@@ -81,6 +91,7 @@ function allView(live: Item[], from: string, walkMin: number): ListingView {
     restHeading: null,
     rest: [],
     footnote: null,
+    closed: null,
   };
 }
 
@@ -94,7 +105,7 @@ function kindView(
   const word = kindWord(kind);
   const hits = liveCopies(result.items, live);
   const rest = without(live, hits);
-  const base = { me: wantedText(kind), chips: [], hits, rest, footnote: null };
+  const base = { me: wantedText(kind), chips: [], hits, rest, footnote: null, closed: null };
   if (hits.length > 0) {
     const amount = hits.length === 1 ? "한" : String(hits.length);
     return {
@@ -140,6 +151,7 @@ function wishView(
       restHeading: null,
       rest: [],
       footnote: null,
+      closed: null,
     };
   }
   const { rejectedKinds } = intentOf(reply);
@@ -155,6 +167,7 @@ function wishView(
     hits,
     rest,
     footnote: reply.fallback ? FALLBACK_NOTICE : null,
+    closed: null,
   };
   if (hits.length === 0) {
     return {
@@ -189,6 +202,7 @@ function alternativeView(
     restHeading: null,
     rest: [],
     footnote: listing.fallback ? FALLBACK_NOTICE : null,
+    closed: listing.closed,
   };
 }
 

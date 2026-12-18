@@ -2,9 +2,9 @@
   display: grid;
   grid-template-columns: 56px 1fr 56px;
   align-items: center;
-  text-align: center;
   font-size: 18px;
   font-weight: 650;
+  text-align: center;
 }
 
 .value {
@@ -17,6 +17,7 @@
   font-size: 24px;
   line-height: 1;
   text-align: center;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cardInk) 70%, transparent);
   transition: scale 0.15s ease-out;
 }
 
@@ -26,4 +27,26 @@
 
 .button:disabled {
   opacity: 0.35;
+  cursor: default;
+}
+
+:global([data-board]) .stepper {
+  margin: 10px -8px -8px;
+  font-size: 17px;
+}
+
+:global([data-kind]) .stepper {
+  grid-template-columns: 64px 1fr 64px;
+  font-size: 20px;
+}
+
+:global([data-kind]) .button {
+  height: 64px;
+  border-radius: 32px;
+}
+
+@media (max-height: 680px) {
+  :global([data-kind="wide"]) .button {
+    height: 56px;
+  }
 }

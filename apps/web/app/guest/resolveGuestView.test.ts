@@ -55,6 +55,18 @@ const rows: Row[] = [
     expected: { kind: "stopped" },
   },
   {
+    name: "수요일 밤 9시 전이면 함께 열지 정하는 중",
+    guide: guide("not_operating"),
+    now: "2026-12-22T18:00:00+09:00",
+    expected: { kind: "idle", reason: "deciding" },
+  },
+  {
+    name: "수요일 밤 9시에 정해진 뒤에는 안내 시작 전",
+    guide: guide("not_operating"),
+    now: "2026-12-23T21:00:00+09:00",
+    expected: { kind: "idle", reason: "before" },
+  },
+  {
     name: "안내 시작 전",
     guide: guide("not_operating"),
     now: NOON,

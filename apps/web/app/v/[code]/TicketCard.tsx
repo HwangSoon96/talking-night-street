@@ -1,7 +1,8 @@
 "use client";
 
 import type { Item } from "@/app/_shared/api/types";
-import { Button, clockLabel, GlassCard, SHOP_NAMES, ShopWindow } from "@/app/_shared/ui";
+import { Button, clockLabel, SHOP_NAMES, ShopWindow } from "@/app/_shared/ui";
+import glass from "@/app/_shared/ui/glass.module.css";
 import { useTicketReceipt } from "./useTicketReceipt";
 import styles from "./ArrivalScreen.module.css";
 
@@ -9,7 +10,7 @@ function PerkTear(props: { receipt: ReturnType<typeof useTicketReceipt>; receive
   const { receipt, ask, receive } = props.receipt;
   if (receipt === "received") {
     return (
-      <p role="status" className={styles.received}>
+      <p role="status">
         <b>받았어요</b>밤 {clockLabel(props.receivedAt)}
       </p>
     );
@@ -45,9 +46,11 @@ export function TicketCard(props: {
   const kind = item?.kind ?? fallback?.kind ?? "";
   const perk = item?.perk ?? null;
   return (
-    <GlassCard>
+    <div
+      className={`${glass.glass} ${styles.coupon} ${receipt.receipt === "received" ? styles.used : ""}`}
+    >
       <div className={styles.head}>
-        <ShopWindow kind={kind} lit={item !== undefined} size="m" labelled={false} />
+        <ShopWindow kind={kind} lit={item !== undefined} size="coupon" labelled={false} />
         <div>
           <b>{perk ?? name}</b>
           {perk ? name : item ? `마지막 주문은 ${clockLabel(item.last_order)}이에요` : null}
@@ -59,6 +62,6 @@ export function TicketCard(props: {
           <PerkTear receipt={receipt} receivedAt={props.now} />
         </div>
       ) : null}
-    </GlassCard>
+    </div>
   );
 }

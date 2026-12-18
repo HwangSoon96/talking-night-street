@@ -1,7 +1,7 @@
 import type { Guide } from "@/app/_shared/api/types";
-import { seoulHour } from "@/app/_shared/ui/sky";
+import { seoulHour, seoulWeekday } from "@/app/_shared/ui/sky";
 
-export type IdleReason = "before" | "ended" | "outside";
+export type IdleReason = "deciding" | "before" | "ended" | "outside";
 
 export type GuestView =
   | { kind: "loading" }
@@ -13,8 +13,18 @@ export type GuestView =
   | { kind: "list" };
 
 const MORNING_STARTS_AT_HOUR = 6;
+const MONDAY = 1;
+const WEDNESDAY = 3;
+const DECIDED_AT_HOUR = 21;
+
+function isDeciding(now: string): boolean {
+  const weekday = seoulWeekday(now);
+  if (weekday === WEDNESDAY) return seoulHour(now) < DECIDED_AT_HOUR;
+  return weekday >= MONDAY && weekday < WEDNESDAY;
+}
 
 function idleReasonBeforeOperating(now: string): IdleReason {
+  if (isDeciding(now)) return "deciding";
   return seoulHour(now) < MORNING_STARTS_AT_HOUR ? "ended" : "before";
 }
 

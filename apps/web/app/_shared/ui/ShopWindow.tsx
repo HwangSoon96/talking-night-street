@@ -4,18 +4,24 @@ import { Icon, kindIcon } from "./Icon";
 import { kindLabel } from "./format";
 import styles from "./ShopWindow.module.css";
 
+export type WindowSize = "s" | "m" | "l" | "hero" | "coupon";
+
 export function ShopWindow({
   kind,
   lit,
-  size = "m",
+  size,
   labelled = true,
+  className,
 }: {
   kind: string;
   lit: boolean;
-  size?: "s" | "m" | "l";
+  size?: WindowSize;
   labelled?: boolean;
+  className?: string;
 }) {
-  const classes = `${styles.window} ${styles[size]} ${lit ? "" : styles.off}`;
+  const classes = [styles.window, size ? styles[size] : "", lit ? "" : styles.off, className]
+    .filter(Boolean)
+    .join(" ");
   return (
     <span
       className={classes}

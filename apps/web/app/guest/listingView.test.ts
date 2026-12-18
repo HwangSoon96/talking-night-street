@@ -79,10 +79,28 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
       items: [noodle],
       walkMin: 8,
       label: "국수집",
+      closed: null,
     };
     expect(describeListing({ ...listing, fallback: true }, [noodle], where).footnote).toBe(
       "지금은 정해 둔 문장으로 답해 드려요",
     );
     expect(describeListing({ ...listing, fallback: false }, [noodle], where).footnote).toBeNull();
+  });
+
+  it("방금 닫힌 가게는 대안 목록 끝에 닫힌 줄로 남긴다", () => {
+    const closed = { kind: "korean", name: "한식집", status: "만석" };
+    const view = describeListing(
+      {
+        source: "alternative",
+        items: [noodle],
+        walkMin: 8,
+        label: "국수집",
+        fallback: false,
+        closed,
+      },
+      [noodle],
+      where,
+    );
+    expect(view.closed).toEqual(closed);
   });
 });

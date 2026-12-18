@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ShopId } from "@/app/_shared/api/types";
 import { shopName, startLabel } from "./geometry";
 import { KakaoMapView } from "./KakaoMapView";
@@ -13,6 +13,8 @@ export type WalkMapProps = {
   from: string;
   target: ShopId;
   goneShop?: ShopId;
+  goneReason?: string;
+  lastOrder?: string;
   openShops: ShopId[];
   light?: boolean;
 };
@@ -42,46 +44,75 @@ function useKakaoSdk(key: string | undefined): SdkState {
   return state;
 }
 
-export function WalkMap({ from, target, goneShop, openShops, light }: WalkMapProps) {
+function useWideScreen() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const measure = () => setWide(node.closest('[data-kind="wide"]') !== null);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return { ref, wide };
+}
+
+export function WalkMap({
+  from,
+  target,
+  goneShop,
+  goneReason,
+  lastOrder,
+  openShops,
+  light,
+}: WalkMapProps) {
   const key = process.env.NEXT_PUBLIC_KAKAO_JS_KEY || undefined;
   const sdk = useKakaoSdk(key);
+  const { ref, wide } = useWideScreen();
   const showsSketch = !(key && sdk.status === "ready");
   const reason = !key ? NO_KEY_REASON : sdk.status === "failed" ? FAILED_REASON : LOADING_REASON;
 
   return (
     <div
+      ref={ref}
       role="region"
       aria-label={`${shopName(target)}까지 가는 길 지도`}
-      className={styles.region}
+      className={`${styles.region} ${light ? styles.light : ""}`}
     >
       {key && sdk.status === "ready" ? (
         <KakaoMapView
+          wide={wide}
           maps={sdk.maps}
           from={from}
           target={target}
           goneShop={goneShop}
+          goneReason={goneReason}
+          lastOrder={lastOrder}
           openShops={openShops}
         />
       ) : (
-        <>
-          <div className={styles.sketch}>
-            <SketchMap
-              from={from}
-              target={target}
-              goneShop={goneShop}
-              openShops={openShops}
-              light={light}
-            />
-          </div>
-        </>
+        <SketchMap
+          wide={wide}
+          from={from}
+          target={target}
+          goneShop={goneShop}
+          goneReason={goneReason}
+          lastOrder={lastOrder}
+          openShops={openShops}
+          light={light}
+        />
       )}
       <p className={styles.vh}>
         {startLabel(from)}에서 약 {routeMeters(from, target)}m
       </p>
       <div className={styles.notes} data-notes>
         {showsSketch ? <span>{reason}</span> : null}
-        <span>가게 위치는 가상이에요</span>
-        <span>© OpenStreetMap contributors</span>
+        <span className={styles.source}>
+          <span>가게 위치는 가상이에요</span>
+          <span>© OpenStreetMap contributors</span>
+        </span>
       </div>
     </div>
   );

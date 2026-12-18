@@ -1,7 +1,9 @@
 .board {
+  --win-size: 72px;
+  --win-radius: 23px;
   display: flex;
+  flex: 1 0 236px !important;
   flex-direction: column;
-  min-height: 236px;
   max-height: 372px;
   margin-top: 18px;
   padding: 24px;
@@ -21,20 +23,60 @@
   letter-spacing: -0.035em;
 }
 
-.state {
-  display: block;
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+.lead {
+  margin-top: auto;
 }
 
-.value {
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  font-size: 16px;
+}
+
+.n {
+  display: block;
   margin: 0 0 6px -4px;
-  font-size: 64px;
+  font-size: 88px;
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.05em;
   font-variant-numeric: tabular-nums;
+}
+
+.n small {
+  margin-left: 4px;
+  font-size: 30px;
+  letter-spacing: -0.03em;
+}
+
+.word {
+  margin-left: -2px;
+  font-size: 52px;
+  letter-spacing: -0.045em;
+}
+
+.amount {
+  font-size: 44px;
+}
+
+.roll {
+  --n: var(--n1);
+  position: relative;
+  transition: --n 0.8s ease-out;
+}
+
+.roll::before {
+  counter-reset: n var(--n);
+  content: counter(n);
+}
+
+@starting-style {
+  .roll {
+    --n: var(--n0);
+  }
 }
 
 .foot {
@@ -44,6 +86,7 @@
 }
 
 .on {
+  padding: 20px 24px;
   background:
     radial-gradient(46% 44% at 19% 15%, rgb(255 190 88 / 0.4), transparent),
     linear-gradient(155deg, var(--spec), transparent 42%), var(--glass);
@@ -51,4 +94,328 @@
     inset 0 0 0 1px rgb(255 222 155 / 0.42),
     inset 0 1.5px 0 rgb(255 242 212 / 0.65),
     0 22px 60px -20px rgb(255 178 70 / 0.45);
+}
+
+.on .lamp {
+  --win-size: 62px;
+  --win-radius: 20px;
+  background: radial-gradient(
+    110% 100% at 50% 100%,
+    rgb(255 208 112 / 0.85),
+    rgb(255 196 92 / 0.42) 85%
+  );
+  color: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 232 180 / 0.8),
+    inset 0 1.5px 0 #fff2d4,
+    0 0 44px 6px rgb(255 186 84 / 0.5);
+}
+
+:global([data-lt]) .on {
+  background:
+    radial-gradient(46% 44% at 19% 15%, rgb(255 190 88 / 0.5), transparent),
+    linear-gradient(155deg, var(--spec), transparent 42%), var(--glass);
+  box-shadow:
+    inset 0 0 0 1.5px rgb(168 100 0 / 0.7),
+    0 22px 50px -22px rgb(190 110 0 / 0.5);
+}
+
+:global([data-lt]) .on .lamp {
+  background: linear-gradient(#ffdd85, #ffbe45);
+  color: #10192b;
+  box-shadow:
+    inset 0 0 0 1.5px #a86400,
+    inset 0 2px 0 rgb(255 255 255 / 0.7),
+    0 6px 16px -6px rgb(190 110 0 / 0.6);
+}
+
+.offs {
+  box-shadow: inset 0 0 0 2.5px var(--cardInk) !important;
+}
+
+.kept {
+  box-shadow: inset 0 0 0 2.5px var(--cardInk);
+}
+
+.ask {
+  flex-basis: 190px !important;
+  margin-top: 14px;
+  padding: 16px 22px;
+}
+
+.run {
+  --p: var(--p1);
+  position: relative;
+  height: 26px;
+  margin-top: 14px;
+  transition: --p 0.8s ease-in-out;
+}
+
+.run::before {
+  content: "";
+  position: absolute;
+  inset: 7px 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--cardInk) 42%, transparent) var(--p),
+    #ffcb6b var(--p)
+  );
+  mask: repeating-linear-gradient(
+    90deg,
+    #000 0 3px,
+    transparent 3px calc((100% - 3px) / var(--k, 33))
+  );
+}
+
+:global([data-lt]) .run::before {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--cardInk) 42%, transparent) var(--p),
+    #b06800 var(--p)
+  );
+}
+
+.run::after {
+  content: "";
+  position: absolute;
+  left: var(--p);
+  top: 0;
+  width: 4px;
+  height: 26px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--cardInk);
+}
+
+.ends {
+  display: flex;
+  justify-content: space-between;
+  margin: 2px 0 10px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.amt {
+  position: relative;
+  height: 26px;
+  margin-top: 10px;
+}
+
+.amt::before {
+  content: "";
+  position: absolute;
+  inset: 8px 0;
+  border-radius: 5px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent var(--a),
+      color-mix(in srgb, var(--cardInk) 85%, transparent) var(--a) var(--b),
+      transparent var(--b)
+    ),
+    color-mix(in srgb, var(--cardInk) 22%, transparent);
+}
+
+.amt i {
+  position: absolute;
+  top: 0;
+  left: var(--c);
+  width: 4px;
+  height: 26px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--cardInk);
+  box-shadow: 0 0 0 2px var(--solid);
+}
+
+:global([data-in="open"]) .lamp,
+:global([data-in="reopen"]) .lamp {
+  transition:
+    filter 0.65s var(--lamp),
+    opacity 0.3s,
+    scale 0.45s var(--soft);
+  transition-delay: 0s;
+}
+
+@starting-style {
+  :global([data-in="open"]) .lamp,
+  :global([data-in="reopen"]) .lamp {
+    filter: brightness(0.4) saturate(0.2);
+  }
+}
+
+:global([data-in="off"]) .lamp {
+  animation: dim 0.7s both;
+}
+
+:global([data-screen="owner"][data-in="page"]) .board {
+  transition:
+    opacity 0.3s ease-out,
+    translate 0.3s ease-out;
+  transition-delay: 0.14s;
+}
+
+@starting-style {
+  :global([data-screen="owner"][data-in="page"]) .board {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+@keyframes dim {
+  0% {
+    filter: brightness(1.6);
+  }
+
+  25% {
+    filter: brightness(1);
+    opacity: 0.3;
+  }
+
+  50% {
+    opacity: 0.85;
+  }
+
+  70% {
+    opacity: 0.35;
+  }
+
+  100% {
+    opacity: 1;
+  }
+}
+
+:global([data-now]) .roll,
+:global([data-now]) .run {
+  transition: none !important;
+}
+
+@media (max-height: 730px) {
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .board {
+    --win-size: 54px;
+    --win-radius: 18px;
+    flex-basis: 200px !important;
+    margin-top: 12px;
+    padding: 18px 22px;
+  }
+
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .on .lamp {
+    --win-size: 54px;
+    --win-radius: 18px;
+  }
+
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .n {
+    font-size: 70px;
+  }
+
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .word {
+    font-size: 46px;
+  }
+
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .ends {
+    display: none;
+  }
+
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .run {
+    margin: 8px 0 6px;
+  }
+
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .ask {
+    flex-basis: 172px !important;
+    padding: 12px 20px;
+  }
+
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .ask .n {
+    font-size: 58px;
+  }
+}
+
+:global([data-kind]) .board {
+  --win-size: 76px;
+  --win-radius: 24px;
+  padding: 28px 30px;
+}
+
+:global([data-kind]) .on .lamp {
+  --win-size: 76px;
+  --win-radius: 24px;
+}
+
+:global([data-kind]) .who {
+  font-size: 24px;
+}
+
+:global([data-kind]) .n {
+  font-size: 132px;
+}
+
+:global([data-kind]) .n small {
+  font-size: 40px;
+}
+
+:global([data-kind]) .word {
+  font-size: 62px;
+}
+
+:global([data-kind]) .amount {
+  font-size: 56px;
+}
+
+:global([data-kind]) .foot {
+  font-size: 21px;
+}
+
+:global([data-kind]) .ends {
+  font-size: 18px;
+}
+
+:global([data-kind="tall"]) .board {
+  max-height: 430px;
+}
+
+:global([data-kind="wide"]) :global([data-column="lead"]) > .board {
+  flex: 1 0 auto !important;
+  max-height: none;
+  margin: 12px 0;
+  padding: 22px 28px !important;
+}
+
+:global([data-kind="wide"]) :global([data-column="main"]) > .board {
+  min-height: 300px;
+}
+
+@media (max-height: 680px) {
+  :global([data-kind="wide"]) .n {
+    font-size: 92px;
+  }
+
+  :global([data-kind="wide"]) .board,
+  :global([data-kind="wide"]) .on {
+    padding: 18px 22px;
+  }
+
+  :global([data-kind="wide"]) .word {
+    font-size: 48px;
+  }
+
+  :global([data-kind="wide"]) .board,
+  :global([data-kind="wide"]) .on .lamp {
+    --win-size: 54px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  :global([data-screen="owner"]) .board {
+    --win-size: 48px;
+    --win-radius: 16px;
+    flex: 1 0 auto !important;
+    max-height: none;
+    margin-top: 12px;
+    padding: 16px 22px;
+  }
+
+  :global([data-screen="owner"]) .on .lamp {
+    --win-size: 48px;
+    --win-radius: 16px;
+  }
 }

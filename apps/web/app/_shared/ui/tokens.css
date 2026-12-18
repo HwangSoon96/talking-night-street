@@ -4,7 +4,32 @@
   box-sizing: border-box;
 }
 
+@property --t {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --n {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --i {
+  syntax: "<integer>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@property --p {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+
 html {
+  --vt: 0.22s;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   background: #0b1a4a;
@@ -73,12 +98,19 @@ input {
   color: inherit;
 }
 
+svg {
+  display: block;
+  flex: none;
+}
+
 button {
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
+  text-align: inherit;
+  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 

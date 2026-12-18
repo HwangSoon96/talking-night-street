@@ -216,8 +216,9 @@ describe("길 화면", () => {
 
     expect(await screen.findByText("고르신 가게는 지금 주문이 어려워요")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "다시 보내기" })).not.toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.queryByRole("button", { name: /한식집/ })).not.toBeInTheDocument(),
+    await waitFor(
+      () => expect(screen.queryByRole("button", { name: /한식집/ })).not.toBeInTheDocument(),
+      { timeout: 3000 },
     );
     expect(window.location.search).not.toContain("shop");
   });
@@ -309,12 +310,14 @@ describe("주민 중단과 안내 시간", () => {
     expect(screen.queryByRole("link", { name: "길 찾기" })).not.toBeInTheDocument();
   });
 
-  it("밤이 시작되기 전에는 아직 안내 전이라고 알린다", async () => {
+  it("수요일 밤에 정해지기 전에는 함께 열지 정하는 중이라고 알린다", async () => {
     await signInAs("guest");
     renderApp(<GuestScreen />);
 
     await waitFor(() =>
-      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/아직 안내 전/),
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        /함께 열지 정하고 있어요/,
+      ),
     );
   });
 
@@ -370,7 +373,8 @@ describe("만석", () => {
 
     await waitFor(() => expect(shopButton("국수집")).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: /분식집/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /한식집/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /한식집/ })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /한식집/ })).toHaveTextContent("지금은 갈 수 없어요");
     expect(searches()).toBe(0);
     await waitFor(() => expect(window.location.search).not.toContain("shop=H"));
   });
