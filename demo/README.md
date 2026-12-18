@@ -2,7 +2,7 @@
 
 | 위치 | 내용 | 담당 |
 |---|---|---|
-| [`web/`](web/README.md) | 지금 쓰는 화면. 시연도 여기서 한다 | C |
+| [`web/`](web/README.md) | `apps/web`으로 옮기기 전 목업. 서버에 이어지지 않는다. 시연은 [`apps/web`](../apps/web/README.md)에서 한다 | C |
 | `api/`, `core/`, `agent/`, `tests/`, `fixtures/`, `data/` | 서버와 자료 | A, B |
 | `service.html`, `office.html`, `server.mjs`, `vendor/` | `web/`으로 옮기기 전 원본. 비교용이고 고치지 않는다 | |
 | `archive/` | 이전 기획의 데모와 앞 단계 시안 | |
