@@ -16,7 +16,8 @@ Codex는 이 파일을, Claude Code는 `CLAUDE.md`를 거쳐 이 파일을 읽�
 
 1. `docs/PRD.md`: 최신 요구사항. 작업을 시작하기 전에 반드시 읽는다
 2. `docs/design-system.md`: 화면을 고치기 전에 읽는다. 눈으로 보는 기준은 `demo/web`이다
-3. `docs/data-sources.md`, `docs/mock-data.md`: 숫자를 쓰거나 데이터를 바꾸기 전에 읽는다
+3. `docs/frontend-architecture.md`: `apps/web`이나 `demo/web`의 코드나 의존성을 바꾸기 전에 읽는다. React 전환의 의존성, 순서, 규칙, 상태를 둘 곳을 정한다
+4. `docs/data-sources.md`, `docs/mock-data.md`: 숫자를 쓰거나 데이터를 바꾸기 전에 읽는다
 
 - `docs/3_prd_v2_2.md`는 최초 원본이다. 비교용으로만 읽고 수정하지 않는다.
 - v2.2 이전 PRD와 통합기획은 저장소에서 지웠다. F 번호(F0~F9)의 원래 설명이 필요하면 `git show cdda9e5:말하는밤골목_PRD.md`로 본다.
@@ -61,11 +62,11 @@ Codex는 이 파일을, Claude Code는 `CLAUDE.md`를 거쳐 이 파일을 읽�
 |-|-|-|
 | A · 나경 | `feat/agent` | `demo/agent/`, `demo/core/`, `demo/api/main.py` |
 | B · 태순 | `feat/ops` | `demo/api/ops/`, `demo/api/collect/`, `demo/data/` |
-| C · 정민 | `feat/web` | `demo/web/` |
+| C · 정민 | `feat/web` | `apps/web/`, `demo/web/` |
 
 - 담당 영역을 우선하되 필요한 연관 작업은 허용한다. 다른 담당 범위를 고쳤으면 PR의 `다른 담당자에게 미치는 영향`에 적는다.
-- 테스트는 고친 코드의 담당을 따른다. 서버는 `demo/tests/test_agent*`(A), `demo/tests/test_ops*`(B), 웹은 `demo/web`의 `*.test.ts(x)`(C)다.
-- 화면 구조는 `demo/web/README.md`에 있다. `demo/*.html`은 `demo/web`으로 옮기기 전 원본이고, `demo/archive/`와 `apps/web/`은 이전 작업이라 고치지 않는다.
+- 테스트는 고친 코드의 담당을 따른다. 서버는 `demo/tests/test_agent*`(A), `demo/tests/test_ops*`(B), 웹은 `apps/web`과 `demo/web`의 `*.test.ts(x)`(C)다.
+- React로 만든 화면은 `apps/web/`에 있고 구조는 `apps/web/README.md`, 규칙은 `docs/frontend-architecture.md`에 있다. `demo/web`은 옮기기 전 목업, `demo/*.html`은 그 원본이다. `demo/archive/`는 이전 작업이라 고치지 않는다.
 
 ## 브랜치
 
@@ -91,9 +92,9 @@ Codex는 이 파일을, Claude Code는 `CLAUDE.md`를 거쳐 이 파일을 읽�
 
 ## 코드
 
-- 같은 판정과 계산은 한 곳에만 둔다. 사장님의 미리 보기와 실제 판정이 달라지면 안 되기 때문이다. 지금 화면은 `demo/web/screens/service/state.js`를 쓰고, 서버에 이으면 PRD 2절에 따라 Python(`demo/core/`)으로 옮긴다.
+- 같은 판정과 계산은 한 곳에만 둔다. 사장님의 미리 보기와 실제 판정이 달라지면 안 되기 때문이다. PRD 2절에 따라 Python(`demo/core/`)에 두고 화면은 서버가 준 값을 보여 준다. 기존 화면의 `demo/web/screens/service/state.js`에 있는 계산은 React로 옮기지 않으며, 전환이 끝나면 지운다.
 - 판정, 집계, 시간 경계를 바꾸면 테스트로 확인한다. 화면은 브라우저에서 확인한다.
-- 요청한 범위 안의 리팩터링, 파일 분리, 라이브러리 선택은 스스로 정한다. 제출 전에는 시연 흐름을 깨지 않는 작은 변경을 먼저 고른다.
+- 요청한 범위 안의 리팩터링, 파일 분리, 라이브러리 선택은 스스로 정한다. 제출 전에는 시연 흐름을 깨지 않는 작은 변경을 먼저 고른다. `demo/web`의 React 전환은 예외로, `docs/frontend-architecture.md`의 순서대로 주소나 탭 단위로 바꾸고 새 화면이 끝난 기준을 통과하기 전에는 기존 화면을 지우지 않는다.
 
 ### 코드에 주석을 쓰지 않는다
 
@@ -107,7 +108,8 @@ Codex는 이 파일을, Claude Code는 `CLAUDE.md`를 거쳐 이 파일을 읽�
 
 | 고친 곳 | 위치 | 명령 |
 |-|-|-|
-| 웹 | `demo/web` | `npx eslint . && npx vitest run && npm run build` |
+| 웹 | `apps/web` | `npm run lint && npm test && npm run build` |
+| 목업 | `demo/web` | `npx eslint . && npx vitest run && npm run build` |
 | 서버 | `demo` | `python -m pytest -q` |
 
 - 기본 테스트는 외부 API를 부르지 않는다. DB 테스트는 `TEST_DATABASE_URL`이 있을 때만 돌고 변경을 롤백한다. Claude 실제 호출(`RUN_CLAUDE_TEST=1`)은 유료라 필요할 때만 돌린다.
