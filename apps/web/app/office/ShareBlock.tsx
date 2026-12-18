@@ -3,7 +3,7 @@
 import { useRef } from "react";
 import { joinUrl } from "@/app/_shared/session/links";
 import { useSession } from "@/app/_shared/session/store";
-import { Button, QrCode, useCopy } from "@/app/_shared/ui";
+import { QrCode, useCopy } from "@/app/_shared/ui";
 import styles from "./office.module.css";
 
 export function guestUrl(
@@ -31,7 +31,7 @@ export function ShareBlock({ shareUrl }: { shareUrl: string | null }) {
   const heading = <h2 id="share-title">손님에게 이 링크를 알려 주세요</h2>;
   if (shareUrl === null)
     return (
-      <section className={styles.section} aria-labelledby="share-title">
+      <section className={styles.sec} aria-labelledby="share-title">
         {heading}
         <p>수요일 밤 9시에 조건이 맞으면 당일 공유 링크가 생겨요.</p>
       </section>
@@ -39,14 +39,14 @@ export function ShareBlock({ shareUrl }: { shareUrl: string | null }) {
   const url = guestUrl(shareUrl, { spaceId, invite });
   if (url === null)
     return (
-      <section className={styles.section} aria-labelledby="share-title">
+      <section className={styles.sec} aria-labelledby="share-title">
         {heading}
         <p>링크는 공간을 연 기기의 시연 시작 화면에서 만들어져요.</p>
       </section>
     );
 
   return (
-    <section className={styles.section} aria-labelledby="share-title">
+    <section className={styles.sec} aria-labelledby="share-title">
       {heading}
       <p>단체 채팅방, 야장 안내판, 가게 문에 쓸 수 있어요.</p>
       <div className={styles.share}>
@@ -59,10 +59,16 @@ export function ShareBlock({ shareUrl }: { shareUrl: string | null }) {
             {url}
           </code>
           <div className={`${styles.acts} ${styles.noprint}`}>
-            <Button variant="main" onClick={() => void copy(url, address.current)}>
+            <button
+              type="button"
+              className={`${styles.bt} ${styles.main}`}
+              onClick={() => void copy(url, address.current)}
+            >
               링크 복사하기
-            </Button>
-            <Button onClick={() => window.print()}>QR 인쇄하기</Button>
+            </button>
+            <button type="button" className={styles.bt} onClick={() => window.print()}>
+              QR 인쇄하기
+            </button>
           </div>
           <p role="status" className={styles.copyNotice}>
             {notice}

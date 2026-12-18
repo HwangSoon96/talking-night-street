@@ -5,7 +5,7 @@ import { Tag } from "./Tag";
 
 export function HowCounted() {
   return (
-    <section className={styles.section}>
+    <section className={styles.sec}>
       <Fold summary="이렇게 세었어요">
         <ul className={styles.how}>
           <li>

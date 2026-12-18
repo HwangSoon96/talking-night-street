@@ -347,7 +347,8 @@
 - 하룻밤으로는 "더 보기"까지만 제안하고, 가게 모집 같은 결정은 한 달 보기에서 제안한다. 안건은 사람이 눌러야 담긴다.
 - 매출 합계는 3곳 이상 적었을 때만 구간으로 보인다. 화면에는 가게별 매출 값을 넘기지 않는다.
 - 지하철 승차 자료는 5일 늦게 올라온다([OA-21224](https://data.seoul.go.kr/dataList/OA-21224/S/1/datasetView.do)). 그 밤의 값 대신 채워질 날짜를 적는다.
-- A4 인쇄는 밝은 바탕으로 바뀌고, 접어 둔 표와 세는 법을 펼친다.
+- A4 인쇄는 밝은 바탕으로 바뀌고, 접어 둔 표와 세는 법을 펼친다. 시간표의 켜짐과 꺼짐 칸은 배경 인쇄를 끈 브라우저에서도 나와야 한다.
+- 보고서 맨 위에 날짜와 회차를 적는다. 같은 날짜로 시연을 반복하면 회차로 구분한다.
 - 참고: [시애틀 도심협회](https://downtownseattle.org/programs-services/research/downtown-dashboard/)(숫자마다 설명과 출처), [Sellora](https://www.behance.net/gallery/258676001/Sellora-Seller-Analytics-SaaS-Web-iOS)(한 칸이 한 건), [Atrium](https://www.behance.net/gallery/258997273/Atrium-Agent-AI-Executive-Office-SaaS-Dashboard)(한 문장 요약으로 시작).
 
 **시안의 한계:** 가게와 손님 기록, 한 달 치 숫자는 모두 가상이다. 서버와 연결하지 않았다.

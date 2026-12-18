@@ -16,15 +16,23 @@ function nameOf(report: Report, shopId: string): string {
   return report.confirmed_shops.find((shop) => shop.id === shopId)?.name ?? "가게";
 }
 
+function laterLabel(from: string, to: string): string {
+  const minutes = Math.round((Date.parse(to) - Date.parse(from)) / 60_000);
+  return minutes < 1 ? "1분 안에" : `${minutes}분 뒤`;
+}
+
 function handedOver(report: Report): Says | null {
+  if (report.lost_sessions !== 1) return null;
   const events = report.timeline?.events ?? [];
   const lost = events.find((event) => event.type === "unmet");
-  const taken = events.find((event) => event.type === "alternative_arrive");
-  if (!lost || !taken) return null;
-  const minutes = Math.round((Date.parse(taken.at) - Date.parse(lost.at)) / 60_000);
+  if (!lost) return null;
+  const taken = events.find(
+    (event) => event.type === "alternative_arrive" && Date.parse(event.at) >= Date.parse(lost.at),
+  );
+  if (!taken) return null;
   return {
     title: `${josa(nameOf(report, lost.shop_id), "이", "가")} 놓친 손님을 ${josa(nameOf(report, taken.shop_id), "이", "가")} 이어받았어요`,
-    sub: `그 손님은 ${minutes}분 뒤 ${nameOf(report, taken.shop_id)}에 도착했어요. 도착은 가게 QR로 확인했고, 결제했는지는 몰라요.`,
+    sub: `그 손님은 ${laterLabel(lost.at, taken.at)} ${nameOf(report, taken.shop_id)}에 도착했어요. 도착은 가게 QR로 확인했고, 결제했는지는 몰라요.`,
   };
 }
 
@@ -51,12 +59,21 @@ function fromTotals(report: Report): Says {
   };
 }
 
+export function isNotTogether(report: Report): boolean {
+  return report.phase !== "collecting" && report.confirmed_shops.length === 0;
+}
+
 export function alleySays(report: Report): Says {
   const shops = report.confirmed_shops.length;
   if (report.phase === "collecting")
     return {
       title: "아직 함께 열 가게를 모으고 있어요",
-      sub: "조건이 맞으면 수요일 밤 9시에 알려 드려요.",
+      sub: "조건이 맞으면 수요일 밤 9시에 정해져요.",
+    };
+  if (isNotTogether(report))
+    return {
+      title: "이번 금요일은 함께 열지 않아요",
+      sub: "조건이 맞는 가게가 모자랐어요. 손님에게 알릴 것은 없어요.",
     };
   if (report.phase === "confirmed")
     return {
