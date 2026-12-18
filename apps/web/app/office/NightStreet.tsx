@@ -33,6 +33,7 @@ export function NightStreet({ report, night }: { report: Report; night: string }
   return (
     <section className={styles.sec} aria-labelledby="street-title">
       <h2 id="street-title">그 밤의 거리</h2>
+      <p>손님 수는 거리가 얼마나 붐볐는지에 따라서도 달라져요. 다른 밤과 견줄 때 함께 봐요.</p>
       <div className={styles.two}>
         <div className={styles.fact}>
           <h3>야장 혼잡</h3>

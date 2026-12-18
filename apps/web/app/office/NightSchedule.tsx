@@ -79,6 +79,12 @@ function prefersStill(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+const HEADING_NOTE: Record<ScheduleMode, string> = {
+  plan: "밤 10시부터 자정까지",
+  live: "아래에서 시각을 옮겨 볼 수 있어요",
+  morning: "밤 10시부터 자정까지. 언제 어느 가게가 손님을 놓치고 이어받았는지 봐요",
+};
+
 export function NightSchedule({
   night,
   report,
@@ -229,7 +235,7 @@ export function NightSchedule({
         <div className={styles.hd}>
           <h2 id="night-title">{nightLabel(night)}</h2>
           <p>
-            {mode === "live" ? "아래에서 시각을 옮겨 볼 수 있어요" : "밤 10시부터 자정까지"}
+            {HEADING_NOTE[mode]}
           </p>
         </div>
         <div className={styles.tl} ref={frame}>

@@ -293,6 +293,41 @@ describe("OfficeScreen: 상인회 보고서", () => {
     expect(keyNumber("unmet")).toHaveTextContent("다음 밤에는 한식 가게를 한 곳 더 모아요");
   });
 
+  it("끝난 밤은 보고서에 담긴 것, 나온 곳, 중요한 까닭을 숫자보다 먼저 설명한다", async () => {
+    await playNightToFinish();
+    show();
+    const guide = await screen.findByRole("region", { name: "이 보고서는 왜 보나요" });
+    const numbers = screen.getByRole("heading", { name: "먼저 볼 숫자와 다음에 할 일" });
+
+    for (const term of ["무엇이 담겼나요", "어디서 나왔나요", "왜 중요한가요"])
+      expect(within(guide).getByText(term)).toBeInTheDocument();
+    expect(guide).toHaveTextContent("가상 기록");
+    expect(guide.compareDocumentPosition(numbers)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it("먼저 볼 숫자마다 나온 곳과 중요한 까닭을 적는다", async () => {
+    await playNightToFinish();
+    show();
+    await screen.findByRole("heading", { name: "먼저 볼 숫자와 다음에 할 일" });
+
+    for (const key of ["alternative", "unmet", "fulfillment", "sales"]) {
+      expect(within(keyNumber(key)).getByText("어디서 나왔나요")).toBeInTheDocument();
+      expect(within(keyNumber(key)).getByText("왜 중요한가요")).toBeInTheDocument();
+    }
+    expect(keyNumber("unmet")).toHaveTextContent("다른 음식을 먹으러 간 손님도 들어 있어요");
+  });
+
+  it("함께 열지 않은 밤에는 함께 연 밤의 보고서 설명을 보이지 않는다", async () => {
+    await signInAs("host");
+    drivePledge("H", 4);
+    driveStep("settle");
+    await signInAs("office");
+    show();
+    await screen.findByRole("heading", { level: 1, name: "이번 금요일은 함께 열지 않아요" });
+
+    expect(screen.queryByText("이 보고서는 왜 보나요")).not.toBeInTheDocument();
+  });
+
   it("확정된 밤은 손님에게 알릴 링크를 명단과 시간표보다 먼저 보여 준다", async () => {
     await signInAs("host");
     drivePledge("H", 3);

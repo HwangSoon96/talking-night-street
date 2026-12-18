@@ -28,6 +28,14 @@ export function KeyNumbers({ report }: { report: Report }) {
             <p className={row.empty ? styles.keyEmpty : styles.keyValue}>{row.value}</p>
             <Blocks share={row.share} />
             {row.detail ? <p className={styles.keyDetail}>{row.detail}</p> : null}
+            <p className={styles.keySource}>
+              <b>어디서 나왔나요</b>
+              {row.source}
+            </p>
+            <p className={styles.keyWhy}>
+              <b>왜 중요한가요</b>
+              {row.why}
+            </p>
             <p className={styles.keyNext}>
               <b>다음에 할 일</b>
               {row.next}
