@@ -1,0 +1,50 @@
+.mark {
+  flex: none;
+  display: grid;
+}
+
+.window {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
+  background: radial-gradient(
+    110% 100% at 50% 108%,
+    rgb(255 204 104 / 0.46),
+    rgb(255 214 130 / 0.17) 80%
+  );
+  color: #ffe9b8;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 222 155 / 0.46),
+    inset 0 1.5px 0 rgb(255 242 212 / 0.7),
+    0 0 22px rgb(255 186 84 / 0.2);
+  transition:
+    filter 0.65s var(--lamp),
+    background 0.3s,
+    box-shadow 0.3s;
+}
+
+.window svg {
+  width: 58%;
+  height: 58%;
+}
+
+.s {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+}
+
+.l {
+  width: 72px;
+  height: 72px;
+  border-radius: 23px;
+}
+
+.off {
+  background: color-mix(in srgb, var(--cardInk) 6%, transparent);
+  color: color-mix(in srgb, var(--cardInk) 78%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cardInk) 42%, transparent);
+}

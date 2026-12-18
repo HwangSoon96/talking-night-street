@@ -1,0 +1,27 @@
+export type PledgeStatus = "briefing" | "resting" | "editing" | "reviewing" | "saving" | "saved";
+
+export type PledgeEvent =
+  | "accept"
+  | "rest"
+  | "reconsider"
+  | "previewed"
+  | "edit"
+  | "save"
+  | "saved"
+  | "conflict"
+  | "failed"
+  | "revise"
+  | "suggest";
+
+const NEXT: Record<PledgeStatus, Partial<Record<PledgeEvent, PledgeStatus>>> = {
+  briefing: { accept: "editing", rest: "resting", suggest: "editing" },
+  resting: { reconsider: "briefing", suggest: "editing" },
+  editing: { previewed: "reviewing", suggest: "editing", edit: "editing" },
+  reviewing: { edit: "editing", save: "saving", suggest: "editing" },
+  saving: { saved: "saved", conflict: "editing", failed: "reviewing" },
+  saved: { revise: "editing", suggest: "editing" },
+};
+
+export function transition(status: PledgeStatus, event: PledgeEvent): PledgeStatus {
+  return NEXT[status][event] ?? status;
+}

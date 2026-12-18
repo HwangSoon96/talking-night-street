@@ -1,0 +1,50 @@
+.label {
+  padding: 0 8px 6px;
+  font-size: 17px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.options {
+  display: flex;
+  gap: 8px;
+}
+
+.option {
+  position: relative;
+  flex: 1;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.face {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  padding: 6px 10px;
+  border-radius: 26px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cardInk) 55%, transparent);
+  font-size: 17px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.input:checked + .face {
+  background: var(--btn);
+  color: var(--btnInk);
+  box-shadow: none;
+}
+
+.input:focus-visible + .face {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 6px var(--focus-edge);
+}

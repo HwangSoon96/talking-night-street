@@ -217,14 +217,14 @@ npm run dev
 
 - **미충족 집계:** (1) 손님이 선택한 가게가 만석/소진/마감으로 바뀌고 동업종 대안이 없을 때 자동 +1, (2) 손님이 직접 검색했으나 결과가 0건일 때(단, 미확인 점포로 인한 0건은 `unknown`으로 분리).
 - **중복 제거 단순화:** 검색 및 미충족 집계는 `(space_id, epoch, night, device_id, kind)` 기준 **밤당 1회**로 단순화한다.
-- **경로 귀속:** 같은 공간·밤·기기에서 도착 점포와 일치하는 가장 최근의 선행 길 찾기(`route`)에 연결한다. 대안 방문 분모는 선택 점포가 불가 상태로 바뀐 고유 세션, 분자는 이후 다른 점포 길 찾기 → 해당 매장 도착 QR까지 완료한 세션이다.
+- **경로 귀속:** 같은 공간·밤·기기에서 도착 점포와 일치하는 가장 최근의 선행 길 찾기(`route`)에 연결한다. 대안 방문 분모는 선택 점포가 불가 상태로 바뀐 고유 세션, 분자는 이후 다른 점포 길 찾기 → 해당 매장 도착 QR까지 완료한 세션이다. 한 세션이 같은 업종에서 여러 번 선택을 잃으면 가장 최근에 잃은 뒤를 기준으로 센다.
 - **상인회 보고서 집계:** 개인 비용·개별 가게 매출은 절대 노출하지 않고, 확정 참여 명단 + 당일 공유 링크 + 골목 합계 매출 구간(`alley_sales_total`) + 그 밤의 인구·승차 요약(`night_crowd_summary`)을 제공한다. 확정 점포 3곳 미만은 가게별 도착 수를 숨긴다.
 
 ## 6. C · 화면과 제출 상세 요구사항
 
 | 화면 경로 | 첫 화면과 핵심 요소 | 오류·완료 기준 |
 | --- | --- | --- |
-| `/` | 시연 시작, 공간 참여 QR, 사장·손님·상인회 전환, 단계 이동(**야장 혼잡도 토글 포함**), 초기화 | `GET /api/demo/state` 기반으로 QR·단계 버튼 구성. 초기화는 확인창 필수 |
+| `/` | 시연 시작, 공간 참여 QR, 사장·손님·상인회 전환, 단계 이동(**야장 혼잡도 토글 포함**), 초기화 | `GET /api/demo/state` 기반으로 QR·단계 버튼 구성. 첫 화면의 간판·시각·날씨·안내 문구도 같은 값을 따른다. `expected_count`가 0이면 확정 전에 사장님 약속을 먼저 저장하라고 알린다. 초기화는 확인창 필수 |
 | `/owner` | 사장 에이전트 채팅창(복합 질문 칩 포함), 근거 펼치기, 비용·조건·**그 밤 혜택(선택)** 입력, 미리 보기 → 저장 | 한식 기본 객단가 67,000원(1건) 표시. 미리 보기와 확정 색·문구 구분 |
 | `/owner` 영업 탭 | 열었어요, 만석, 재료 소진, 다시 받아요, 마감, 비 예보 유지·철회 | 마감·철회 재확인. 이중 클릭 방지, `409` 시 최신 상태 재조회 |
 | `/guest?from=Y01` | **야장 혼잡도 연동 상단 배너**, **빠른 업종 칩 + 자연어 입력창**, 추천 가게 카드(**달빛상품권 배지·가게 혜택**·도보·마감 시각), 선택 → 길 찾기 | 만석 시 기존 버튼 비활성화 + 대안 제안 카드 표시. `국수집 보기` 클릭 시 응답의 `guide`로 즉시 렌더 |
@@ -248,7 +248,7 @@ npm run dev
 | --- | --- | --- | --- |
 | A | `POST /demo/spaces` | `{}` | `space, host_token, guest_invite, owner_invites, office_invite, night, phase` (사장 초대 코드는 점포 ID별로 발급) |
 | A | `POST /demo/join` | `invite, role, shop_id?` | `space, role_token, role, shop_id` |
-| A | `GET /demo/state` | `host_token` 전용 | `phase, night, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` |
+| A | `GET /demo/state` | `host_token` 전용 | `phase, night, expected_count?, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` (`expected_count`는 `collecting`에서 지금 확정하면 성사될 가게 수, 그 밖에는 `null`) |
 | A | `POST /demo/step` | `step=settle/open/finish/rain/stop/crowd` | `phase, confirmed_ids, stopped, rainy, crowd_level` |
 | A | `POST /demo/reset` | `host_token` 전용 | 새 `epoch`, 초기 `phase`, 새 `guest_invite, owner_invites, office_invite` |
 | A | `GET /owner` | 사장 토큰 | `shop, cost, candidate, pledge, phase, briefing, history` |
@@ -263,6 +263,28 @@ npm run dev
 | B | `POST /sales` | `low, high` | `outcome(below/above/uncertain)` |
 | B | `GET /night-summary` | `night`, 역할은 토큰 추출 | 운영자: `confirmed_shops, share_url, routes, arrivals, unmet, alternative_rate, fulfillment_rate, alley_sales_total, night_crowd_summary, by_shop` / 사장: 본인 지표 |
 | B | `POST /turned-away` (P1) | `delta` (`1` 또는 `-1`) | `total` |
+
+### 7.1.1 B 경로의 상태값과 오류 (2026-12-18 추가)
+
+- `GET /guide`·`POST /search`의 `status`: `active`(안내 중), `stopped`(주민 중단), `not_operating`(`phase`가 `operating` 아님), `outside_hours`(서울 시각 18:00~23:30 밖). `active`가 아니면 `items`는 빈 배열이다.
+- `kind`에는 업종(`noodle` 등) 또는 태그 하나(`따뜻한 국물` 등)를 넣는다. `any`는 전체다.
+- `POST /search`의 `reasons`: `found`는 빈 배열, `blocked`는 `[status]`, `unknown`은 `["H.unknown"]`처럼 아직 개점 확인 전인 확정 가게, `unmet`은 `["korean.none"]`.
+- `POST /link`의 `map_url`은 가상 점포라 `null`이다(모의 길 찾기).
+- 오류 본문은 `{code, message}`다.
+
+| HTTP | `code` | 경우 |
+| --- | --- | --- |
+| 409 | `STALE_VERSION` | `POST /shop-state`의 `expected_version`이 현재 버전과 다름 |
+| 409 | `STALE_EPOCH` | 쓰기 요청의 `epoch`가 초기화 전 값 |
+| 409 | `GUIDE_STOPPED` | 주민 중단 중 `POST /link(step=select·route)` |
+| 409 | `SHOP_UNAVAILABLE` | `POST /link(step=select·route)`의 가게가 지금 주문 불가 |
+| 403 | `FORBIDDEN` | 손님 외 역할의 `POST /link`·`POST /search` |
+| 422 | `INVALID_TRANSITION` | B2 상태 전이에 없는 변경(예: `unknown → full`) |
+| 403 | `FORBIDDEN_ROLE` | 사장 외 `POST /shop-state`·`POST /sales`, 손님의 `GET /night-summary` |
+| 403 | `NO_SHOP` | 사장 토큰에 시연 가게(N·S·C·H)가 없음 |
+| 422 | `UNKNOWN_SHOP` | `POST /link(step=arrive)`의 `to_shop`이 시연 가게가 아님. `select`·`route`는 A가 먼저 막아 `409 SHOP_UNAVAILABLE` |
+| 422 | `INVALID_LINK` | `POST /link` 본문 형식 오류(예: `from` 없음) |
+| 404 | `NIGHT_NOT_FOUND` | `GET /night-summary`의 `night`에 기록이 없음 |
 
 ### 7.2 C가 복사할 모의 응답 핵심 변경분
 
@@ -304,6 +326,7 @@ npm run dev
 - `app` 스키마 (A·B 공용, 모든 테이블 `(space_id, epoch)` 포함):
   - A 관리: `spaces`, `nights`, `pledges`, `agent_sessions` (`preferred_tags`, `rejected_kinds`, `rejected_shops`, `selected_shop` 포함), `agent_events`, `agent_messages`, `agent_actions`.
   - B 관리: `shop_states`, `guide_qrs`, `search_logs`, `link_logs`, `sales_logs`.
+  - `search_logs.result`에 `lost`(선택 가게가 열려 있다가 만석·재료 소진·마감이 됨)를 더하고, 그 가게를 `lost_shop`에 남긴다(`003_lost_shop.sql`). `unmet`은 같은 업종 대안도 없을 때만 참이다.
 
 ## 8. 통합 시험과 3분 시연
 

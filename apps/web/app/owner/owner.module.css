@@ -1,0 +1,46 @@
+.ruler {
+  display: flex;
+  gap: 6px;
+  margin: 14px 4px 0;
+}
+
+.tick {
+  flex: 1;
+  height: 10px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--cardInk) 18%, transparent);
+}
+
+.tickOn {
+  background: var(--lit);
+}
+
+.stack {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.rangeList {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.message {
+  margin-top: 12px;
+}
+
+.messageActions {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.quietRow {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}

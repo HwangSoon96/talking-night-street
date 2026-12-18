@@ -1,0 +1,125 @@
+.operations {
+  display: grid;
+  gap: 18px;
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.strip li {
+  padding: 10px 4px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px var(--rim);
+  opacity: 0.75;
+}
+
+.past {
+  opacity: 0.9;
+}
+
+.strip .now {
+  background: var(--btn);
+  color: var(--btnInk);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.clock,
+.quiet {
+  font-size: 17px;
+}
+
+.toggles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.toggle {
+  display: grid;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px 16px;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1.5px var(--rim);
+  font-size: 17px;
+  font-weight: 650;
+  text-align: left;
+}
+
+.toggle small {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.toggle[aria-pressed="true"] {
+  background: var(--btn);
+  color: var(--btnInk);
+  box-shadow: none;
+}
+
+.toggle:disabled {
+  opacity: 0.6;
+}
+
+.toggle[aria-pressed="true"]:disabled {
+  opacity: 1;
+}
+
+.refused {
+  padding: 12px 16px;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1.5px var(--rim);
+  font-size: 17px;
+}
+
+.advice {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1.5px var(--rim);
+  font-size: 17px;
+}
+
+.ownerLink {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 30px;
+  background: var(--btn);
+  color: var(--btnInk);
+  text-decoration: none;
+  font-size: 18px;
+  font-weight: 650;
+  text-align: center;
+}
+
+.heading {
+  margin-bottom: 8px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.shops {
+  display: grid;
+  gap: 6px;
+}
+
+.shops li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  align-items: center;
+  padding: 6px 16px;
+  border-radius: 20px;
+  box-shadow: inset 0 0 0 1px var(--rim);
+}
