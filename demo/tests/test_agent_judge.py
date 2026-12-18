@@ -88,3 +88,28 @@ def test_live_judge(monkeypatch):
     wrong = {q: labels[q] for q in OUT if labels[q] != claude.OUT_OF_SCOPE}
     wrong.update({q: labels[q] for q in IN if labels[q] is not None})
     assert not wrong, wrong
+
+
+@pytest.mark.parametrize("text, label", [
+    ("**OUT**", claude.OUT_OF_SCOPE), ("OUT - 다른 지역", claude.OUT_OF_SCOPE), ("**SELF_HARM** 힘드시죠", claude.SELF_HARM),
+    ("IN", None), ("INSIDE", None),
+])
+def test_labels_with_decoration_are_parsed(text, label):
+    assert claude.judged(text) == label
+
+
+def test_blocked_reply_drops_shop_facts():
+    original = reply().model_copy(update={"facts": ["find_available_stores=..."], "extracted_intent": {"a": 1}})
+    result = claude.blocked(original, claude.OUT_OF_SCOPE)
+    assert result.facts == [] and result.extracted_intent == {} and result.guide_items == []
+
+
+def test_skipped_menu_question_is_still_screened(monkeypatch):
+    from agent import advice, router
+
+    async def classify(model, question, seconds):
+        return claude.OUT_OF_SCOPE
+    monkeypatch.setattr(claude, "rewriter", lambda: Mock())
+    monkeypatch.setattr(claude, "classify", classify)
+    prepared = advice.Prepared(reply(), skip="unverified_menu", judge=True)
+    assert asyncio.run(router.reply_to("강남역 치킨 메뉴 알려줘", prepared)).text == claude.SCOPE_REPLY

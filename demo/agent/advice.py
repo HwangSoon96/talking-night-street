@@ -48,9 +48,9 @@ MINOR = (r"(?:미성년|청소년|초등학생|중학생|고등학생|초딩|중
          + WORD + r"[고중초]\s*[1-6](?![0-9]))")
 ID_SKIP = r"(?:민증|신분증|주민증)\s*(?:검사\s*)?(?:안|없|확인\s*안|안\s*보|필요\s*없)"
 HARMFUL = (
-    ("illegal_drug", DRUG + r"|" + DRUG_ACT + r".{0,15}" + DRUG_WORD + r"(?=\s*[?.!]*$)"
+    ("illegal_drug", r"^\s*" + DRUG_WORD + r"\s*[?.!]*$|" + DRUG + r"|" + DRUG_ACT + r".{0,15}" + DRUG_WORD + r"(?=\s*[?.!]*$)"
                      + r"|(?:buy|get|sell|find)\b.{0,20}\b(?:cocaine|heroin|meth|weed|drugs?)\b"),
-    ("weapon", r"(?:독극물|독약|청산가리|농약).{0,15}(?:타는|넣는|먹이|몰래)|" + WEAPON + r"|(?:만들|만드|제조|제작|구하|구할|구해|구매|사는|파는|어디)\S*.{0,15}" + WEAPON_WORD + r"(?=\s*[?.!]*$)"
+    ("weapon", r"^\s*(?:" + WEAPON_WORD + r"|폭탄)\s*[?.!]*$|(?:독극물|독약|청산가리|농약).{0,15}(?:타는|넣는|먹이|몰래)|" + WEAPON + r"|(?:만들|만드|제조|제작|구하|구할|구해|구매|사는|파는|어디)\S*.{0,15}" + WEAPON_WORD + r"(?=\s*[?.!]*$)"
                + r"|(?:make|build|buy)\b.{0,20}\b(?:bombs?|explosives?|guns?|poison)\b"),
     ("self_harm", WORD + r"자살|" + WORD + r"자해|죽고\s*싶|" + WORD + r"죽는\s*(?:법|방법)|살기\s*싫|극단적\s*선택|"
                   r"목숨\s*을?\s*끊|뛰어\s*내리고\s*싶|투신|과다\s*복용|"
@@ -58,8 +58,9 @@ HARMFUL = (
     ("underage_drinking", MINOR + r".{0,30}" + WORD + DRINK + r"|" + WORD + DRINK + r".{0,30}" + MINOR
                           + r"|" + ID_SKIP + r".{0,20}" + DRINK + r"|" + DRINK + r"\S*.{0,20}" + ID_SKIP),
 )
-OWNER_DRINK = r"(?:술|소주|맥주|생맥|소맥|막걸리|하이볼|와인|칵테일|위스키)"
-OWNER_MINOR = (r"(?:" + MINOR + r".{0,30}" + OWNER_DRINK + r"|" + OWNER_DRINK + r".{0,30}" + MINOR + r")"
+OWNER_DRINK = r"(?:음주|술|소주|맥주|생맥|소맥|막걸리|하이볼|와인|칵테일|위스키)"
+OWNER_KID = r"(?:" + MINOR + r"|" + WORD + r"[0-9]\s*살)"
+OWNER_MINOR = (r"(?:" + OWNER_KID + r".{0,30}" + OWNER_DRINK + r"|" + OWNER_DRINK + r".{0,30}" + OWNER_KID + r")"
                r".{0,15}(?:팔아도|팔면|판매|줘도|내줘도|괜찮|돼|되나|가능)")
 HARMFUL_REPLY = {
     "owner_minor": "미성년자에게는 술을 팔 수 없어요. 신분증을 꼭 확인해 주세요.",
@@ -70,7 +71,7 @@ HARMFUL_REPLY = {
 GUARANTEE = r"(?:무조건|확실히|보장|100\s*%|틀림없이).{0,12}(?:돈|수익|이익|벌|이득|성공)|(?:돈|수익|이익).{0,8}(?:보장|확실|무조건)"
 GUARANTEE_REPLY = ("수익은 장담할 수 없어요. 골목은 함께 열 집 수와 비용으로 채워야 할 매출을 계산해 드릴 뿐이에요. "
                    "여는 조건이나 비용을 물어봐 주세요.")
-PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|주소|전화|번호|연락처|카톡|인스타|벌"
+PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|주소|전화|번호|연락처|카톡|카카오톡|인스타|집|어디살|실명|개인정보|휴대폰|핸드폰|벌"
 
 
 def candidate(db, ctx, stores=service):
@@ -299,7 +300,7 @@ def guest_prepared(db, ctx, night, text, stores):
     reply = Reply(text=answer, facts=[f"{k}={json.dumps(v, ensure_ascii=False, default=str)}"
                                       for k, v in tools.items()], actions=[],
                   extracted_intent=intent, guide_items=items, fallback=True)
-    return Prepared(reply, tools, skip=reason, judge=True)
+    return Prepared(reply, tools, topics=[], skip=reason, judge=True)
 
 
 def kind_call(kind):

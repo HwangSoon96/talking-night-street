@@ -222,6 +222,8 @@ async def reply_to(question, prepared):
             return prepared.choices[topic].model_copy(update={"fallback": False})
     if prepared.skip:
         event("skip", reason=prepared.skip)
+        if prepared.judge and (screened := await claude.screen(question, prepared.reply)):
+            return screened
         return prepared.reply
     return await claude.render(question, prepared.reply, prepared.evidence, topics=prepared.topics,
                                judge=prepared.judge)
