@@ -163,7 +163,7 @@ def write_state(conn, ctx: Ctx, shop_id: str, state: str) -> tuple[str, datetime
 def selectors_of(conn, ctx: Ctx, shop_id: str) -> list[dict]:
     return rows(conn, f"""
         SELECT device_id, from_code FROM (
-            SELECT DISTINCT ON (device_id) id, device_id, to_shop, from_code
+            SELECT DISTINCT ON (device_id) id, device_id, to_shop, from_code, created_at
             FROM app.link_logs WHERE {SCOPE} AND step = 'select'
             ORDER BY device_id, id DESC) latest
         WHERE to_shop = %(shop)s
@@ -175,7 +175,8 @@ def selectors_of(conn, ctx: Ctx, shop_id: str) -> list[dict]:
         AND NOT EXISTS (
             SELECT 1 FROM app.search_logs lost WHERE lost.space_id = %(space)s
             AND lost.epoch = %(epoch)s AND lost.night = %(night)s
-            AND lost.device_id = latest.device_id AND lost.lost_shop = %(shop)s)
+            AND lost.device_id = latest.device_id AND lost.lost_shop = %(shop)s
+            AND lost.created_at >= latest.created_at)
         ORDER BY device_id""", scope(ctx, shop=shop_id))
 
 

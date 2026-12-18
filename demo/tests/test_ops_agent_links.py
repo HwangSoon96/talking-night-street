@@ -76,3 +76,15 @@ def test_link_and_search_are_guest_only(demo):
     for path, body in (("link", dict(step="select", to_shop="H")), ("search", dict(kind="any"))):
         refused = call(path, write(**body, **{"from": "Y01"}), owner, status=403)
         assert refused["code"] == "FORBIDDEN"
+
+
+def test_reselected_after_reopen_gets_alert_again(demo):
+    call, auth, space = demo
+    post, host, owner, opened = opened_night(call, auth)
+    guest = guest_as(call, space, "g-again")
+    post("link", guest, step="select", to_shop="H", **{"from": "Y01"})
+    full = post("shop-state", owner, state="full", expected_version=opened["version"])
+    reopened = post("shop-state", owner, state="open", expected_version=full["version"])
+    post("link", guest, step="select", to_shop="H", **{"from": "Y01"})
+    post("shop-state", owner, state="full", expected_version=reopened["version"])
+    assert len(cards(call, guest)) == 2
