@@ -5,7 +5,7 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 
 from agent import guest_graph, owner_graph, owner_talk
-from agent.guest_talk import KINDS, read_wish
+from agent.guest_talk import KINDS, closest_shop, matching_shops, read_wish
 from agent.trace import event
 from api.ops import candidate as candidate_rules
 from api.ops import service, store
@@ -144,6 +144,10 @@ def guest(db, ctx, night, text, stores):
                    WHERE {SCOPE} AND device_id=%s AND role='guest'""",
                (*intent.values(), *key(ctx), ctx.device_id))
     guide = available(db, ctx, night, {**user, **intent}, wish.query, stores=stores)
+    if not wish.understood:
+        matching = matching_shops(text, guide["items"], SHOPS)
+        if matching or not re.search(f"{GUEST_WORDS}|메뉴|날씨|비 예보|혼잡", text):
+            guide["items"] = matching
     names = [i["name"] for i in guide["items"]]
     answer = "지금 안내할 가게가 없어요."
     if names:
@@ -235,8 +239,16 @@ def owner(db, ctx, night, text, stores):
     return Prepared(reply, evidence, topics=list(evidence))
 
 
+def focus_of(db, ctx, night, text, guide, intent, stores):
+    if guide["status"] != "active":
+        return None
+    nearby = guide["items"] or available(db, ctx, night, memory(db, ctx), stores=stores)["items"]
+    return closest_shop(text, nearby, guide["kind"], intent["preferred_tags"], SHOPS)
+
+
 def guest_prepared(db, ctx, night, text, stores):
     answer, tools, intent, items = guest(db, ctx, night, text, stores)
+    focus_id = focus_of(db, ctx, night, text, tools["find_available_stores"], intent, stores)
     tools.update(get_crowd_status=night["crowd_level"], get_weather_forecast=night["rainy"])
     reason = None
     if answer == UNVERIFIED_MENU or "메뉴" in text:
@@ -245,11 +257,11 @@ def guest_prepared(db, ctx, night, text, stores):
         answer = "비 예보가 있어요." if night["rainy"] else "비 예보가 없어요."
     elif "혼잡" in text:
         answer = f"야장 혼잡도는 {night['crowd_level']}예요."
-    elif not re.search(GUEST_WORDS, text) and not read_wish(text).understood:
-        answer, reason = f"무엇을 찾으시는지 잘 알아듣지 못했어요. {answer}", "off_topic"
+    elif not items and not re.search(GUEST_WORDS, text) and not read_wish(text).understood:
+        answer, reason = "말씀에 맞는 가게를 찾지 못했어요. 드시고 싶은 음식이나 업종을 말씀해 주세요.", "off_topic"
     reply = Reply(text=answer, facts=[f"{k}={json.dumps(v, ensure_ascii=False, default=str)}"
                                       for k, v in tools.items()], actions=[],
-                  extracted_intent=intent, guide_items=items, fallback=True)
+                  extracted_intent=intent, guide_items=items, focus_id=focus_id, fallback=True)
     return Prepared(reply, tools, skip=reason)
 
 

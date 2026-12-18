@@ -244,6 +244,7 @@ class Content(Model):
 class Reply(Content):
     extracted_intent: dict
     guide_items: list[Item] | None = None
+    focus_id: Id | None = None
     fallback: bool
 
 

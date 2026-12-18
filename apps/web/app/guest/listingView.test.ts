@@ -52,6 +52,17 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
     expect(wasHeard(reply({ extracted_intent: { preferred_tags: ["해장"] } }))).toBe(true);
   });
 
+  it("거절한 답은 가장 가까운 집이 딸려 와도 가게를 권하지 않고 답 글을 보인다", () => {
+    const refused = reply({ text: "상담 안내", guide_items: [], focus_id: "N", fallback: false });
+    const view = describeListing(
+      { source: "wish", text: "거절할 말", reply: refused },
+      [noodle],
+      where,
+    );
+    expect(view.sub).toBe("상담 안내");
+    expect(view.focusId).toBeUndefined();
+  });
+
   it("둘 다 비었을 때만 다시 들려 달라고 한다", () => {
     const empty = reply({ guide_items: [], extracted_intent: {} });
     expect(wasHeard(empty)).toBe(false);

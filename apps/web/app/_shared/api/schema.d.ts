@@ -986,6 +986,8 @@ export interface components {
             };
             /** Guide Items */
             guide_items?: components["schemas"]["Item"][] | null;
+            /** Focus Id */
+            focus_id?: string | null;
             /** Fallback */
             fallback: boolean;
         };

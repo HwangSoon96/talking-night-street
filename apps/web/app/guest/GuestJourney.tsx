@@ -216,6 +216,7 @@ export function GuestJourney() {
     >
       <ListMain
         view={listing}
+        listing={flow.listing}
         leaving={leaving}
         showExample={flow.listing.source === "all"}
         onSelect={flow.choose}

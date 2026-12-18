@@ -1,10 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 import * as m from "motion/react-m";
 import type { Item } from "@/app/_shared/api/types";
 import glass from "./glass.module.css";
-import { cueMark } from "./cue";
+import { cueMark, FOUND_ATTRIBUTE } from "./cue";
 import { Icon } from "./Icon";
 import { ShopMark } from "./ShopMark";
 import { ShopWindow } from "./ShopWindow";
@@ -22,25 +22,36 @@ export function ShopList({
   return <ul className={`${glass.glass} ${styles.list} ${toneClass}`}>{children}</ul>;
 }
 
+function ignoreHeldEnter(event: KeyboardEvent) {
+  if (event.key === "Enter" && event.repeat) event.preventDefault();
+}
+
 export function ShopRow({
   item,
   onSelect,
   note,
   leaving,
   hideConfirmed = false,
+  found = false,
+  rowRef,
 }: {
   item: Item;
   onSelect: () => void;
   note?: string;
   leaving?: string;
   hideConfirmed?: boolean;
+  found?: boolean;
+  rowRef?: Ref<HTMLButtonElement>;
 }) {
   return (
     <m.li layout className={styles.item}>
       <button
         {...cueMark(`shop-${item.id}`)}
+        ref={rowRef}
         type="button"
         className={`${styles.row} ${leaving ? styles.dying : ""}`}
+        {...(found ? { [FOUND_ATTRIBUTE]: "true" } : {})}
+        onKeyDown={ignoreHeldEnter}
         onClick={onSelect}
       >
         <ShopMark shopId={item.id} kind={item.kind} lit labelled={false} className={styles.lamp} />

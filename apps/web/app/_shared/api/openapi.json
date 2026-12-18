@@ -3064,6 +3064,18 @@
             ],
             "title": "Guide Items"
           },
+          "focus_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus Id"
+          },
           "fallback": {
             "type": "boolean",
             "title": "Fallback"

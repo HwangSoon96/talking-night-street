@@ -28,9 +28,12 @@ export type ListingView = {
   rest: Item[];
   footnote: string | null;
   closed: ClosedShop | null;
+  focusId?: string | null;
+  insteadId?: string | null;
 };
 
 const REST_HEADING = "다른 집도 열려 있어요";
+const SHOW_ALL_HINT = "“아무거나”를 누르면 열려 있는 집을 모두 볼 수 있어요.";
 
 function strings(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((entry) => typeof entry === "string") : [];
@@ -57,8 +60,9 @@ export function chipsOf(reply: Reply): WishChip[] {
 }
 
 export function wasHeard(reply: Reply): boolean {
-  if (!reply.fallback) return true;
-  return (reply.guide_items?.length ?? 0) > 0 || chipsOf(reply).length > 0;
+  if ((reply.guide_items?.length ?? 0) > 0 || chipsOf(reply).length > 0) return true;
+  const readAsWish = Array.isArray(reply.extracted_intent.preferred_tags);
+  return readAsWish && (!reply.fallback || Boolean(reply.focus_id));
 }
 
 function liveCopies(wanted: readonly { id: string }[], live: Item[]): Item[] {
@@ -154,7 +158,10 @@ function wishView(
   }
   const { rejectedKinds } = intentOf(reply);
   const hits = liveCopies(reply.guide_items ?? [], live);
-  const rest = without(live, hits, rejectedKinds);
+  const others = without(live, hits, rejectedKinds);
+  const focusId = live.find((item) => item.id === reply.focus_id)?.id ?? hits[0]?.id ?? null;
+  const instead = hits.length === 0 ? others.filter((item) => item.id === focusId) : [];
+  const rest = [...instead, ...without(others, instead)];
   const less =
     rejectedKinds.length > 0
       ? `${josa(rejectedKinds.map(kindWord).join(", "), "은", "는")} 뺐어요.`
@@ -166,21 +173,28 @@ function wishView(
     rest,
     footnote: null,
     closed: null,
+    focusId,
+    insteadId: instead[0]?.id ?? null,
   };
   const showsEverything = base.chips.length === 0 && live.length > 1 && hits.length === live.length;
   if (hits.length === 0) {
     return {
       ...base,
       title: "말씀에 맞는 집이\n지금은 없어요",
-      sub: "아래 말을 지우면 다시 찾아 드려요.",
+      sub:
+        base.chips.length > 0
+          ? "아래 말을 지우면 다시 찾아 드려요."
+          : "다른 말로도 찾아보실 수 있어요.",
       restHeading: rest.length > 0 ? REST_HEADING : null,
     };
   }
   return {
     ...base,
+    rest: [],
+    footnote: rest.length > 0 ? SHOW_ALL_HINT : null,
     title: `${showsEverything ? "지금 갈 수 있는 곳은" : "말씀하신 곳은"}\n${countWord(hits.length)} 집이에요`,
     sub: `${walkSentence(from, walkMin)} ${less}`.trim() || null,
-    restHeading: rest.length > 0 ? REST_HEADING : null,
+    restHeading: null,
   };
 }
 

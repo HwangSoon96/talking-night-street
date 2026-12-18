@@ -26,6 +26,39 @@ NOT_NEEDED = r"(?:상관\s*없|필요\s*없|안\s*따져)"
 ASKS_FACTS = "메뉴|가격|얼마|원짜리"
 WANTS = r"싶|땡기|땡긴|당기|당긴|갈래|먹을래|먹자|주세요"
 RESTART = r"다시\s*처음|처음부터|처음으로|초기화"
+PLACE_WORDS = {"골목", "가게", "식당"}
+
+
+def named_length(text, shop):
+    plain = re.sub(r"\s+", "", text)
+    if not plain:
+        return 0
+    if shop["name"] in plain:
+        return len(shop["name"])
+    label = next(word for word, kind in KINDS.items() if kind == shop["kind"])
+    starts_a_tag = any(tag.replace(" ", "").startswith(plain) for tag in shop["tags"])
+    if plain in shop["name"] or plain in label or starts_a_tag:
+        return len(plain)
+    words = [w for w in re.split(r"[\s,.?!]+", text) if len(w) >= 2 and w not in PLACE_WORDS]
+    return max((len(w) for w in words if w in shop["name"]), default=0)
+
+
+def matching_shops(text, items, shops):
+    plain = re.sub(r"\s+", "", text)
+    found = [item for item in items if named_length(text, shops[item["id"]])]
+    return sorted(found, key=lambda item: not item["name"].startswith(plain))
+
+
+def closest_shop(text, items, kind, preferred, shops):
+    wanted = set(preferred).union(*(s["tags"] for s in shops.values()
+                                    if s["kind"] == kind or named_length(text, s)))
+
+    def closeness(item):
+        shop = shops[item["id"]]
+        named = named_length(text, shop)
+        return named, 0 if named else len(wanted.intersection(shop["tags"]))
+
+    return max(items, key=closeness)["id"] if items else None
 
 
 def followed_by(words, answer, text):

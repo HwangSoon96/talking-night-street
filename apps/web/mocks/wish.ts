@@ -57,7 +57,7 @@ export function readWish(text: string): Wish {
       ([tag, pattern]) => pattern.test(text) && !droppedTags.includes(tag),
     ).map(([tag]) => tag),
     asksMenu: /메뉴|가격|얼마|팔아|파나/.test(text),
-    anything: /아무거나|다 괜찮|상관없/.test(text),
+    anything: /아무거나|다 괜찮|상관없|추천|출출|밥/.test(text),
   };
 }
 

@@ -139,7 +139,7 @@ describe("자연어 찾기", () => {
     expect(screen.queryByText("분식 빼고")).not.toBeInTheDocument();
   });
 
-  it("알아듣지 못하면 답 글을 조용히 보인다", async () => {
+  it("알아듣지 못하면 맞는 집이 없다고 알린다", async () => {
     await startNight();
     const { user } = renderApp(<GuestScreen />);
     await screen.findByRole("heading", { level: 1 });
@@ -147,7 +147,7 @@ describe("자연어 찾기", () => {
     await user.type(screen.getByLabelText("먹고 싶은 것을 말로 적기"), "흠흠");
     await user.click(screen.getByRole("button", { name: "찾기" }));
 
-    expect(await screen.findByText(/잘 못 알아들었어요/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /맞는 집이/ })).toBeInTheDocument();
   });
 
   it("보내기가 실패하면 입력을 지우지 않고 다시 보내기를 보인다", async () => {
@@ -165,6 +165,104 @@ describe("자연어 찾기", () => {
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     expect(screen.getByLabelText("먹고 싶은 것을 말로 적기")).toHaveValue("국수 먹고 싶어요");
+  });
+});
+
+describe("찾은 집으로 포커스 옮기기", () => {
+  const wishInput = () => screen.getByLabelText("먹고 싶은 것을 말로 적기");
+
+  async function openList() {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+    return user;
+  }
+
+  it("엔터로 찾으면 맞는 집으로 포커스가 가고 입력을 비운다", async () => {
+    const user = await openList();
+
+    await user.type(wishInput(), "떡볶이 먹고 싶어요{Enter}");
+
+    await waitFor(() => expect(shopButton("골목분식점")).toHaveFocus());
+    expect(shopButton("골목분식점")).toHaveAttribute("data-found", "true");
+    expect(screen.queryByRole("button", { name: /밤골국수/ })).toBeNull();
+    expect(wishInput()).toHaveValue("");
+    expect(screen.getByRole("status")).toHaveTextContent("말씀하신 곳은 한 집이에요");
+  });
+
+  it("가게 이름 일부만 적어도 그 집으로 포커스가 간다", async () => {
+    const user = await openList();
+
+    await user.type(wishInput(), "달밤{Enter}");
+
+    await waitFor(() => expect(shopButton("달밤한식당")).toHaveFocus());
+  });
+
+  it("한 글자만 적어도 그 글자가 든 집만 남기고 나머지는 숨긴다", async () => {
+    const user = await openList();
+
+    await user.type(wishInput(), "골{Enter}");
+
+    await waitFor(() => expect(shopButton("골목분식점")).toHaveFocus());
+    expect(shopButton("밤골국수")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /늦은밤카페/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /달밤한식당/ })).toBeNull();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("두 집이에요");
+  });
+
+  it("맞는 집이 없으면 태그가 가장 많이 겹치는 집을 권하고 포커스한다", async () => {
+    await startNight();
+    driveShopState("H", "full");
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+
+    await user.type(wishInput(), "한식 먹고 싶어요{Enter}");
+
+    await waitFor(() => expect(shopButton("밤골국수")).toHaveFocus());
+    expect(shopButton("밤골국수")).toHaveTextContent("대신 여기는 어떠세요?");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/맞는 집이/);
+  });
+
+  it("같은 말로 다시 찾아도 포커스가 돌아온다", async () => {
+    const user = await openList();
+    await user.type(wishInput(), "국수{Enter}");
+    await waitFor(() => expect(shopButton("밤골국수")).toHaveFocus());
+
+    await user.type(wishInput(), "국수{Enter}");
+
+    await waitFor(() => expect(shopButton("밤골국수")).toHaveFocus());
+  });
+
+  it("목록을 새로 받아도 다시 적고 있는 입력의 포커스를 빼앗지 않는다", async () => {
+    const user = await openList();
+    await user.type(wishInput(), "국수{Enter}");
+    await waitFor(() => expect(shopButton("밤골국수")).toHaveFocus());
+
+    await user.type(wishInput(), "한식");
+    driveShopState("H", "full");
+    await pollOnce();
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: /달밤한식당/ })).toBeNull());
+    expect(wishInput()).toHaveFocus();
+    expect(wishInput()).toHaveValue("한식");
+  });
+
+  it("빈 채로 찾으면 보내지 않고 입력으로 포커스가 간다", async () => {
+    const user = await openList();
+    const chats = countPosts("/agent/chat");
+
+    await user.click(screen.getByRole("button", { name: "찾기" }));
+
+    expect(wishInput()).toHaveFocus();
+    expect(chats()).toBe(0);
+  });
+
+  it("Esc를 누르면 적던 말을 지운다", async () => {
+    const user = await openList();
+
+    await user.type(wishInput(), "국수{Escape}");
+
+    expect(wishInput()).toHaveValue("");
   });
 });
 
