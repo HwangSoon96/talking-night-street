@@ -1,20 +1,11 @@
 import type { ReactNode } from "react";
-import { clockLabel, kindLabel, SHOP_NAMES } from "@/app/_shared/ui";
+import { clockLabel, josa, kindLabel, SHOP_NAMES } from "@/app/_shared/ui";
 import type { Report, Timeline } from "@/app/_shared/api/types";
 import { Fold } from "./Fold";
-import { metricRows, shopArrivalRows } from "./metrics";
+import { shopArrivalRows } from "./metrics";
 import styles from "./office.module.css";
-import { openShopCountAt, openShopCounts } from "./stair";
-import { Tag } from "./Tag";
-
-const HALF_HOURS = [
-  { label: "10시", offset: 0 },
-  { label: "10시 반", offset: 30 },
-  { label: "11시", offset: 60 },
-  { label: "11시 반", offset: 90 },
-  { label: "자정", offset: 120 },
-];
-const MINUTE_MS = 60 * 1000;
+import { OpenCountChart } from "./OpenCountChart";
+import { openShopCounts } from "./stair";
 
 const REASON_AT_UNMET: Record<string, string> = {
   full: "만석",
@@ -79,47 +70,52 @@ function reasonsOf(timeline: Timeline | null, kind: string): string[] {
 }
 
 function UnmetRow({ report }: { report: Report }) {
+  const kinds = kindsOf(report);
+  const missed = kinds.filter((kind) => (report.unmet[kind] ?? 0) > 0);
+  const found = kinds.filter((kind) => !missed.includes(kind)).map(kindLabel);
   return (
     <Row
       title="무엇을 찾다 못 찾았나요"
       note="네모 하나가 손님 한 팀이에요"
       use="어떤 가게를 더 모을지 정할 때 봐요."
     >
-      <table className={styles.tbl} aria-label="찾다 못 찾은 음식">
-        <thead>
-          <tr>
-            <th>음식</th>
-            <th>못 찾은 까닭</th>
-            <th className={styles.r}>모두</th>
-          </tr>
-        </thead>
-        <tbody>
-          {kindsOf(report).map((kind) => {
-            const count = report.unmet[kind] ?? 0;
-            const reasons = reasonsOf(report.timeline, kind);
-            return (
-              <tr key={kind}>
-                <th scope="row">{kindLabel(kind)}</th>
-                <td>
-                  <span className={styles.cause}>
-                    <span className={`${styles.bl} ${styles.missBlocks}`} aria-hidden="true">
-                      {Array.from({ length: count }, (_, index) => (
-                        <i key={index} />
-                      ))}
+      {missed.length > 0 ? (
+        <table className={styles.tbl} aria-label="찾다 못 찾은 음식">
+          <thead>
+            <tr>
+              <th>음식</th>
+              <th>못 찾은 까닭</th>
+              <th className={styles.r}>모두</th>
+            </tr>
+          </thead>
+          <tbody>
+            {missed.map((kind) => {
+              const count = report.unmet[kind] ?? 0;
+              return (
+                <tr key={kind}>
+                  <th scope="row">{kindLabel(kind)}</th>
+                  <td>
+                    <span className={styles.cause}>
+                      <span className={`${styles.bl} ${styles.missBlocks}`} aria-hidden="true">
+                        {Array.from({ length: count }, (_, index) => (
+                          <i key={index} />
+                        ))}
+                      </span>
+                      {reasonsOf(report.timeline, kind).join(", ")}
                     </span>
-                    {reasons.length > 0 ? (
-                      reasons.join(", ")
-                    ) : count === 0 ? (
-                      <span className={styles.sub}>없었어요</span>
-                    ) : null}
-                  </span>
-                </td>
-                <td className={styles.r}>{count}건</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+                  </td>
+                  <td className={styles.r}>{count}건</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      ) : null}
+      {found.length > 0 ? (
+        <p className={styles.noneMissed}>
+          {missed.length > 0 ? `${josa(found.join(", "), "은", "는")} 0건이에요` : "못 찾은 음식이 없었어요"}
+        </p>
+      ) : null}
     </Row>
   );
 }
@@ -183,34 +179,9 @@ function OpenCountRow({ report, now }: { report: Report; now: string }) {
     );
   const until = report.phase === "operating" ? now : undefined;
   const points = openShopCounts(timeline, until);
-  const from = Date.parse(timeline.from);
-  const limit =
-    until === undefined
-      ? Date.parse(timeline.to)
-      : Math.min(Date.parse(timeline.to), Date.parse(until));
   return (
-    <Row title={title} note="주문할 수 있던 가게 수. 10분마다 세었어요" use={use}>
-      <table className={`${styles.tbl} ${styles.hr}`} aria-label="30분마다 주문할 수 있던 가게 수">
-        <thead>
-          <tr>
-            {HALF_HOURS.map((half) => (
-              <th key={half.label}>{half.label}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            {HALF_HOURS.map((half) => {
-              const count = openShopCountAt(timeline, from + half.offset * MINUTE_MS, limit);
-              return (
-                <td key={half.label} className={styles.num}>
-                  <b>{count === null ? "아직이에요" : `${count}곳`}</b>
-                </td>
-              );
-            })}
-          </tr>
-        </tbody>
-      </table>
+    <Row title={title} note="10분마다 주문할 수 있던 가게 수예요" use={use}>
+      <OpenCountChart timeline={timeline} points={points} />
       <Fold summary="주문할 수 있던 가게 수를 표로 보기">
         <table className={styles.tbl} aria-label="시간대별 주문할 수 있던 가게 수">
           <thead>
@@ -275,60 +246,21 @@ function ArrivalRow({ report }: { report: Report }) {
   );
 }
 
-function KeptRow({ report }: { report: Report }) {
-  const kept = metricRows(report).find((row) => row.key === "fulfillment");
-  if (!kept) return null;
-  return (
-    <Row
-      title="약속을 지켰나요"
-      note="열기로 하고 실제로 연 가게"
-      use="다음 밤에 누구와 함께할지 정할 때 봐요."
-    >
-      <p className={kept.empty ? styles.na : styles.big}>{kept.value}</p>
-      {kept.detail ? <p className={styles.sub}>{kept.detail}</p> : null}
-    </Row>
-  );
-}
-
-function Fact({ row, source }: { row: ReturnType<typeof metricRows>[number]; source: string }) {
-  return (
-    <div className={styles.fact}>
-      <b>{row.value}</b>
-      {row.detail ? <p>{row.detail}</p> : null}
-      <p className={styles.src}>
-        <Tag kind="fake" /> {source}
-      </p>
-    </div>
-  );
-}
-
 export function ReadingSection({ report, now }: { report: Report; now: string }) {
-  const started = report.phase === "operating" || report.phase === "finished";
-  const rows = metricRows(report);
-  const sales = rows.find((row) => row.key === "sales");
-  const crowd = rows.find((row) => row.key === "crowd");
+  const operating = report.phase === "operating";
+  const started = operating || report.phase === "finished";
   return (
-    <>
-      <section className={styles.sec} aria-labelledby="reading-title">
-        <h2 id="reading-title">어젯밤 기록에서 읽을 것</h2>
-        <p>하룻밤 기록이라 숫자가 작아요. 정하는 일은 여러 밤을 모아 본 뒤에 하세요.</p>
-        <ul className={styles.rows}>
-          {started ? <UnmetRow report={report} /> : null}
-          {started ? <ChainRow report={report} /> : null}
-          <OpenCountRow report={report} now={now} />
-          <ArrivalRow report={report} />
-          <KeptRow report={report} />
-        </ul>
-      </section>
-      <section className={styles.sec} aria-labelledby="alley-title">
-        <h2 id="alley-title">골목 전체와 그 밤의 거리</h2>
-        <div className={styles.two}>
-          {sales ? <Fact row={sales} source="매출을 적지 않은 가게는 시연용 가상 매출로 채웠어요" /> : null}
-          {crowd ? (
-            <Fact row={crowd} source="실제로는 서울시 실시간 도시데이터를 그날 밤 저장해요" />
-          ) : null}
-        </div>
-      </section>
-    </>
+    <section className={styles.sec} aria-labelledby="reading-title">
+      <h2 id="reading-title">
+        {operating ? "지금까지 기록에서 읽을 것" : "어젯밤 기록에서 읽을 것"}
+      </h2>
+      <p>하룻밤 기록이라 숫자가 작아요. 정하는 일은 여러 밤을 모아 본 뒤에 하세요.</p>
+      <ul className={styles.rows}>
+        {started ? <UnmetRow report={report} /> : null}
+        {started ? <ChainRow report={report} /> : null}
+        <OpenCountRow report={report} now={now} />
+        <ArrivalRow report={report} />
+      </ul>
+    </section>
   );
 }

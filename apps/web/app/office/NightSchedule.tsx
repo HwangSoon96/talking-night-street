@@ -16,7 +16,6 @@ import { nightLabel } from "./night";
 import styles from "./office.module.css";
 import { ShopGlyph } from "./shopIcons";
 import { openShopCountAt } from "./stair";
-import { Tag } from "./Tag";
 
 export type ScheduleMode = "plan" | "live" | "morning";
 
@@ -230,8 +229,7 @@ export function NightSchedule({
         <div className={styles.hd}>
           <h2 id="night-title">{nightLabel(night)}</h2>
           <p>
-            {mode === "live" ? "아래에서 시각을 옮겨 볼 수 있어요" : "밤 10시부터 자정까지"}{" "}
-            <Tag kind="fake" />
+            {mode === "live" ? "아래에서 시각을 옮겨 볼 수 있어요" : "밤 10시부터 자정까지"}
           </p>
         </div>
         <div className={styles.tl} ref={frame}>
@@ -270,11 +268,7 @@ export function NightSchedule({
                         } as CSSProperties
                       }
                     />
-                    {planned ? (
-                      <span className={styles.tx} style={{ left: 14 }}>
-                        {clockLabel(shop.last_order)}까지 주문
-                      </span>
-                    ) : (
+                    {planned ? null : (
                       shop.open_spans.map((open) => {
                         const start = Date.parse(open.from);
                         const end = open.to === null ? limitMs : Date.parse(open.to);

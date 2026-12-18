@@ -29,24 +29,25 @@ describe("읽을 것: 그림 대신 표로 값을 보인다", () => {
     expect(within(arrivalRow("밤골국수")).getByText("1건")).toBeInTheDocument();
   });
 
-  it("30분마다 주문할 수 있던 가게 수를 시간표의 열린 구간에서 읽는다", () => {
-    render(<ReadingSection report={reportOf()} now={FINISHED_NOW} />);
-    const table = screen.getByRole("table", { name: "30분마다 주문할 수 있던 가게 수" });
-    const cells = within(table)
-      .getAllByRole("cell")
-      .map((cell) => cell.textContent);
-    expect(cells).toEqual(["1곳", "2곳", "1곳", "1곳", "0곳"]);
+  it("10분마다 주문할 수 있던 가게 수를 막대와 표가 같은 값으로 보인다", () => {
+    const { container } = render(<ReadingSection report={reportOf()} now={FINISHED_NOW} />);
+    const bars = [...container.querySelectorAll("li[data-none] b")].map((bar) => bar.textContent);
+    const cells = [
+      ...container.querySelectorAll('table[aria-label="시간대별 주문할 수 있던 가게 수"] td'),
+    ].map((cell) => cell.textContent);
+    expect(bars).toEqual(["1", "1", "1", "2", "2", "1", "1", "1", "1", "1", "0", "0"]);
+    expect(cells).toEqual(bars.map((count) => `${count}곳`));
   });
 
-  it("영업 중이면 아직 오지 않은 때는 아직이에요라고 적는다", () => {
-    render(
+  it("영업 중이면 아직 오지 않은 때는 0이 아니라 아직이에요라고 적는다", () => {
+    const { container } = render(
       <ReadingSection report={reportOf({ phase: "operating" })} now="2026-12-25T22:30:00+09:00" />,
     );
-    const table = screen.getByRole("table", { name: "30분마다 주문할 수 있던 가게 수" });
-    const cells = within(table)
-      .getAllByRole("cell")
-      .map((cell) => cell.textContent);
-    expect(cells.slice(2)).toEqual(["아직이에요", "아직이에요", "아직이에요"]);
+    const cells = [
+      ...container.querySelectorAll('table[aria-label="시간대별 주문할 수 있던 가게 수"] td'),
+    ].map((cell) => cell.textContent);
+    expect(cells.slice(4).every((text) => text === "아직이에요")).toBe(true);
+    expect(screen.getByRole("heading", { name: "지금까지 기록에서 읽을 것" })).toBeInTheDocument();
   });
 });
 

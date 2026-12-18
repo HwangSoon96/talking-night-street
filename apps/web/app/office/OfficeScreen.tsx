@@ -6,13 +6,16 @@ import { useState } from "react";
 import { useNightSummary } from "@/app/_shared/api/queries";
 import type { Envelope, FinishedNight, Report } from "@/app/_shared/api/types";
 import { LoadingScreen, RetryNotice, StaleNotice } from "@/app/_shared/ui";
+import { KeyNumbers } from "./KeyNumbers";
 import { LiveNumbers } from "./LiveNumbers";
 import { ConfirmedList } from "./ConfirmedList";
 import { alleySays, defaultTab, isNotTogether, OFFICE_TABS, type OfficeTab } from "./headline";
 import { AlleyHeadline } from "./AlleyHeadline";
 import { HowCounted } from "./HowCounted";
+import { countRows, metricRows } from "./metrics";
 import { MetricsTable } from "./MetricsTable";
 import { NIGHT, pastReportParser, reportLabel } from "./night";
+import { NightStreet } from "./NightStreet";
 import { NightSchedule, type ScheduleMode } from "./NightSchedule";
 import styles from "./office.module.css";
 import { ReadingSection } from "./ReadingSection";
@@ -35,44 +38,56 @@ function NightBody({
   mode: Exclude<ScheduleMode, "plan">;
 }) {
   const live = mode === "live";
+  const schedule = report.timeline ? (
+    <NightSchedule night={night} report={report} timeline={report.timeline} now={now} mode={mode} />
+  ) : null;
+  if (live)
+    return (
+      <>
+        <LiveNumbers report={report} now={now} />
+        {schedule}
+        {isNotTogether(report) ? (
+          <ConfirmedList report={report} />
+        ) : (
+          <ShareBlock shareUrl={report.share_url} />
+        )}
+        <ReadingSection report={report} now={now} />
+        <MetricsTable title="숫자와 다음에 할 일" rows={metricRows(report)} />
+        <HowCounted />
+      </>
+    );
   return (
     <>
-      {report.timeline ? (
-        <NightSchedule
-          night={night}
-          report={report}
-          timeline={report.timeline}
-          now={now}
-          mode={mode}
-        />
-      ) : null}
-      {live ? <LiveNumbers report={report} now={now} /> : null}
-      {live && !isNotTogether(report) ? (
-        <ShareBlock shareUrl={report.share_url} />
-      ) : (
-        <ConfirmedList report={report} />
-      )}
-      <MetricsTable report={report} />
+      <KeyNumbers report={report} />
+      {schedule}
+      {schedule && !isNotTogether(report) ? null : <ConfirmedList report={report} />}
       <ReadingSection report={report} now={now} />
+      <NightStreet report={report} night={night} />
+      <MetricsTable title="그 밖의 숫자와 다음에 할 일" rows={countRows(report)} />
       <HowCounted />
     </>
   );
 }
 
 function PlanBody({ report, now, night }: { report: Report; now: string; night: string }) {
+  const share = isNotTogether(report) ? null : <ShareBlock shareUrl={report.share_url} />;
+  const readyToShare = report.phase !== "collecting";
   return (
     <>
-      {report.timeline ? (
-        <NightSchedule
-          night={night}
-          report={report}
-          timeline={report.timeline}
-          now={now}
-          mode="plan"
-        />
-      ) : null}
+      {readyToShare ? share : null}
       <ConfirmedList report={report} />
-      {isNotTogether(report) ? null : <ShareBlock shareUrl={report.share_url} />}
+      {report.timeline && report.timeline.shops.length > 0 ? (
+        <div className={styles.planNight}>
+          <NightSchedule
+            night={night}
+            report={report}
+            timeline={report.timeline}
+            now={now}
+            mode="plan"
+          />
+        </div>
+      ) : null}
+      {readyToShare ? null : share}
       <HowCounted />
     </>
   );
@@ -136,11 +151,13 @@ export default function OfficeScreen() {
     );
   } else if (summary.isError) {
     body = (
-      <RetryNotice
-        message={past ? "지난 보고서를 불러오지 못했어요" : "보고서를 불러오지 못했어요"}
-        pending={summary.isFetching}
-        onRetry={() => void summary.refetch()}
-      />
+      <div className={styles.retry}>
+        <RetryNotice
+          message={past ? "지난 보고서를 불러오지 못했어요" : "보고서를 불러오지 못했어요"}
+          pending={summary.isFetching}
+          onRetry={() => void summary.refetch()}
+        />
+      </div>
     );
   } else if (pickedHere) {
     body = <p role="status">보고서를 불러오고 있어요</p>;
