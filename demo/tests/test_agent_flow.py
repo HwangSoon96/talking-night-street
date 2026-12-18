@@ -207,6 +207,22 @@ def test_owner_sees_a_pledge_only_after_saving_and_resting_cancels_it(demo):
     assert call("pledge/rest", write(expected_version=4), owner, 400)["code"] == "PLEDGE_CLOSED"
 
 
+def test_waiting_half_an_hour_asks_a_full_shop_once(demo):
+    call, auth, space = demo
+    host, owner = auth("host"), auth("owner", "H")
+    call("demo/step", write(step="wait"), host, 400)
+    call("pledge", write(cost=NIGHT["cost"], need=3, last_order="23:30", expected_version=1), owner)
+    for step in ("settle", "open"):
+        version = call("demo/step", write(step=step), host)["version"]
+    version = call("shop-state", write(state="open", expected_version=version), owner)["version"]
+    call("shop-state", write(state="full", expected_version=version), owner)
+    assert call("demo/step", write(step="wait"), host)["now"] == "2026-12-25T23:00:00+09:00"
+    tick(space["space"])
+    asked = [m for m in call("agent/messages", headers=owner)["data"]["items"] if "30분" in m["text"]]
+    assert len(asked) == 1
+    call("demo/step", write(step="wait"), host, 400)
+
+
 def test_owner_knows_when_guiding_is_stopped(demo):
     call, auth, space = demo
     host, owner = auth("host"), auth("owner", "H")

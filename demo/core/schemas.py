@@ -69,7 +69,7 @@ class Space(Invites):
 
 
 class Step(Write):
-    step: Literal["settle", "open", "finish", "rain", "stop", "crowd"]
+    step: Literal["settle", "open", "finish", "rain", "stop", "crowd", "wait"]
 
 
 class Progress(Model):

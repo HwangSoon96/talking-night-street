@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Response
@@ -26,6 +26,13 @@ stale = {409: {"model": s.Error, "description": "STALE_VERSION"}}
 host = {"host"}
 owners = {"owner"}
 users = {"owner", "guest"}
+
+
+WAIT = timedelta(minutes=30)
+
+
+def guiding_ends_at(night):
+    return datetime.fromisoformat(f"{night}T23:30:00+09:00")
 
 
 def progress(row):
@@ -111,6 +118,11 @@ def demo_step(body: s.Step, headers: Headers) -> s.Envelope[s.Progress]:
                 raise Problem("INVALID_PHASE")
             row["rainy"] = True
             emit(db, ctx, "rain", {})
+        elif step == "wait":
+            later = datetime.fromisoformat(ctx.now) + WAIT
+            if row["phase"] != "operating" or later >= guiding_ends_at(ctx.night):
+                raise Problem("INVALID_PHASE")
+            ctx = replace(ctx, now=later.isoformat())
         elif step == "stop":
             row["stopped"] = True
             notify(db, ctx, "stop", {})

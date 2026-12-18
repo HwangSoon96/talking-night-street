@@ -166,6 +166,7 @@ npm run dev
 - [x] 성사 판정 시 `no_show_count >= 2`인 점포는 참여 셈에서 자동 제외하고 사유(`excluded_no_show`)를 반환한다.
 - [x] 사장님의 “쉴게요”는 `POST /pledge/rest`로 저장한다. 쉬는 가게는 다시 저장할 때까지 미리 보기와 확정의 셈에서 빠진다. 저장한 적이 없거나 쉬는 가게의 `GET /owner` `pledge`는 `null`이다.
 - [x] 확정 시각의 자동 실행과 앱 밖 알림은 없다. 화면은 “수요일 밤 9시에 정해져요”라고만 적고 알려 준다고 약속하지 않는다. 시연에서는 `step=settle`로 정하고 켜 둔 화면은 5초 안에 바뀐다.
+- [x] `POST /demo/step`의 `step=wait`는 영업 중 시연 시각을 30분 넘겨 만석 30분 재확인을 보인다. 안내가 끝나는 23:30에 닿으면 `INVALID_PHASE`로 거절한다.
 - [x] `POST /pledge` 저장 시 `expected_version`을 검사해 불일치 시 `409 STALE_VERSION` 반환. 미리 보기(`POST /pledge/preview`)는 DB 불변.
 - [x] `POST /demo/step`에서 `step=crowd` 호출 시 `crowd_level`(`여유` ↔ `보통`)을 토글해 시연 중 야장 혼잡도 문구 전환을 검증할 수 있게 한다.
 - [x] 기상 재확인에서 철회한 점포만 제외하고 1곳 여유를 재적용한다.
@@ -256,7 +257,7 @@ npm run dev
 | A | `POST /demo/spaces` | `{}` | `space, host_token, guest_invite, owner_invites, office_invite, night, phase` (사장 초대 코드는 점포 ID별로 발급) |
 | A | `POST /demo/join` | `invite, role, shop_id?` | `space, role_token, role, shop_id` |
 | A | `GET /demo/state` | `host_token` 전용 | `phase, night, expected_count?, pledged_ids, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` (`expected_count`는 `collecting`에서 지금 확정하면 성사될 가게 수, 그 밖에는 `null`, `pledged_ids`는 이 밤의 조건을 사장님이 직접 저장한 가게) |
-| A | `POST /demo/step` | `step=settle/open/finish/rain/stop/crowd` | `phase, confirmed_ids, stopped, rainy, crowd_level` |
+| A | `POST /demo/step` | `step=settle/open/finish/rain/stop/crowd/wait` | `phase, confirmed_ids, stopped, rainy, crowd_level` |
 | A | `POST /demo/reset` | `host_token` 전용 | 새 `epoch`, 초기 `phase`, 새 `guest_invite, owner_invites, office_invite` |
 | A | `GET /owner` | 사장 토큰 | `shop, cost, candidate, pledge, resting, phase, briefing, history, last_night, opening, confirmed_ids, rainy, stopped` (`confirmed_ids`는 함께 열기로 확정된 가게로 확정 전이나 성사되지 않은 밤에는 빈 배열, `rainy`는 비 예보 여부, `stopped`는 새 손님 안내를 멈췄는지, `last_night`는 직전 금요일의 `night, turned_away, unmet`이고 기록이 없으면 `null`, `opening`은 첫마디 종류 `turned_away/all_served/short_twice/no_record`) |
 | A | `POST /pledge/preview` · `POST /pledge` | `need, last_order, cost, perk?, expected_version` | `eligible, count, reason, target, teams, saved` |
