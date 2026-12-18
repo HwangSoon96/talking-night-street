@@ -12,5 +12,6 @@
   "history":[
     {"shop":"C","night":"2026-12-11","low":10000,"high":20000,"target":36088},
     {"shop":"C","night":"2026-12-18","low":20000,"high":30000,"target":36088}
-  ]
+  ],
+  "last_night":{"H":{"night":"2026-12-18","turned_away":4,"unmet":2}}
 }

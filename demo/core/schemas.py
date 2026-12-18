@@ -162,6 +162,12 @@ class History(SalesRange):
     target: NonNegativeInt
 
 
+class LastNight(Model):
+    night: date
+    turned_away: NonNegativeInt
+    unmet: NonNegativeInt
+
+
 class Owner(Model):
     shop: Shop
     cost: Cost
@@ -170,6 +176,11 @@ class Owner(Model):
     phase: Phase
     briefing: str
     history: list[History]
+    last_night: LastNight | None = None
+    opening: Literal["turned_away", "all_served", "short_twice", "no_record"] = "no_record"
+    confirmed_ids: list[str]
+    rainy: bool
+    stopped: bool
 
 
 class Change(Write):

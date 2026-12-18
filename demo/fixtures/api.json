@@ -216,7 +216,16 @@
         "pledge": null,
         "phase": "collecting",
         "briefing": "한식 손익 기준은 36,088원입니다.",
-        "history": []
+        "history": [],
+        "last_night": {
+          "night": "2026-12-18",
+          "turned_away": 4,
+          "unmet": 2
+        },
+        "opening": "turned_away",
+        "confirmed_ids": [],
+        "rainy": false,
+        "stopped": false
       }
     }
   },

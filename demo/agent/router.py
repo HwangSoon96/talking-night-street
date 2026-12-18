@@ -11,7 +11,7 @@ from agent.events import consume, notify, send
 from agent.trace import event, finish, recording, snapshot
 from api.ops import service
 from core import schemas as s
-from core.engine import briefing, estimate, settle
+from core.engine import briefing, estimate, opening, settle
 from core.ports import emit, key
 from core.samples import NIGHT, session_headers
 from core.storage import (
@@ -122,9 +122,12 @@ def owner(headers: Headers) -> s.Envelope[s.Owner]:
         shop = next(r for r in shops(db, ctx) if r["id"] == ctx.shop_id)
         history = advice.history(db, ctx)
         reference_day = ctx.now[:10] if row["phase"] == "finished" else ctx.night
+        last_night = NIGHT["last_night"].get(ctx.shop_id)
         return envelope(ctx, dict(shop=public_shop(shop), cost=shop["cost"],
             candidate=advice.candidate(db, ctx), pledge=advice.pledge_for(shop, ctx),
-            phase=row["phase"], history=history,
+            phase=row["phase"], history=history, last_night=last_night,
+            opening=opening(ctx.night, history, last_night),
+            confirmed_ids=row["confirmed_ids"], rainy=row["rainy"], stopped=row["stopped"],
             briefing=briefing(reference_day, row["rainy"] and row["phase"] != "finished",
                               history, advice.demand(db, ctx, shop["kind"]))))
 

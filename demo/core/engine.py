@@ -47,14 +47,30 @@ def estimate(rows, shop, pledge, saved=False):
                 saved=saved, reason=None if shop in ids else reasons.get(shop, "insufficient"))
 
 
+def recent_nights(night, history):
+    day = date.fromisoformat(night)
+    return sorted((h for h in history if day - timedelta(weeks=4) <=
+                   date.fromisoformat(h["night"]) < day), key=lambda h: h["night"])
+
+
+def short_twice(recent):
+    return len(recent) >= 2 and all(h["high"] < h["target"] for h in recent[-2:])
+
+
+def opening(night, history, last_night):
+    if short_twice(recent_nights(night, history)):
+        return "short_twice"
+    if last_night is None:
+        return "no_record"
+    return "turned_away" if last_night["turned_away"] else "all_served"
+
+
 def briefing(night, rainy, history, unmet):
     if rainy:
         return "강수 예보가 있어요. 참여 여부를 다시 확인해 주세요."
-    day = date.fromisoformat(night)
-    recent = sorted((h for h in history if day - timedelta(weeks=4) <=
-                     date.fromisoformat(h["night"]) < day), key=lambda h: h["night"])
+    recent = recent_nights(night, history)
     if not recent:
         return "최근 4주간 종료된 공동 영업 기록이 없어 판단을 보류해요."
-    if len(recent) >= 2 and all(h["high"] < h["target"] for h in recent[-2:]):
+    if short_twice(recent):
         return "최근 두 번 모두 매출 상한이 추가 비용 기준보다 낮았어요."
     return f"지난밤 미충족 수요는 {unmet}건이에요." if unmet is not None else "지난밤 수요는 확인되지 않았어요."

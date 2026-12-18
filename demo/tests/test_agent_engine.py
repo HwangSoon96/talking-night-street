@@ -1,4 +1,4 @@
-from core.engine import break_even, settle, briefing
+from core.engine import break_even, settle, briefing, opening
 from core.samples import NIGHT
 from core.schemas import Cost
 
@@ -23,3 +23,14 @@ def test_cost_and_briefing():
     assert break_even(cost) == (9022, None)
     assert "두 번" in briefing(NIGHT["night"], False, NIGHT["history"], 1)
     assert "강수" in briefing(NIGHT["night"], True, NIGHT["history"], 1)
+
+
+def test_opening_follows_last_night_and_warns_first_about_cost():
+    night, history = NIGHT["night"], NIGHT["history"]
+    korean = NIGHT["last_night"]["H"]
+    assert opening(night, [], korean) == "turned_away"
+    assert opening(night, [], {**korean, "turned_away": 0}) == "all_served"
+    assert opening(night, [], None) == "no_record"
+    assert opening(night, history, korean) == "short_twice"
+    old = [{**h, "night": h["night"].replace("2026", "2025")} for h in history]
+    assert opening(night, old, None) == "no_record"

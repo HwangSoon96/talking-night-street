@@ -154,7 +154,7 @@ npm run dev
 4. **안내** 서울 시각 18:00~23:30 미만, 성사, 주민 중단 없음 필수. 확정·개점 확인·주문 가능 상태인 가게만 표시. 주민 중단은 기존 길 찾기 버튼에도 우선한다.
 5. **시간** 도착 예상 시각 + 5분 $\le$ 마지막 주문 시각. 도보 이동은 야장 8분, 골목 안 2분, 출발지 미상 8분(시연값).
 6. **미충족 자동 기록** 손님이 선택한 가게가 만석/소진/마감으로 전환되었을 때, 같은 업종에 주문 가능한 다른 가게가 없으면 해당 업종 미충족 1건을 자동 기록한다.
-7. **브리핑** 비·눈 재확인 우선 → 최근 4주 종료 성사 밤 없음(보류) → 최근 2밤 매출 상한 < 비용 기준(경고) → 직전 밤 미충족 수요 안내.
+7. **브리핑** 비·눈 재확인 우선 → 최근 4주 종료 성사 밤 없음(보류) → 최근 2밤 매출 상한 < 비용 기준(경고) → 직전 밤 미충족 수요 안내. 첫마디(`opening`)는 같은 4주 기록으로 정한다: 최근 2밤 비용 미달 → 직전 금요일 기록 없음 → 돌려보낸 손님 있음 → 모두 받음.
 
 ## 4. A · 나경의 상세 요구사항
 
@@ -251,7 +251,7 @@ npm run dev
 | A | `GET /demo/state` | `host_token` 전용 | `phase, night, expected_count?, confirmed_ids, stopped, rainy, crowd_level, shops, guide_codes, arrival_codes` (`expected_count`는 `collecting`에서 지금 확정하면 성사될 가게 수, 그 밖에는 `null`) |
 | A | `POST /demo/step` | `step=settle/open/finish/rain/stop/crowd` | `phase, confirmed_ids, stopped, rainy, crowd_level` |
 | A | `POST /demo/reset` | `host_token` 전용 | 새 `epoch`, 초기 `phase`, 새 `guest_invite, owner_invites, office_invite` |
-| A | `GET /owner` | 사장 토큰 | `shop, cost, candidate, pledge, phase, briefing, history` |
+| A | `GET /owner` | 사장 토큰 | `shop, cost, candidate, pledge, phase, briefing, history, last_night, opening, confirmed_ids, rainy, stopped` (`confirmed_ids`는 함께 열기로 확정된 가게로 확정 전이나 성사되지 않은 밤에는 빈 배열, `rainy`는 비 예보 여부, `stopped`는 새 손님 안내를 멈췄는지, `last_night`는 직전 금요일의 `night, turned_away, unmet`이고 기록이 없으면 `null`, `opening`은 첫마디 종류 `turned_away/all_served/short_twice/no_record`) |
 | A | `POST /pledge/preview` · `POST /pledge` | `need, last_order, cost, perk?, expected_version` | `eligible, count, reason, target, teams, saved` |
 | A | `POST /agent/chat` | `text` (최대 300자), 사장·손님 공용 | `text, facts, actions, extracted_intent, guide_items?, fallback` |
 | A | `GET /agent/messages` | `after=0` | `items, next_seq` |

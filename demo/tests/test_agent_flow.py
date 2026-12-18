@@ -161,15 +161,29 @@ def test_rain_withdraw_and_isolation(demo):
     call, auth, space = demo
     host, owner = auth("host"), auth("owner", "H")
     call("pledge", write(cost=NIGHT["cost"], need=3, last_order="23:30", expected_version=1), owner)
-    call("demo/step", write(step="settle"), host)
+    before = call("owner", headers=owner)["data"]
+    assert before["confirmed_ids"] == [] and before["rainy"] is False
+    confirmed = call("demo/step", write(step="settle"), host)["data"]["confirmed_ids"]
+    settled = call("owner", headers=owner)["data"]
+    assert settled["confirmed_ids"] == confirmed and len(confirmed) == 4
     call("demo/step", write(step="rain"), host)
+    assert call("owner", headers=owner)["data"]["rainy"] is True
     card = call("agent/messages", headers=owner)["data"]["items"][-1]
     assert card["actions"] == ["keep", "withdraw"]
     guest = auth("guest")
     call("agent/respond", write(message_id=card["message_id"], action="withdraw"), guest, 403)
     call("agent/respond", write(message_id=card["message_id"], action="withdraw"), owner)
     assert not call("demo/state", headers=host)["data"]["confirmed_ids"]
+    assert call("owner", headers=owner)["data"]["confirmed_ids"] == []
     call("agent/respond", write(message_id=card["message_id"], action="keep"), owner, 409)
+
+
+def test_owner_knows_when_guiding_is_stopped(demo):
+    call, auth, space = demo
+    host, owner = auth("host"), auth("owner", "H")
+    assert call("owner", headers=owner)["data"]["stopped"] is False
+    call("demo/step", write(step="stop"), host)
+    assert call("owner", headers=owner)["data"]["stopped"] is True
 
 
 def test_join_without_device_and_cafe_warning(demo):
