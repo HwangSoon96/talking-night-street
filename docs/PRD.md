@@ -276,11 +276,14 @@ npm run dev
 | --- | --- | --- |
 | 409 | `STALE_VERSION` | `POST /shop-state`의 `expected_version`이 현재 버전과 다름 |
 | 409 | `STALE_EPOCH` | 쓰기 요청의 `epoch`가 초기화 전 값 |
-| 409 | `GUIDE_STOPPED` | 주민 중단 중 `POST /link(step=route)` |
+| 409 | `GUIDE_STOPPED` | 주민 중단 중 `POST /link(step=select·route)` |
+| 409 | `SHOP_UNAVAILABLE` | `POST /link(step=select·route)`의 가게가 지금 주문 불가 |
+| 403 | `FORBIDDEN` | 손님 외 역할의 `POST /link`·`POST /search` |
 | 422 | `INVALID_TRANSITION` | B2 상태 전이에 없는 변경(예: `unknown → full`) |
 | 403 | `FORBIDDEN_ROLE` | 사장 외 `POST /shop-state`·`POST /sales`, 손님의 `GET /night-summary` |
 | 403 | `NO_SHOP` | 사장 토큰에 시연 가게(N·S·C·H)가 없음 |
 | 422 | `UNKNOWN_SHOP` | `POST /link`의 `to_shop`이 시연 가게가 아님 |
+| 422 | `INVALID_LINK` | `POST /link` 본문 형식 오류(예: `from` 없음) |
 | 404 | `NIGHT_NOT_FOUND` | `GET /night-summary`의 `night`에 기록이 없음 |
 
 ### 7.2 C가 복사할 모의 응답 핵심 변경분
