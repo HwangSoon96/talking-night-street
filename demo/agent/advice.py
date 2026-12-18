@@ -194,6 +194,8 @@ def guest(db, ctx, night, text, stores):
     answer = "지금 안내할 가게가 없어요."
     if names:
         answer = f"걸어서 {guide['walk_min']}분 거리에서 {', '.join(names)}에 주문할 수 있어요."
+        if re.search(r"몇\s*시|마감|라스트\s*오더|언제까지", text):
+            answer += " 마지막 주문은 " + ", ".join(f"{i['name']} {i['last_order']}" for i in guide["items"]) + "까지예요."
     if re.search("메뉴|가격|얼마|원짜리|팔아|파나요|라면|김밥|칼국수|떡볶이|삼겹살|아메리카노", text):
         answer = UNVERIFIED_MENU
     return answer, {"find_available_stores": guide}, intent, guide["items"]
