@@ -194,3 +194,12 @@ def test_A_02_unfinished_reply_falls_back(monkeypatch, stop_reason):
     assert result == reply
     assert dict(events)["validation"] == {"reason": stop_reason or "missing_stop_reason"}
 
+
+
+@pytest.mark.parametrize("text", [
+    "걸어서 약 8분 거리에 있는 국수집과 한식집에서 주문하실 수 있어요. 필요하시면 가게 위치와 영업 시간도 함께 안내해 드릴게요.",
+    "걸어서 약 8분 거리에 국수집과 한식집이 있어서 주문하실 수 있어요. 방문 전에 영업시간과 메뉴를 한 번 확인해 보세요.",
+])
+def test_A_02_unsupported_offer(text):
+    source = "걸어서 8분 거리에서 국수집, 한식집에 주문할 수 있어요."
+    assert claude.validation(text, source)["reason"] == "unsupported_offer"

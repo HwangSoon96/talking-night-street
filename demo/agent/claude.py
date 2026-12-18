@@ -62,6 +62,20 @@ async def generate(prompt: str, template: str, *, alternative=False) -> tuple[st
     return template, True
 
 
+NO_OFFERS = ("근거에 없는 위치, 영업시간, 메뉴, 예약 이야기를 하지 말고, 더 안내하겠다는 약속이나 "
+             "확인해 보라는 권유를 덧붙이지 마세요.")
+UNSUPPORTED_OFFERS = (
+    r"영업\s*시간", r"위치", r"메뉴", r"예약", r"필요하(?:시)?면",
+    r"(?:안내|알려|도와|찾아)\s*(?:해\s*)?드(?:릴|려|리)",
+    r"(?:확인|문의|연락)\s*(?:해\s*보|하세요|하시|해\s*주|을\s*권)",
+)
+
+
+def offers_beyond(text, source):
+    return [found[0] for pattern in UNSUPPORTED_OFFERS
+            if (found := re.search(pattern, text)) and not re.search(pattern, source)]
+
+
 def values(s):
     return set(re.findall(r"\d+(?::\d+|\.\d+)?(?:원|분|곳|명|건|배|잔|%)?|[가-힣]+(?:집|식당|카페|점|치킨|피자|국수)", s.replace(",", "")))
 
@@ -73,6 +87,8 @@ def validation(text, source, allowed=frozenset()):
         return {"reason": "guarantee"}
     if len(re.split(r"[!?]+|\.(?!\d)", text.rstrip(".!?"))) > 3:
         return {"reason": "sentence_limit"}
+    if offers := offers_beyond(text, source):
+        return {"reason": "unsupported_offer", "unexpected": offers}
     expected, actual = values(source), values(text) - (set(allowed) - values(source))
     return dict(reason="accepted" if expected == actual else "fact_mismatch",
                 missing=sorted(expected - actual), unexpected=sorted(actual - expected))
@@ -115,7 +131,7 @@ async def compose(model, question, template, evidence, alternative):
     if alternative or not needs_tools(question, evidence):
         messages = [
             SystemMessage(content="검증된 안내를 자연스러운 한국어 세 문장 이내로 다듬으세요. "
-                          "숫자와 단위, 가게명, 조건을 유지하고 사실이나 수익 보장을 추가하지 마세요."),
+                          "숫자와 단위, 가게명, 조건을 유지하고 사실이나 수익 보장을 추가하지 마세요. " + NO_OFFERS),
             HumanMessage(content=template),
         ]
         event("model_request", step="direct", system=messages[0].content, input=template)
@@ -128,7 +144,7 @@ async def compose(model, question, template, evidence, alternative):
     required = sorted(values(template))
     messages = [SystemMessage(content="검증된 요약을 사장님 질문에 답하는 말투로 짧게 고쳐 쓰세요. 세 문장, 120자 이내로 쓰고 "
                               "수익을 장담하지 마세요. 반드시 그대로 쓸 값: " + ", ".join(required) + ". "
-                              "이 값과 질문에 나온 조건 밖의 숫자는 쓰지 마세요."),
+                              "이 값과 질문에 나온 조건 밖의 숫자는 쓰지 마세요. " + NO_OFFERS),
                 HumanMessage(content=question),
                 AIMessage(content="", tool_calls=calls)]
     for call in calls:
