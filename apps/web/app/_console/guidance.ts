@@ -24,7 +24,8 @@ const ACKNOWLEDGE_DECISION =
 const RECEIVE_PERK =
   "손님이 국수집에 도착했어요. 손님 화면에서 “사장님 앞에서 받기”를 눌러 보세요.";
 const CONFIRM_PERK = "국수집 사장님이 확인할 차례예요. “사장님이 확인했어요”를 눌러 보세요.";
-const START_WALKING = "손님 화면에서 “길 찾기”를 눌러 보세요.";
+const START_WALKING =
+  "손님 화면에서 “길 찾기”를 눌러 보세요. 카카오맵이 옆에 작은 창으로 열려요.";
 const PICK_ALTERNATIVE = "손님 화면에서 지금 갈 수 있는 국수집을 골라 보세요.";
 
 function startWalking(view: StageView): Guidance | null {

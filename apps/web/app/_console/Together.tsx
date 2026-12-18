@@ -41,6 +41,7 @@ import { useBeams } from "./useBeams";
 import { useMediaQuery } from "./useMediaQuery";
 import { useRestingPhone } from "./useRestingPhone";
 import { useStageView } from "./useStageView";
+import { useWalkWindow } from "./useWalkWindow";
 import { hasLeftForAlternative, waitOf } from "./waits";
 import styles from "./Together.module.css";
 
@@ -188,6 +189,7 @@ export function Together({
   const { beams, fire } = useBeams(stageRef, !calm);
   const zoom = useStageFit(stageRef, tablet, tall);
   useStillAir(stageRef, still);
+  useWalkWindow(stageRef, tabletScreen);
 
   const showGuest = (address: string) => {
     setGuestSrc(address);

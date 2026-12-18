@@ -1,7 +1,9 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import type { Item } from "@/app/_shared/api/types";
 import { routeMeters, walkLink } from "@/app/_shared/map/walk-link";
+import { openedByConsole } from "@/app/_shared/map/walkWindow";
 import {
   AlleySays,
   Button,
@@ -42,6 +44,12 @@ export function WayDock({
   onRoute: () => void;
   onRetryRoute: () => void;
 }) {
+  const href = walkLink(from, item.id);
+  const startWalking = (event: MouseEvent) => {
+    const opensBehind = event.metaKey || event.ctrlKey;
+    if (!opensBehind && openedByConsole({ href, shopId: item.id })) event.preventDefault();
+    onRoute();
+  };
   return (
     <div className={styles.routeCard}>
       <div className={styles.hd}>
@@ -85,10 +93,10 @@ export function WayDock({
           ) : (
             <ButtonLink
               {...cueMark(routed ? "routed" : "route")}
-              href={walkLink(from, item.id)}
+              href={href}
               target="_blank"
               rel="noopener"
-              onClick={onRoute}
+              onClick={startWalking}
             >
               길 찾기
             </ButtonLink>
