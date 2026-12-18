@@ -1,4 +1,13 @@
 {
+  "GET /night-reports": {
+    "request": null,
+    "response": {
+      "epoch": 2,
+      "version": 1,
+      "now": "2026-12-22T18:00:00+09:00",
+      "data": {"items": [{"epoch": 1, "night": "2026-12-25"}]}
+    }
+  },
   "POST /demo/spaces": {
     "request": {},
     "response": {

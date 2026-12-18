@@ -289,6 +289,15 @@ class ShopSummary(Metrics):
     shop_id: Id
 
 
+class FinishedNight(Model):
+    epoch: PositiveInt
+    night: date
+
+
+class ReportArchive(Model):
+    items: list[FinishedNight]
+
+
 class Report(Metrics):
     phase: Phase
     confirmed_shops: list[Store]

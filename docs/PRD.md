@@ -261,7 +261,8 @@ npm run dev
 | B | `POST /search` | `from, kind` | `guide` 형식 + `result(found/unmet/unknown/blocked), reasons, counted` |
 | B | `POST /link` | `step=select/route/arrive, from, to_shop` | `counted, attributed_from, to_shop, map_url` (`select`·`route`에서 주문 불가 시 `409 SHOP_UNAVAILABLE`, 주민 중단 시 `409 GUIDE_STOPPED`) |
 | B | `POST /sales` | `low, high` | `outcome(below/above/uncertain)` |
-| B | `GET /night-summary` | `night`, 역할은 토큰 추출 | 운영자: `confirmed_shops, share_url, routes, arrivals, unmet, alternative_rate, fulfillment_rate, alley_sales_total, night_crowd_summary, by_shop` / 사장: 본인 지표 |
+| B | `GET /night-reports` | 상인회·호스트 토큰 | 같은 공간의 종료된 밤 목록 `items[{epoch, night}]`. 초기화 전 회차 포함, 날짜·회차 내림차순 |
+| B | `GET /night-summary` | `night`, 선택 `epoch`(상인회·호스트만, 종료된 회차), 역할은 토큰 추출 | 운영자: `confirmed_shops, share_url, routes, arrivals, unmet, alternative_rate, fulfillment_rate, alley_sales_total, night_crowd_summary, by_shop` / 사장: 본인 지표 |
 | B | `POST /turned-away` (P1) | `delta` (`1` 또는 `-1`) | `total` |
 
 ### 7.1.1 B 경로의 상태값과 오류 (2026-12-18 추가)
@@ -304,6 +305,8 @@ npm run dev
   }
 }
 ```
+
+지난 보고서는 목록의 `epoch`와 `night`를 함께 넘겨 조회한다. 응답 봉투는 현재 세션 기준이며, 지난 보고서에는 현재 회차 공유 링크를 넣지 않는다. 보고서는 저장된 운영 기록에서 조회 시 집계한다.
 
 **`GET /night-summary` (상인회 `/office` 예시)**
 ```json

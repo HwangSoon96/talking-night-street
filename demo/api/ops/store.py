@@ -304,6 +304,17 @@ def record_sales(conn, ctx: Ctx, port: NightPort, *, low: int, high: int) -> dic
     return {"outcome": outcome}
 
 
+def finished_nights(conn, ctx: Ctx) -> list[dict]:
+    return rows(conn, """SELECT epoch, night FROM app.nights
+        WHERE space_id = %(space)s AND phase = 'finished'
+        ORDER BY night DESC, epoch DESC""", scope(ctx))
+
+
+def finished_night(conn, ctx: Ctx) -> dict | None:
+    return next(iter(rows(conn, f"""SELECT demo_now, version FROM app.nights
+        WHERE {SCOPE} AND phase = 'finished'""", scope(ctx))), None)
+
+
 def night_summary(conn, ctx: Ctx, port: NightPort, *, share_url: str | None = None,
                   crowd: dict | None = None) -> dict | None:
     night = port.get_night(conn, ctx)

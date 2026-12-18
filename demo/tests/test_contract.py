@@ -38,7 +38,7 @@ def test_wire_examples(key):
 
 def test_contract():
     paths = app.openapi()["paths"]
-    assert len(CASES) == 18
+    assert len(CASES) == 19
     assert {p for p in paths if "409" in paths[p].get("post", {}).get("responses", {})} == {
         "/api/pledge", "/api/shop-state"
     }
