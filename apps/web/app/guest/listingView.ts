@@ -1,5 +1,4 @@
 import type { Item, Reply, SearchResult } from "@/app/_shared/api/types";
-import { FALLBACK_NOTICE } from "@/app/_shared/ask/fallbackNotice";
 import { josa, kindLabel } from "@/app/_shared/ui";
 import { countWord, isNearAlley, kindWord, wantedText } from "./copy";
 
@@ -12,7 +11,6 @@ export type Listing =
       items: Item[];
       walkMin: number;
       label: string;
-      fallback: boolean;
       closed: ClosedShop | null;
     };
 
@@ -166,7 +164,7 @@ function wishView(
     chips: chipsOf(reply),
     hits,
     rest,
-    footnote: reply.fallback ? FALLBACK_NOTICE : null,
+    footnote: null,
     closed: null,
   };
   const showsEverything = base.chips.length === 0 && live.length > 1 && hits.length === live.length;
@@ -202,7 +200,7 @@ function alternativeView(
     hits,
     restHeading: null,
     rest: [],
-    footnote: listing.fallback ? FALLBACK_NOTICE : null,
+    footnote: null,
     closed: listing.closed,
   };
 }

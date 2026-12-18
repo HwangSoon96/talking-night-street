@@ -113,9 +113,7 @@ export function ListMain({
           “{EXAMPLE_WISH}”<small>이렇게 말씀하셔도 돼요</small>
         </button>
       ) : null}
-      <Small>
-        상품권은 달빛상품권을 쓸 수 있는 집이에요. 가게와 혼잡도는 시연용 가상 자료예요.
-      </Small>
+      <Small>상품권은 달빛상품권을 쓸 수 있는 집이에요.</Small>
     </>
   );
 }

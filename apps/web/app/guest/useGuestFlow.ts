@@ -92,7 +92,6 @@ export function useGuestFlow(args: {
             items: guide?.items ?? [],
             walkMin: guide?.walk_min ?? walkMin,
             label,
-            fallback: envelope.data.fallback ?? false,
             closed,
           });
           setShopId(null);

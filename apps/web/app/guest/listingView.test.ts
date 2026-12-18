@@ -27,7 +27,7 @@ function reply(overrides: Partial<Reply>): Reply {
 const where = { from: "Y01", walkMin: 8 };
 
 describe("정해 둔 문장으로 답한 말의 목록", () => {
-  it("목록이나 알아들은 조건이 있으면 정상으로 보고 정해 둔 문장이라는 표시만 단다", () => {
+  it("목록이나 알아들은 조건이 있으면 정상으로 보고 따로 표시하지 않는다", () => {
     const heard = reply({
       guide_items: [noodle],
       extracted_intent: { preferred_tags: [], rejected_kinds: ["snack"] },
@@ -41,7 +41,7 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
     expect(view.title).toContain("한 집이에요");
     expect(view.chips.map((chip) => chip.label)).toEqual(["분식 빼고"]);
     expect(view.hits.map((item) => item.id)).toEqual(["N"]);
-    expect(view.footnote).toBe("지금은 정해 둔 문장으로 답해 드려요");
+    expect(view.footnote).toBeNull();
   });
 
   it("목록만 있어도 정상으로 본다", () => {
@@ -85,20 +85,6 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
     expect(view.footnote).toBeNull();
   });
 
-  it("대안 카드도 정해 둔 문장으로 답했으면 같은 표시를 단다", () => {
-    const listing = {
-      source: "alternative" as const,
-      items: [noodle],
-      walkMin: 8,
-      label: "밤골국수",
-      closed: null,
-    };
-    expect(describeListing({ ...listing, fallback: true }, [noodle], where).footnote).toBe(
-      "지금은 정해 둔 문장으로 답해 드려요",
-    );
-    expect(describeListing({ ...listing, fallback: false }, [noodle], where).footnote).toBeNull();
-  });
-
   it("방금 닫힌 가게는 대안 목록 끝에 닫힌 줄로 남긴다", () => {
     const closed = { kind: "korean", name: "달밤한식당", status: "만석" };
     const view = describeListing(
@@ -107,7 +93,6 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
         items: [noodle],
         walkMin: 8,
         label: "밤골국수",
-        fallback: false,
         closed,
       },
       [noodle],

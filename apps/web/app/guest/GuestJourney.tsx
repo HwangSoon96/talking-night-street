@@ -10,7 +10,6 @@ import {
   PhoneScreen,
   RetryNotice,
   skyTimeOf,
-  SpeakPill,
   StaleNotice,
 } from "@/app/_shared/ui";
 import {
@@ -67,14 +66,12 @@ export function GuestJourney() {
     [latest],
   );
   const { shown, leaving } = useLeavingItems(guide?.items, view.kind === "list", leavingWord);
-  const placeKey = `${view.kind}-${"shopId" in view ? view.shopId : ""}`;
   const entrance = useEntrance({
     kind: view.kind,
     shopId: "shopId" in view ? view.shopId : null,
     listing: listingSignature(flow.listing),
     dismissed: flow.dismissedId,
   });
-  const hear = <SpeakPill resetKey={placeKey} />;
   const stale = <StaleNotice failing={guideQuery.isError} at={now} />;
 
   if (!guide || view.kind === "loading") {
@@ -97,7 +94,6 @@ export function GuestJourney() {
     now,
     label: "손님 안내",
     entrance,
-    actions: hear,
   };
 
   if (view.kind === "stopped") {

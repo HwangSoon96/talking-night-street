@@ -94,11 +94,6 @@ export function BriefingBody({
           </>
         }
       />
-      {lastNight ? (
-        <p className={styles.virtual}>
-          {monthDay(lastNight.night)} 손님 수는 시연용 가상 자료예요.
-        </p>
-      ) : null}
     </>
   );
 }

@@ -70,7 +70,6 @@ describe("첫마디", () => {
     expect(
       await screen.findByRole("heading", { name: /지난 금요일 밤에\s*4팀을 돌려보내셨어요/ }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/12월 18일 손님 수는 시연용 가상 자료예요/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "네, 계산해 주세요" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "쉴게요" })).toBeInTheDocument();
     const details = screen.getByText("왜 이번 금요일이에요?").closest("details");

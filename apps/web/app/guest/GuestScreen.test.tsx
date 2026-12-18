@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe("손님 화면 목록", () => {
-  it("열린 집을 목록으로 보이고 가상 자료임을 알린다", async () => {
+  it("열린 집을 목록으로 보인다", async () => {
     await startNight();
     renderApp(<GuestScreen />);
 
@@ -49,7 +49,6 @@ describe("손님 화면 목록", () => {
     );
     expect(shopButton("밤골국수")).toBeInTheDocument();
     expect(shopButton("달밤한식당")).toBeInTheDocument();
-    expect(screen.getByText(/시연용 가상 자료/)).toBeInTheDocument();
   });
 
   it("업종 칩은 누를 때 한 번만 찾고 5초 조회마다 다시 찾지 않는다", async () => {
@@ -187,7 +186,6 @@ describe("길 화면", () => {
     expect(screen.getByText("8분")).toBeInTheDocument();
     expect(screen.getByText("10:38")).toBeInTheDocument();
     expect(screen.getByText(/마지막 주문은 11시 30분/)).toBeInTheDocument();
-    expect(screen.getByText(/시연용 가상 자료/)).toBeInTheDocument();
     expect(screen.getByRole("region", { name: /가는 길 지도/ })).toBeInTheDocument();
   });
 
@@ -496,7 +494,7 @@ describe("정해 둔 문장으로 답할 때", () => {
     );
   }
 
-  it("목록과 조건이 있으면 칩과 목록을 정상처럼 보이고 정해 둔 문장이라고 작게 알린다", async () => {
+  it("목록과 조건이 있으면 칩과 목록을 정상처럼 보이고 따로 표시하지 않는다", async () => {
     await startNight();
     chatReturns({
       extracted_intent: { preferred_tags: [], rejected_kinds: ["snack"] },
@@ -509,7 +507,7 @@ describe("정해 둔 문장으로 답할 때", () => {
 
     expect(await screen.findByText("분식 빼고")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/말씀하신 곳은/);
-    expect(screen.getByText("지금은 정해 둔 문장으로 답해 드려요")).toBeInTheDocument();
+    expect(screen.queryByText(/정해 둔 문장/)).not.toBeInTheDocument();
   });
 
   it("목록도 조건도 비었으면 다시 들려 달라고 한다", async () => {

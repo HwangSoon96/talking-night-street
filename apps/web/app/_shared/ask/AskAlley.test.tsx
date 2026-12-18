@@ -158,7 +158,9 @@ describe("AskAlley", () => {
     await user.type(await screen.findByRole("textbox"), "안녕");
     await user.click(screen.getByRole("button", { name: "보내기" }));
     expect(await screen.findByRole("status")).toHaveTextContent("분석 중이에요");
-    expect(await screen.findByText("지금은 정해 둔 문장으로 답해 드려요")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    expect(screen.getByText("답")).toBeInTheDocument();
+    expect(screen.queryByText(/정해 둔 문장/)).not.toBeInTheDocument();
   });
 
   it("닫았다 열어도 대화 기록이 남는다", async () => {

@@ -15,7 +15,6 @@ export { Pending } from "./Pending";
 export { Pill, type PillProps } from "./Pill";
 export { PhoneScreen, type DockTone, type PhoneScreenProps, type ScreenRole } from "./PhoneScreen";
 export { Small, Subhead } from "./Prose";
-export { SpeakPill } from "./SpeakPill";
 export { QrBox, QrCode } from "./QrCode";
 export { QuickReplies, QuickReply } from "./QuickReply";
 export { RetryNotice } from "./RetryNotice";

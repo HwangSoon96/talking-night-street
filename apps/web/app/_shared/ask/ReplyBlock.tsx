@@ -2,7 +2,6 @@
 
 import { useState, type CSSProperties } from "react";
 import type { Reply } from "@/app/_shared/api/types";
-import { FALLBACK_NOTICE } from "./fallbackNotice";
 import { factLabels } from "./facts";
 import { parsePledgeIntent, type PledgeSuggestion } from "./intent";
 import { Spoken } from "./Spoken";
@@ -84,7 +83,6 @@ export function ReplyBlock({
           </button>
         </div>
       ) : null}
-      {reply.fallback ? <small className={styles.fallback}>{FALLBACK_NOTICE}</small> : null}
     </div>
   );
 }

@@ -13,7 +13,6 @@ import {
   PhoneScreen,
   Small,
   skyTimeOf,
-  SpeakPill,
   StaleNotice,
 } from "@/app/_shared/ui";
 import { PerkPass, ShopCard } from "./TicketCard";
@@ -60,7 +59,6 @@ export function ArrivalResult(props: {
       <PhoneScreen
         {...frame}
         contentKey="received"
-        actions={<SpeakPill resetKey="received" />}
         lead={
           <AlleySays
             mark
@@ -98,7 +96,6 @@ export function ArrivalResult(props: {
         {...frame}
         contentKey="perk"
         fill
-        actions={<SpeakPill resetKey="arrived" />}
         lead={lead}
         dock={
           <>
@@ -124,7 +121,6 @@ export function ArrivalResult(props: {
     <PhoneScreen
       {...frame}
       contentKey="arrived"
-      actions={<SpeakPill resetKey="arrived" />}
       lead={
         <>
           <MyWords>{again ? "한 번 더 찍었어요" : "도착했어요"}</MyWords>

@@ -242,7 +242,7 @@ def guest_prepared(db, ctx, night, text, stores):
     if answer == UNVERIFIED_MENU or "메뉴" in text:
         answer, reason = UNVERIFIED_MENU, "unverified_menu"
     elif "날씨" in text or "비 예보" in text:
-        answer = "시연 기준 비 예보가 있어요." if night["rainy"] else "시연 기준 비 예보가 없어요."
+        answer = "비 예보가 있어요." if night["rainy"] else "비 예보가 없어요."
     elif "혼잡" in text:
         answer = f"야장 혼잡도는 {night['crowd_level']}예요."
     elif not re.search(GUEST_WORDS, text) and not read_wish(text).understood:

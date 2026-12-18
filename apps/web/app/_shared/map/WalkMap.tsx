@@ -110,7 +110,6 @@ export function WalkMap({
       <div className={styles.notes} data-notes>
         {showsSketch ? <span>{reason}</span> : null}
         <span className={styles.source}>
-          <span>가게 위치는 가상이에요</span>
           <span>© OpenStreetMap contributors</span>
         </span>
       </div>
