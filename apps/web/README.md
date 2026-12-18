@@ -40,6 +40,8 @@ Claude 키는 여기에 적지 않는다. FastAPI 서버에만 둔다.
 | 출발지, 고른 가게, 상인회 탭, 고른 지난 보고서 | URL (nuqs) |
 | 저장 전 조건 | React Hook Form |
 
+공간과 토큰은 새로고침과 여러 탭, 조작판 안의 두 휴대폰이 함께 쓰도록 브라우저 `localStorage`(`night-street.session`)에 남긴다. 컴퓨터에서 "오늘 밤 골목을 보여 주세요"로 들어가면 남아 있던 밤을 초기화하고 첫마디부터 시작한다(`app/_console/useStartOver.ts`). 조작판 주소를 새 탭에서 바로 열 때도 같다. 새로고침은 탭마다 남는 `sessionStorage`의 `night-street.show`로 구분해 보던 밤을 이어 간다.
+
 서버 값은 Zustand에 복사하지 않는다. 성사, 금액, 주문 가능 여부는 화면에서 계산하지 않고 응답을 보여 준다.
 
 ## 가상 서버

@@ -14,6 +14,8 @@ import { joinOneAtATime, readSharedSession } from "@/app/_shared/session/sharedS
 import { GUEST_FROM } from "./JoinQr";
 import {
   ALTERNATIVE_SHOP,
+  crowdUp,
+  losesRecord,
   PLEDGED_NEED,
   planScene,
   type SceneAction,
@@ -132,14 +134,26 @@ async function act(action: SceneAction, epoch: number): Promise<number> {
   }
 }
 
-export async function arriveAfterWalking(): Promise<Envelope<Snapshot>> {
-  await changeShop("open");
-  return send<Snapshot>("host", "GET", "/demo/state");
-}
-
 export async function playScene(id: SceneId): Promise<Envelope<Snapshot>> {
   const start = await send<Snapshot>("host", "GET", "/demo/state");
   let epoch = start.epoch;
   for (const action of planScene(start.data, id)) epoch = await act(action, epoch);
   return send<Snapshot>("host", "GET", "/demo/state");
+}
+
+export async function startOver(): Promise<Envelope<Snapshot>> {
+  const current = await send<Snapshot>("host", "GET", "/demo/state");
+  return losesRecord(current.data, planScene(current.data, "hello")) ? playScene("hello") : current;
+}
+
+export async function raiseCrowd(): Promise<void> {
+  const { data, epoch } = await send<Snapshot>("host", "GET", "/demo/state");
+  if (data.phase !== "operating" || data.stopped) return;
+  for (const action of crowdUp(data)) await act(action, epoch);
+}
+
+export async function endNightAfterArrival(): Promise<Envelope<Snapshot>> {
+  const { data, epoch } = await send<Snapshot>("host", "GET", "/demo/state");
+  if (data.phase === "operating") await act("guestArrives", epoch);
+  return playScene("end");
 }

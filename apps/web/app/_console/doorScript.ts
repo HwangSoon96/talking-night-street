@@ -2,7 +2,7 @@ import type { Phase, Snapshot } from "@/app/_shared/api/types";
 import { GUEST_FROM } from "./JoinQr";
 import { CROWD_BUSY } from "./phase";
 
-export type Visitor = "guest" | "owner" | "office" | "together" | "records";
+export type Visitor = "guest" | "owner" | "together";
 export type Choice = Visitor | "who";
 
 export type AlleyLine = { title: string; sub?: string; question?: string };
@@ -46,9 +46,9 @@ export function greetingFor(night: Night | undefined): AlleyLine {
   };
 }
 
-const ONE_SCREEN_VISITORS: readonly Visitor[] = ["guest", "owner", "office"];
-const SIDE_BY_SIDE_VISITORS: readonly Visitor[] = ["together", "records"];
-const QUIET_CHOICES: ReadonlySet<Choice> = new Set(["records", "who"]);
+const ONE_SCREEN_VISITORS: readonly Visitor[] = ["guest", "owner"];
+const SIDE_BY_SIDE_VISITORS: readonly Visitor[] = ["together"];
+const QUIET_CHOICES: ReadonlySet<Choice> = new Set(["who"]);
 
 export function choicesFor(sideBySide: boolean, askedWho: boolean): readonly Choice[] {
   const visitors = sideBySide ? SIDE_BY_SIDE_VISITORS : ONE_SCREEN_VISITORS;
@@ -62,27 +62,21 @@ export function isQuietChoice(choice: Choice): boolean {
 export const CHOICE_WORDS: Record<Choice, string> = {
   guest: "2차 갈 데 찾고 있어요",
   owner: "저 여기서 가게 해요",
-  office: "상인회에서 왔어요",
   together: "오늘 밤 골목을 보여 주세요",
-  records: "상인회 기록만 볼게요",
   who: "골목이 말을 해요?",
 };
 
 export const THINKING_WORDS: Record<Choice, string> = {
   guest: "불 켜진 집을 보고 있어요",
   owner: "지난 기록을 보고 있어요",
-  office: "골목 기록을 모으고 있어요",
   together: "사장님과 손님 화면을 켜고 있어요",
-  records: "골목 기록을 모으고 있어요",
   who: "뭐라고 할지 생각하고 있어요",
 };
 
 export const VISITOR_HREF: Record<Visitor, string> = {
   guest: `/guest?from=${GUEST_FROM}`,
   owner: "/owner",
-  office: "/office",
   together: "/?view=together",
-  records: "/office",
 };
 
 const PHASE_OF_NEW_SPACE: Phase = "collecting";
@@ -114,12 +108,6 @@ export function replyFor(choice: Choice, phase: Phase | undefined, stopped = fal
     return {
       title: "네, 오늘 밤을\n같이 봐요",
       sub: "사장님과 손님 화면을 나란히 보여 드릴게요.",
-    };
-  }
-  if (choice === "office" || choice === "records") {
-    return {
-      title: "수고 많으세요,\n모아 둔 기록이 있어요",
-      sub: "누가 열기로 했는지부터 보여 드릴게요.",
     };
   }
   return {

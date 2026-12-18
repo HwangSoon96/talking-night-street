@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SavedDock } from "@/app/owner/_pledge/SavedStep";
 import { SAVED_PLEDGE_SELECTOR } from "@/app/owner/_pledge/savedPledgeMark";
-import { useAdvanceAfterReading } from "./useAdvanceAfterReading";
+import { LEFT_AFTER_SCROLL_MS, useAdvanceAfterReading } from "./useAdvanceAfterReading";
 
 const READING_MS = 5_000;
 
@@ -76,13 +76,35 @@ describe("저장한 약속을 읽은 뒤 넘어가기", () => {
     expect(onAdvance).not.toHaveBeenCalled();
   });
 
-  it("사장님이 화면을 만지면 시간을 다시 센다", () => {
+  it("사장님이 화면을 누르면 시간을 다시 센다", () => {
     const { page } = openStage();
     pass(READING_MS - 1000);
-    page.dispatchEvent(new Event("pointerdown"));
+    page.dispatchEvent(new Event("click"));
     pass(READING_MS - 1000);
     expect(onAdvance).not.toHaveBeenCalled();
     pass(1500);
+    expect(onAdvance).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["wheel", "touchmove", "pointerdown"])(
+    "%s로 스크롤하면 처음으로 돌아가지 않고 1초만 남긴다",
+    (scroll) => {
+      const { page } = openStage();
+      pass(READING_MS - 500);
+      page.dispatchEvent(new Event(scroll));
+      page.dispatchEvent(new Event(scroll));
+      pass(LEFT_AFTER_SCROLL_MS - 250);
+      expect(onAdvance).not.toHaveBeenCalled();
+      pass(500);
+      expect(onAdvance).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("남은 시간이 넉넉할 때 스크롤하면 시간이 되돌아가지 않는다", () => {
+    const { page } = openStage();
+    pass(READING_MS / 2);
+    page.dispatchEvent(new Event("wheel"));
+    pass(READING_MS / 2 + 250);
     expect(onAdvance).toHaveBeenCalledTimes(1);
   });
 

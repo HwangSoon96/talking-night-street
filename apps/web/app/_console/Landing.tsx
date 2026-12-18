@@ -9,6 +9,9 @@ import { Console } from "./Console";
 import { DoorTalk } from "./DoorTalk";
 import { VISITOR_HREF, type Visitor } from "./doorScript";
 import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
+import { START_OVER_FAILED } from "./FreshShow";
+import { openShowInTab } from "./showInTab";
+import { useStartOver } from "./useStartOver";
 
 const subscribeNothing = () => () => undefined;
 
@@ -21,10 +24,12 @@ function useIsClient(): boolean {
 }
 
 const hasSpaceNow = () => Boolean(useSession.getState().spaceId);
+const isHostNow = () => hasSpaceNow() && Boolean(useSession.getState().sessions.host);
 
 export function Landing() {
   const isClient = useIsClient();
   const start = useCreateSpace();
+  const over = useStartOver();
   const router = useRouter();
   const desktop = useMediaQuery(DESKTOP_QUERY);
   const entering = useRef<Visitor | null>(null);
@@ -42,10 +47,22 @@ export function Landing() {
 
   if (!isClient) return <LoadingScreen />;
 
-  const createSpace = () =>
-    start.mutate(undefined, {
-      onSuccess: () => {
-        if (entering.current) router.push(VISITOR_HREF[entering.current]);
+  const goWhereAsked = () => {
+    if (entering.current) router.push(VISITOR_HREF[entering.current]);
+  };
+
+  const showFreshNight = () => {
+    openShowInTab();
+    goWhereAsked();
+  };
+
+  const createSpace = () => start.mutate(undefined, { onSuccess: showFreshNight });
+
+  const startOver = () =>
+    over.mutate(undefined, {
+      onSuccess: showFreshNight,
+      onError: () => {
+        if (!isHostNow()) createSpace();
       },
     });
 
@@ -56,11 +73,14 @@ export function Landing() {
   const enter = (visitor: Visitor) => {
     entering.current = visitor;
     setWaitingToEnter(true);
-    if (hasSpaceNow()) router.push(VISITOR_HREF[visitor]);
-    else if (!start.isPending) createSpace();
+    if (start.isPending || over.isPending) return;
+    if (visitor === "together" && isHostNow()) startOver();
+    else if (visitor !== "together" && hasSpaceNow()) goWhereAsked();
+    else createSpace();
   };
 
   const startFailed = start.isError && !hasSpaceNow();
+  const startOverFailed = over.isError && isHostNow();
 
   return (
     <Console
@@ -79,6 +99,12 @@ export function Landing() {
                 onRetry={createSpace}
                 pending={start.isPending}
               />
+            ) : startOverFailed && waitingToEnter ? (
+              <RetryNotice
+                message={START_OVER_FAILED}
+                onRetry={startOver}
+                pending={over.isPending}
+              />
             ) : undefined
           }
           onChoose={prepareSpace}
@@ -88,6 +114,9 @@ export function Landing() {
       creatingSpace={start.isPending}
       startFailed={startFailed}
       onStart={createSpace}
+      startingOver={over.isPending}
+      startOverFailed={startOverFailed}
+      onStartOver={startOver}
       onNewSpace={(done) => start.mutate(undefined, { onSuccess: done })}
     />
   );

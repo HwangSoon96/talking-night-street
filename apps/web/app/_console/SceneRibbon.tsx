@@ -17,20 +17,25 @@ export function SceneRibbon({
   current: SceneId;
   travel?: number;
   disabled: boolean;
-  onChoose: (id: SceneId) => void;
+  onChoose?: (id: SceneId) => void;
 }) {
-  const scrollRef = useRef<HTMLElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const index = SCENES.findIndex((scene) => scene.id === current);
 
   useEffect(() => {
     const scroller = scrollRef.current;
-    const button = scroller?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    const button = scroller?.querySelector<HTMLElement>('[data-current="true"]');
     if (!scroller || !button) return;
     scroller.scrollLeft = button.offsetLeft - (scroller.clientWidth - button.offsetWidth) / 2;
   }, [index]);
 
   return (
-    <nav ref={scrollRef} className={styles.scroller} aria-label="때 고르기">
+    <div
+      ref={scrollRef}
+      className={styles.scroller}
+      role={onChoose ? "navigation" : "group"}
+      aria-label={onChoose ? "때 고르기" : "지금 때"}
+    >
       <div
         className={styles.ribbon}
         data-travelling={travel > 0 ? "true" : undefined}
@@ -42,19 +47,30 @@ export function SceneRibbon({
           </span>
         ))}
         <i aria-hidden="true" />
-        {SCENES.map((scene, order) => (
-          <button
-            key={scene.id}
-            type="button"
-            className={styles[travel === 1 && order === index + 1 ? "reached" : scene.sky]}
-            style={{ gridColumn: order + 1 }}
-            aria-pressed={scene.id === current}
-            disabled={disabled}
-            onClick={() => onChoose(scene.id)}
-          >
-            {scene.label}
-          </button>
-        ))}
+        {SCENES.map((scene, order) => {
+          const isCurrent = scene.id === current;
+          const shared = {
+            className: `${styles.scene} ${styles[travel === 1 && order === index + 1 ? "reached" : scene.sky]}`,
+            style: { gridColumn: order + 1 },
+            "data-current": isCurrent ? "true" : undefined,
+          };
+          return onChoose ? (
+            <button
+              key={scene.id}
+              type="button"
+              {...shared}
+              aria-pressed={isCurrent}
+              disabled={disabled}
+              onClick={() => onChoose(scene.id)}
+            >
+              {scene.label}
+            </button>
+          ) : (
+            <b key={scene.id} {...shared} aria-current={isCurrent ? "step" : undefined}>
+              {scene.label}
+            </b>
+          );
+        })}
         {travel > 0 ? (
           <div className={styles.covered} aria-hidden="true">
             {SCENES.map((scene) => (
@@ -63,6 +79,6 @@ export function SceneRibbon({
           </div>
         ) : null}
       </div>
-    </nav>
+    </div>
   );
 }

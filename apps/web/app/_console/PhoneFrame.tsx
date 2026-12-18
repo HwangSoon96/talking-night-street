@@ -1,6 +1,7 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { skyColors, type SkyTime, type Weather } from "@/app/_shared/ui";
 import { useSession } from "@/app/_shared/session/store";
+import { PhoneSkeleton } from "./PhoneSkeleton";
 import type { Spot } from "./useStageView";
 import styles from "./PhoneFrame.module.css";
 
@@ -30,11 +31,12 @@ function clockOf(now: string): string {
 
 type Power = "off" | "waking" | "on";
 
-function usePower(lit: boolean, screenReady: boolean): Power {
+function usePower(lit: boolean, screenReady: boolean) {
   const [power, setPower] = useState<Power>(lit ? "on" : "off");
   if (!lit && power !== "off") setPower("off");
   if (lit && screenReady && power === "off") setPower("waking");
-  return power;
+  const finishWaking = () => setPower((now) => (now === "waking" ? "on" : now));
+  return { power, finishWaking };
 }
 
 export function PhoneFrame({
@@ -52,6 +54,8 @@ export function PhoneFrame({
   blocked = false,
   resting = false,
   spot = null,
+  cover = null,
+  settled = true,
 }: {
   name: string;
   title: string;
@@ -67,11 +71,16 @@ export function PhoneFrame({
   blocked?: boolean;
   resting?: boolean;
   spot?: Spot | null;
+  cover?: ReactNode;
+  settled?: boolean;
 }) {
   const light = useSession((state) => state.light);
   const sky = skyColors(time, weather, light);
   const [loadedVisit, setLoadedVisit] = useState<number | null>(null);
-  const power = usePower(lit, loadedVisit === visit);
+  const { power, finishWaking } = usePower(lit, loadedVisit === visit);
+  const [settledVisit, setSettledVisit] = useState<number | null>(null);
+  if (settled && settledVisit !== visit) setSettledVisit(visit);
+  const loading = settledVisit !== visit;
   const frameRef = useRef<HTMLIFrameElement>(null);
   useEffect(() => {
     if (blocked) frameRef.current?.blur();
@@ -83,6 +92,7 @@ export function PhoneFrame({
         className={`${styles.phone} ${styles[kind]} ${look ? styles[look] : ""}`}
         data-beam={beam}
         data-power={power}
+        data-loading={loading ? "true" : undefined}
         data-blocked={blocked ? "true" : undefined}
         data-resting={resting ? "true" : undefined}
         style={
@@ -103,9 +113,12 @@ export function PhoneFrame({
           title={title}
           src={src}
           className={styles.frame}
-          inert={power === "off" || blocked}
+          inert={power === "off" || blocked || cover !== null}
           onLoad={() => setLoadedVisit(visit)}
+          onAnimationEnd={finishWaking}
         />
+        <PhoneSkeleton time={time} weather={weather} light={light} loading={loading} />
+        {cover}
         <i className={styles.veil} aria-hidden="true" />
         {spot?.uncovered && power !== "off" ? (
           <i

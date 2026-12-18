@@ -22,4 +22,10 @@ describe("때 고르기", () => {
       "false",
     );
   });
+
+  it("고르는 일을 맡기지 않으면 지금 때만 보여 준다", () => {
+    render(<SceneRibbon current="saved" disabled={false} />);
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(screen.getByText("조건 저장")).toHaveAttribute("aria-current", "step");
+  });
 });

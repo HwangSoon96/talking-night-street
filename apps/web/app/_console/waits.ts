@@ -19,7 +19,7 @@ const UNTIL_DECISION: Wait = {
   to: "decided",
   selector: SAVED_PLEDGE_SELECTOR,
   readingMs: 3_000,
-  hint: "수요일 밤 9시를 기다리고 있어요. 시연이라 곧 넘어가요.",
+  hint: "저장했어요. 누르지 않고 기다리면 시연이라 곧 수요일 밤 9시 결과로 넘어가요.",
 };
 
 const UNTIL_FRIDAY: Wait = {
@@ -27,15 +27,15 @@ const UNTIL_FRIDAY: Wait = {
   to: "before",
   selector: DECIDED_NIGHT_SELECTOR,
   readingMs: 4_000,
-  hint: "함께 열 집들이 정해졌어요. 시연이라 곧 금요일 밤으로 넘어가요.",
+  hint: "확인했어요. 누르지 않고 기다리면 시연이라 곧 금요일 밤으로 넘어가요.",
 };
 
 const UNTIL_MORNING: Wait = {
   from: "end",
   to: "morning",
   selector: RECORDED_SALES_SELECTOR,
-  readingMs: 6_000,
-  hint: "매출을 적었어요. 시연이라 곧 다음 날 아침 상인회로 넘어가요.",
+  readingMs: 8_000,
+  hint: "매출을 적었어요. 누르지 않고 결과를 보고 있으면 시연이라 곧 상인회의 아침으로 넘어가요.",
 };
 
 export function hasLeftForAlternative(scene: SceneId, guest: PageView | null): boolean {

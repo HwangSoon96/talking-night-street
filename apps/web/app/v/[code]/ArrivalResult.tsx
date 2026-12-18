@@ -7,7 +7,6 @@ import {
   AlleySays,
   Button,
   clockLabel,
-  cueMark,
   josa,
   MyWords,
   PhoneScreen,
@@ -100,11 +99,7 @@ export function ArrivalResult(props: {
         dock={
           <>
             <p className={styles.handover}>사장님께 이 화면을 보여 주세요</p>
-            <Button
-              {...cueMark("receive")}
-              variant="main"
-              onClick={() => receive({ perk, at: now })}
-            >
+            <Button variant="main" onClick={() => receive({ perk, at: now })}>
               드렸어요
             </Button>
           </>
