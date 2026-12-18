@@ -5,6 +5,7 @@ import { useGuide } from "@/app/_shared/api/queries";
 import { LoadingScreen, RetryNotice } from "@/app/_shared/ui";
 import { ArrivalResult } from "./ArrivalResult";
 import { arrivalShop } from "./arrivalShop";
+import { NewNight } from "./NewNight";
 import { UnknownCode } from "./UnknownCode";
 import { useArrival } from "./useArrival";
 
@@ -34,6 +35,9 @@ function KnownArrival({ shopId }: { shopId: string }) {
         pending={guide.isFetching}
       />
     );
+  }
+  if (arrival.status === "last-night" && guide.data) {
+    return <NewNight now={guide.data.now} from={shopId} onArrive={arrival.arriveNow} />;
   }
   if (arrival.status !== "done" || !guide.data) {
     return <LoadingScreen label="도착을 적고 있어요" />;

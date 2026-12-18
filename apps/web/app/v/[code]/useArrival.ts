@@ -16,6 +16,7 @@ export type ArrivalProgress =
   | { status: "waiting" }
   | { status: "sending" }
   | { status: "failed"; retry(): void }
+  | { status: "last-night"; arriveNow(): void }
   | { status: "done"; linked: Linked };
 
 function isArrivalAt(shopId: ShopId) {
@@ -49,12 +50,11 @@ export function useArrival(args: {
   useEffect(() => {
     if (!ready) return;
     const alreadySent = queryClient.getMutationCache().findAll({
-      predicate: (mutation) =>
-        isArrivalAt(shopId)(mutation) && isFromThisNight(mutation.state, epoch),
+      predicate: (mutation) => isArrivalAt(shopId)(mutation),
     });
     if (alreadySent.length > 0) return;
     send({ step: "arrive", from, to_shop: shopId });
-  }, [ready, queryClient, send, from, shopId, epoch]);
+  }, [ready, queryClient, send, from, shopId]);
 
   const latest = attempts.filter((attempt) => isFromThisNight(attempt, epoch)).at(-1);
   const linked = (latest?.data as Envelope<Linked> | undefined)?.data;
@@ -65,5 +65,12 @@ export function useArrival(args: {
       retry: () => send({ step: "arrive", from, to_shop: shopId }),
     };
   }
-  return { status: latest ? "sending" : "waiting" };
+  if (latest) return { status: "sending" };
+  if (attempts.length > 0) {
+    return {
+      status: "last-night",
+      arriveNow: () => send({ step: "arrive", from, to_shop: shopId }),
+    };
+  }
+  return { status: "waiting" };
 }

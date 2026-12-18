@@ -244,9 +244,9 @@ describe("도착 확인 화면", () => {
     );
   });
 
-  it("초기화되면 이전 밤의 도착 기록을 버리고 새 밤에 도착을 다시 적는다", async () => {
+  it("ABC-01 초기화된 뒤 열려 있던 도착 화면은 저절로 도착을 보내지 않고, 손님이 누르면 첫 도착으로 적는다", async () => {
     await openedNight();
-    renderArrival("N", "/v/N?from=yajang");
+    const { user } = renderArrival("N", "/v/N?from=yajang");
     expect(await screen.findByRole("heading", { name: "잘 오셨어요" })).toBeInTheDocument();
     expect(arrivalLinks()).toHaveLength(1);
 
@@ -254,8 +254,14 @@ describe("도착 확인 화면", () => {
     expect(arrivalLinks()).toHaveLength(0);
     await pollOnce();
 
-    await waitFor(() => expect(arrivalLinks()).toHaveLength(1));
+    const arrivedNow = await screen.findByRole("button", { name: "지금 도착했어요" });
+    expect(screen.getByRole("heading", { name: "새 밤이 시작됐어요" })).toBeInTheDocument();
+    expect(arrivalLinks()).toHaveLength(0);
+
+    await user.click(arrivedNow);
+
     expect(await screen.findByRole("heading", { name: "잘 오셨어요" })).toBeInTheDocument();
+    expect(arrivalLinks()).toHaveLength(1);
   });
 
   it("초기화되면 이전 밤에 받은 혜택 표시도 지운다", async () => {
@@ -273,6 +279,7 @@ describe("도착 확인 화면", () => {
     await resetNight();
     openShops();
     await pollOnce();
+    await user.click(await screen.findByRole("button", { name: "지금 도착했어요" }));
 
     expect(await screen.findByRole("button", { name: "사장님 앞에서 받기" })).toBeInTheDocument();
     expect(screen.queryByText("받았어요")).not.toBeInTheDocument();
