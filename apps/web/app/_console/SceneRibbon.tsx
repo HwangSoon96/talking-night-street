@@ -10,10 +10,12 @@ const WHENS = [...new Set(SCENES.map((scene) => scene.when))].map((when) => ({
 
 export function SceneRibbon({
   current,
+  travel = 0,
   disabled,
   onChoose,
 }: {
   current: SceneId;
+  travel?: number;
   disabled: boolean;
   onChoose: (id: SceneId) => void;
 }) {
@@ -29,7 +31,13 @@ export function SceneRibbon({
 
   return (
     <nav ref={scrollRef} className={styles.scroller} aria-label="때 고르기">
-      <div className={styles.ribbon} style={{ "--i": index } as CSSProperties}>
+      <div
+        className={styles.ribbon}
+        data-travelling={travel > 0 ? "true" : undefined}
+        style={
+          { "--count": SCENES.length, "--i": index, "--travel": travel } as CSSProperties
+        }
+      >
         {WHENS.map(({ when, first, count }) => (
           <span key={when} style={{ gridColumn: `${first + 1} / span ${count}` }}>
             {when}
@@ -40,7 +48,7 @@ export function SceneRibbon({
           <button
             key={scene.id}
             type="button"
-            className={styles[scene.sky]}
+            className={styles[travel === 1 && order === index + 1 ? "reached" : scene.sky]}
             style={{ gridColumn: order + 1 }}
             aria-pressed={scene.id === current}
             disabled={disabled}
@@ -49,6 +57,13 @@ export function SceneRibbon({
             {scene.label}
           </button>
         ))}
+        {travel > 0 ? (
+          <div className={styles.covered} aria-hidden="true">
+            {SCENES.map((scene) => (
+              <b key={scene.id}>{scene.label}</b>
+            ))}
+          </div>
+        ) : null}
       </div>
     </nav>
   );

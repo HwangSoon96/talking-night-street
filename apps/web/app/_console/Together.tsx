@@ -224,6 +224,7 @@ export function Together({
     onAdvance: () => wait && player.mutate({ id: wait.to }),
   });
   const waiting = readingProgress === null ? null : wait;
+  const advancingNow = player.isPending && player.variables.id === wait?.to && scene === wait?.from;
   const savedBeforePoll = waiting !== null && scene === "hello";
   useEffect(() => {
     if (savedBeforePoll) void queryClient.invalidateQueries({ queryKey: [spaceId] });
@@ -331,7 +332,12 @@ export function Together({
         </div>
       </header>
 
-      <SceneRibbon current={scene} disabled={busy} onChoose={choose} />
+      <SceneRibbon
+        current={waiting?.from ?? scene}
+        travel={calm ? 0 : advancingNow ? 1 : (readingProgress ?? 0)}
+        disabled={busy}
+        onChoose={choose}
+      />
       <p role="status" className={styles.hint}>
         {turn ? <b className={styles.turn}>{TURN_LABEL[turn]}</b> : null}
         {player.isPending
