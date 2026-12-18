@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import { useRef, useState } from "react";
 import { PledgeFlow } from "@/app/owner/_pledge/PledgeFlow";
@@ -18,6 +19,7 @@ import { useOwnerEntrance } from "./useOwnerEntrance";
 import { useShopStateChange } from "./useShopStateChange";
 
 const LATE_CHECK_MINUTES = 30;
+const FIRST_PAGE = "/";
 
 export function OwnerScreen() {
   const shownEpoch = useOwner().data?.epoch;
@@ -29,6 +31,7 @@ export function OwnerScreen() {
 }
 
 function OwnerScreenBody() {
+  const router = useRouter();
   const query = useOwner();
   const change = useShopStateChange();
   const [suggestion, setSuggestion] = useState<PledgeSuggestion>();
@@ -101,6 +104,7 @@ function OwnerScreenBody() {
           failing={failing}
           greetFirst={greetFirst !== null}
           onAsk={askAlley}
+          onRestedAtGreeting={() => router.push(FIRST_PAGE)}
         />
       );
     }

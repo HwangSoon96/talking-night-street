@@ -25,6 +25,7 @@ export type PledgeFlowProps = {
   failing?: boolean;
   greetFirst?: boolean;
   onAsk?: (question: string) => void;
+  onRestedAtGreeting?: () => void;
 };
 
 type Failure = { message: string; retry: "preview" | "save" | "rest" };
@@ -66,6 +67,7 @@ export function PledgeFlow({
   failing = false,
   greetFirst = false,
   onAsk,
+  onRestedAtGreeting,
 }: PledgeFlowProps) {
   const queryClient = useQueryClient();
   const preview = usePledgePreview();
@@ -142,7 +144,8 @@ export function PledgeFlow({
     setFailure(null);
     try {
       await restPledge.mutateAsync();
-      dispatch("rest");
+      if (status === "briefing" && onRestedAtGreeting) onRestedAtGreeting();
+      else dispatch("rest");
     } catch (error) {
       setFailure({ message: failureMessage(error, OFFLINE_REST, FAILED_REST), retry: "rest" });
       await queryClient.refetchQueries({ type: "active" });

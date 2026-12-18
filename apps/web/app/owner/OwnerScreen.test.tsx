@@ -1,5 +1,5 @@
 import { http, HttpResponse, delay } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { Toaster } from "sonner";
@@ -12,6 +12,9 @@ import { BASE } from "@/tests/fixtures";
 import { renderApp, signInAs } from "@/tests/render";
 import { DECIDED_NIGHT_SELECTOR } from "./decidedNightMark";
 import { OwnerScreen } from "./OwnerScreen";
+
+const { push } = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 async function openOwner(prepare: () => void = () => undefined) {
   await signInAs("owner", "H");
@@ -322,6 +325,25 @@ describe("사장님 영업 화면 (/owner)", () => {
     await user.click(await screen.findByRole("button", { name: "후보는 어떻게 정해요?" }));
     const answer = await screen.findByRole("log");
     await waitFor(() => expect(answer).toHaveTextContent(/토요일 1.24배/));
+  });
+
+  it("첫마디에서 쉴게요를 누르면 쉰다고 저장한 뒤 맨 처음 화면으로 간다", async () => {
+    push.mockClear();
+    const { user } = await openOwner();
+    await user.click(await screen.findByRole("button", { name: "쉴게요" }));
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/"));
+    expect(mockState().shops.H.resting).toBe(true);
+  });
+
+  it("쉰다고 전하지 못하면 첫마디에 남는다", async () => {
+    push.mockClear();
+    server.use(http.post(`${BASE}/pledge/rest`, () => HttpResponse.error(), { once: true }));
+    const { user } = await openOwner();
+    await user.click(await screen.findByRole("button", { name: "쉴게요" }));
+    expect(await screen.findByText(/쉰다고 아직 전하지 못했어요/)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "다시 보내기" }));
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/"));
   });
 
   it("골목의 말을 누르면 묻기가 열리고 계산을 물어 답을 보인다", async () => {

@@ -165,7 +165,7 @@ npm run dev
 - [x] 공간 생성 시 무작위 `space_id`와 역할별 초대 토큰 생성. `app` 스키마 내 모든 테이블은 `(space_id, epoch)`로 격리한다. `POST /demo/reset`은 해당 공간의 `epoch`만 `+1`하고 초기 시드를 다시 넣는다(`public_data`는 불변).
 - [x] `cost` 계산은 `Decimal`로 최종 금액과 팀 수만 올림. `ticket`이 null이면 `teams`도 null.
 - [x] 성사 판정 시 `no_show_count >= 2`인 점포는 참여 셈에서 자동 제외하고 사유(`excluded_no_show`)를 반환한다.
-- [x] 사장님의 “쉴게요”는 `POST /pledge/rest`로 저장한다. 쉬는 가게는 다시 저장할 때까지 미리 보기와 확정의 셈에서 빠진다. 저장한 적이 없거나 쉬는 가게의 `GET /owner` `pledge`는 `null`이다.
+- [x] 사장님의 “쉴게요”는 `POST /pledge/rest`로 저장한다. 쉬는 가게는 다시 저장할 때까지 미리 보기와 확정의 셈에서 빠진다. 저장한 적이 없거나 쉬는 가게의 `GET /owner` `pledge`는 `null`이다. 첫마디에서 누르면 저장이 끝난 뒤 맨 처음 화면(`/`)으로 돌아가고, 사장님 화면을 다시 열면 쉬는 상태와 “다시 생각해 볼게요”를 보인다.
 - [x] 확정 시각의 자동 실행과 앱 밖 알림은 없다. 화면은 “수요일 밤 9시에 정해져요”라고만 적고 알려 준다고 약속하지 않는다. 시연에서는 `step=settle`로 정하고 켜 둔 화면은 2초 안팎에 바뀐다.
 - [x] `POST /demo/step`의 `step=wait`는 영업 중 시연 시각을 30분 넘겨 만석 30분 재확인을 보인다. 안내가 끝나는 23:30에 닿으면 `INVALID_PHASE`로 거절한다.
 - [x] `POST /pledge` 저장 시 `expected_version`을 검사해 불일치 시 `409 STALE_VERSION` 반환. 미리 보기(`POST /pledge/preview`)는 DB 불변.
