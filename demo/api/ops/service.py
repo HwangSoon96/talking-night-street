@@ -1,23 +1,45 @@
-"""B 제공 함수 (PRD 3.3). A가 conn, ctx를 넘겨 호출한다. 이 함수들은 commit 하지 않는다."""
 from __future__ import annotations
 
+import os
 from typing import Any
 
+from api.ops import store
+from core import ports
 from core.ports import Ctx
+
+
+class CorePort:
+    def get_night(self, conn: Any, ctx: Ctx) -> dict:
+        return ports.get_night(conn, ctx)
+
+    def get_pledges(self, conn: Any, ctx: Ctx) -> list[dict]:
+        return ports.get_pledges(conn, ctx)
+
+    def emit(self, conn: Any, ctx: Ctx, event_type: str, payload: dict) -> None:
+        ports.emit(conn, ctx, event_type, payload)
+
+
+PORT = CorePort()
 
 
 def available(conn: Any, ctx: Ctx, from_code: str, kind: str,
               exclude_id: str | None = None,
               exclude_kinds: list[str] | None = None) -> dict:
-    """7절 guide 데이터 (dalbit_voucher, perk, crowd 포함). 도착 예상 + 5분 <= last_order."""
-    raise NotImplementedError
+    return store.available(conn, ctx, PORT, from_code, kind, exclude_id, exclude_kinds)
 
 
 def summary(conn: Any, ctx: Ctx) -> dict:
-    """보고서: 확정 명단, 공유 URL, 골목 합계 매출, 인구·승차 요약."""
-    raise NotImplementedError
+    return store.night_summary(conn, ctx, PORT,
+                               crowd=store.crowd_summary(conn, ctx, PORT, data_mode()))
+
+
+def data_mode() -> str:
+    return os.getenv("DATA_MODE", "snapshot")
 
 
 def candidate(conn: Any, ctx: Ctx) -> dict:
-    """public_data 스키마에서 후보일과 출처."""
-    raise NotImplementedError
+    return store.candidate(conn, ctx, data_mode())
+
+
+def set_state(conn: Any, ctx: Ctx, shop_id: str, state: str) -> dict:
+    return store.set_state(conn, ctx, PORT, shop_id, state)
