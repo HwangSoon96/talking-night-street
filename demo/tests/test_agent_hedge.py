@@ -50,3 +50,11 @@ def test_one_failure_still_uses_the_other():
             await asyncio.sleep(0.1)
             return "second"
     assert run(hedged(Flaky([]), [], 1, delay=0.05)) == "second"
+
+
+def test_meta_talk_about_evidence_is_rejected():
+    from agent.claude import validation
+    source = "걸어서 8분 거리에서 국수집에 주문할 수 있어요."
+    bad = '"걸어서 8분 거리"라는 정보는 확인된 내용이라 그대로 전해드릴게요. 국수집 주문 가능 여부는 말씀드릴 수 없어요.'
+    assert validation(bad, source)["reason"] == "meta_talk"
+    assert validation("걸어서 8분 거리 국수집에서 주문하실 수 있어요.", source)["reason"] == "accepted"

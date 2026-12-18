@@ -113,11 +113,16 @@ def values(s):
     return set(re.findall(r"\d+(?::\d+|\.\d+)?(?:원|분|곳|명|건|배|잔|%)?|[가-힣]+(?:집|식당|카페|점|치킨|피자|국수)", s.replace(",", "")))
 
 
+META_TALK = r"근거|확인된\s*(?:내용|정보)|정보는|말씀드릴\s*수\s*없|알\s*수\s*없|제가\s*가진|그대로\s*전해|\"|“"
+
+
 def validation(text, source, allowed=frozenset()):
     if not text:
         return {"reason": "empty"}
     if re.search(r"보장(?!되지 않|되진 않|되지는 않|하지 않|하진 않|할 수 없|하기 어렵)|무조건|반드시|확실히|틀림없이|100%|수익 확정|돈을 벌|이익이 나|흑자", text):
         return {"reason": "guarantee"}
+    if (meta := re.search(META_TALK, text)) and not re.search(META_TALK, source):
+        return {"reason": "meta_talk", "unexpected": [meta[0]]}
     if len(re.split(r"[!?]+|\.(?!\d)", text.rstrip(".!?"))) > 3:
         return {"reason": "sentence_limit"}
     if offers := offers_beyond(text, source):
