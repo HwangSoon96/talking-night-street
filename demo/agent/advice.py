@@ -3,6 +3,7 @@ import re
 from datetime import datetime, timedelta
 
 from agent import guest_graph, owner_graph
+from agent.trace import event
 from api.ops import service
 from core.engine import break_even, estimate, minutes
 from core.ports import key
@@ -15,28 +16,37 @@ KINDS = {"분식": "snack", "한식": "korean", "국수": "noodle", "카페": "c
 
 def candidate(db, ctx, stores=service):
     try:
-        return stores.candidate(db, ctx)
+        result = stores.candidate(db, ctx)
+        source = "api.ops.service.candidate"
     except NotImplementedError:
-        return {**NIGHT["candidate"], "source": "night.json (시연)"}
+        result = {**NIGHT["candidate"], "source": "night.json (시연)"}
+        source = "fixtures/night.json"
+    event("candidate", night=ctx.night, source=source, result=result)
+    return result
 
 
 def demand(db, ctx, kind, stores=service):
     try:
         summary = stores.summary(db, ctx)
         if summary and "unmet" in summary:
+            event("demand", source="api.ops.service.summary", night=ctx.night,
+                  kind=kind, count=summary["unmet"].get(kind))
             return summary["unmet"].get(kind)
     except NotImplementedError:
         pass
-    record = db.execute("""SELECT count(*) FILTER (WHERE unmet) AS total FROM app.search_logs
+    record = db.execute("""SELECT max(night) AS observed, count(*) FILTER (WHERE unmet) AS total FROM app.search_logs
             WHERE space_id=%s AND epoch=%s AND kind=%s AND night=(
               SELECT max(night) FROM app.nights WHERE space_id=%s AND epoch=%s AND night<=%s
               AND phase='finished' AND cardinality(confirmed_ids)>0)
             HAVING count(*)>0""", (ctx.space, ctx.epoch, kind, *key(ctx))).fetchone()
+    event("demand", source="app.search_logs", kind=kind, latest_finished_by=ctx.night,
+          observed=record["observed"] if record else None, count=record["total"] if record else None)
     return record["total"] if record else None
 
 
 def history(db, ctx):
     records = {h["night"]: h for h in NIGHT["history"] if h["shop"] == ctx.shop_id}
+    sources = {day: "fixtures/night.json" for day in records}
     rows = db.execute("""SELECT night,low,high,cost FROM app.sales_logs
         JOIN app.pledges USING(space_id,epoch,night,shop_id)
         JOIN app.nights USING(space_id,epoch,night)
@@ -44,8 +54,10 @@ def history(db, ctx):
         AND phase='finished' AND shop_id=ANY(confirmed_ids)""", (*key(ctx), ctx.shop_id))
     for row in rows:
         day = str(row["night"])
+        sources[day] = "app.sales_logs + app.pledges"
         records[day] = dict(shop=ctx.shop_id, night=day, low=row["low"], high=row["high"],
                             target=break_even(Cost(**row["cost"]))[0])
+    event("history", shop=ctx.shop_id, through=ctx.night, sources=sources, records=records)
     return [records[d] for d in sorted(records)]
 
 
@@ -60,15 +72,19 @@ def memory(db, ctx):
 
 
 def available(db, ctx, night, user, kind="any", exclude=None, stores=service):
+    event("search", kind_or_tag=kind, from_code=NIGHT["from"], exclude_id=exclude,
+          exclude_kinds=user["rejected_kinds"], rejected_shops=user["rejected_shops"])
     now = datetime.fromisoformat(ctx.now)
     result = dict(status="blocked", kind=kind, walk_min=8, crowd=night["crowd_level"],
                   items=[], **{"from": NIGHT["from"]})
     if (night["stopped"] or night["phase"] != "operating" or
             not 1080 <= now.hour * 60 + now.minute < 1410 or str(now.date()) != ctx.night):
+        event("search_result", source="availability_gate", guide=result)
         return result
     rejected = user["rejected_kinds"]
     try:
         guide = stores.available(db, ctx, NIGHT["from"], kind, exclude, rejected)
+        source = "api.ops.service.available"
     except NotImplementedError:
         result["status"] = "active"
         for row in shops(db, ctx):
@@ -85,7 +101,9 @@ def available(db, ctx, night, user, kind="any", exclude=None, stores=service):
                     confirmed_at="22:30", margin_min=int(margin // 60)))
         result["items"].sort(key=lambda item: -item["margin_min"])
         guide = result
+        source = "fixtures/night.json + app.pledges + app.shop_states"
     guide = Guide.model_validate(guide).model_dump(by_alias=True)
+    event("search_result", source=source, guide=guide)
     guide["items"] = [s for s in guide["items"] if s["kind"] not in rejected
                       and s["id"] not in [exclude, *user["rejected_shops"]]]
     return guide
@@ -104,6 +122,8 @@ def guest(db, ctx, night, text, stores):
     for shop in SHOPS.values():
         tags.update(t for t in shop["tags"] if t in text)
     intent = dict(preferred_tags=sorted(tags), rejected_kinds=sorted(rejected))
+    event("intent", previous_tags=user["preferred_tags"], previous_rejections=user["rejected_kinds"],
+          matched=[word for word in KINDS if word in text], **intent)
     db.execute(f"""UPDATE app.agent_sessions SET preferred_tags=%s,rejected_kinds=%s
                    WHERE {SCOPE} AND device_id=%s AND role='guest'""",
                (*intent.values(), *key(ctx), ctx.device_id))
@@ -128,7 +148,11 @@ def owner(db, ctx, text, stores):
         proposal.need = int(need[1])
     if staff:
         proposal.cost.staff = int(staff[1])
+    event("simulation", shop=ctx.shop_id, parsed_need=need[1] if need else None,
+          parsed_staff=staff[1] if staff else None, need=proposal.need, staff=proposal.cost.staff,
+          conditions=[{k: r[k] for k in ("id","need","close","last_order","no_show_count")} for r in rows])
     result = estimate(rows, ctx.shop_id, proposal)
+    event("calculation", source="core.engine.estimate", result=result)
     unmet = demand(db, ctx, row["kind"], stores)
     source = candidate(db, ctx, stores)
     facts = dict(get_candidate_nights=source,

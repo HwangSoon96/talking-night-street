@@ -11,6 +11,7 @@ from core.ports import emit, get_night, get_pledges, key
 from core.samples import NIGHT
 from core.storage import SCOPE, database, session
 from agent.events import tick
+from agent import replay, trace
 
 
 def write(**body):
@@ -69,6 +70,25 @@ def test_A_02(demo):
     call("demo/join", dict(role="guest", invite=space["guest_invite"]), status=403)
     assert call("demo/step", write(step="crowd"), host, 409)["code"] == "STALE_EPOCH"
     assert call("demo/state", headers=host)["data"]["shops"] == NIGHT["shops"]
+
+
+def test_trace_replays_template_without_credentials(demo, tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "1")
+    monkeypatch.setenv("AGENT_TRACE", "1")
+    monkeypatch.setattr(trace, "DIRECTORY", tmp_path)
+    call, auth, space = demo
+    owner = auth("owner", "H")
+    question = "3곳으로 낮추고 알바 1명 쓰면?"
+    response = call("agent/chat", write(text=question), owner)
+    path, = tmp_path.glob("*.md")
+    raw = path.read_text("utf8")
+    assert space["host_token"] not in raw and owner["Authorization"].split()[1] not in raw
+    result = replay.review(replay.read(path))
+    assert result["question"] == question
+    assert result["search"]["parsed_need"] == "3"
+    assert result["evidence"]["calculate_break_even"]["target"] == 36088
+    assert result["final"] == response["data"]["text"]
+    assert not result["sent"] and result["failure_or_skip"]["reason"] == "template_mode"
 
 
 def test_A_03(demo, monkeypatch):

@@ -2,12 +2,13 @@ from dataclasses import replace
 from datetime import date, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header, Query
+from fastapi import APIRouter, Depends, Header, Query, Response
 from fastapi.concurrency import run_in_threadpool
 from psycopg.types.json import Jsonb
 
 from agent import advice, claude
 from agent.events import consume, notify, send
+from agent.trace import event, finish, recording, snapshot
 from api.ops import service
 from core import schemas as s
 from core.engine import briefing, estimate, settle
@@ -150,6 +151,7 @@ def pledge(body: s.Save, headers: Headers) -> s.Envelope[s.Estimate]:
 
 def prepare_chat(body, headers):
     with session(headers, users, body) as (db, ctx, row):
+        snapshot(ctx, row)
         if row["stopped"]:
             return ctx, stopped_reply(), {}
         reply, evidence = advice.prepare(db, ctx, row, body.text)
@@ -158,6 +160,7 @@ def prepare_chat(body, headers):
 
 def checked_reply(headers, ctx, reply):
     with session(headers, users) as (db, current, row):
+        event("recheck", version=current.version, stopped=row["stopped"], epoch=current.epoch)
         if current.epoch != ctx.epoch:
             raise Problem("STALE_EPOCH", 409)
         if row["stopped"]:
@@ -169,12 +172,14 @@ def checked_reply(headers, ctx, reply):
 
 
 @router.post("/agent/chat")
-async def agent_chat(body: s.Chat, headers: Headers) -> s.Envelope[s.Reply]:
-    ctx, reply, evidence = await run_in_threadpool(prepare_chat, body, headers)
-    if not evidence:
-        return envelope(ctx, reply)
-    reply = await claude.render(body.text, reply, evidence)
-    return await run_in_threadpool(checked_reply, headers, ctx, reply)
+async def agent_chat(body: s.Chat, headers: Headers, response: Response) -> s.Envelope[s.Reply]:
+    with recording(body.text, response, "chat"):
+        ctx, reply, evidence = await run_in_threadpool(prepare_chat, body, headers)
+        if not evidence:
+            event("skip", reason="resident_stop")
+            return finish(envelope(ctx, reply))
+        reply = await claude.render(body.text, reply, evidence)
+        return finish(await run_in_threadpool(checked_reply, headers, ctx, reply))
 
 
 def stopped_reply():
@@ -197,6 +202,7 @@ def agent_messages(headers: Headers, after: int = Query(0, ge=0)) -> s.Envelope[
 
 def respond(body, headers):
     with session(headers, users, body) as (db, ctx, row):
+        snapshot(ctx, row)
         args = (*key(ctx), body.message_id)
         msg = db.execute(f"""SELECT content FROM app.agent_messages WHERE {SCOPE}
             AND message_id=%s AND device_id=%s AND role=%s""",
@@ -230,7 +236,12 @@ def respond(body, headers):
 
 
 @router.post("/agent/respond")
-async def agent_respond(body: s.Respond, headers: Headers) -> s.Envelope[s.Answer]:
+async def agent_respond(body: s.Respond, headers: Headers, response: Response) -> s.Envelope[s.Answer]:
+    with recording(body.action, response, "respond"):
+        return finish(await resolve_action(body, headers))
+
+
+async def resolve_action(body, headers):
     ctx, result = await run_in_threadpool(respond, body, headers)
     if result["guide"] and result["guide"]["items"]:
         reply = s.Reply(text=result["text"], facts=result["facts"], actions=[],

@@ -38,6 +38,7 @@ app.add_middleware(
     allow_origins=["http://localhost:3000"],
     allow_methods=["*"],
     allow_headers=["*"],
+    expose_headers=["X-Agent-Trace-Id"],
 )
 
 
