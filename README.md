@@ -75,9 +75,12 @@ python -m uvicorn api.main:app --port 8000 --env-file ../.env
 
 # 다른 터미널
 cd apps/web
-cp .env.example .env.local        # NEXT_PUBLIC_API_MODE=http 로 바꾼다
+cp .env.example .env.local
+# .env.local에서 NEXT_PUBLIC_API_MODE=http 로 바꾼 뒤 빌드한다 (NEXT_PUBLIC_ 값은 빌드할 때 고정된다)
 npm ci && npm run build && npm start
 ```
+
+휴대폰 같은 다른 기기로 시연하려면 서버를 `--host 0.0.0.0`으로 띄우고, 루트 `.env`의 `CORS_ORIGINS`에 웹 주소(예: `http://192.168.0.10:3000`)를 더하고, `apps/web/.env.local`의 `NEXT_PUBLIC_API_BASE`를 `http://192.168.0.10:8000/api`로 바꿔 다시 빌드합니다.
 
 기준 환경: Python 3.11, Node 22, PostgreSQL 16
 
@@ -102,7 +105,7 @@ FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `dem
 
 - A는 `demo/agent/router.py`와 `demo/core/`에서 작업한다. `owner_graph.build`와 `guest_graph.build`에 `FakeStoreReader()`와 처리 함수를 주입한다. demo에서 `python -m pytest -q tests/test_agent_graph.py`로 확인한다.
 - B는 demo에서 `python -m uvicorn api.ops.router:router --port 8001`로 접두어 없이 실행하거나 `tests/test_ops_scaffold.py`처럼 별도 앱에 등록한다. `FakeNight()`를 NightPort로 사용한다. 운영 함수는 호출자가 넘긴 트랜잭션을 커밋하지 않는다.
-- C는 apps/web에서 `npm ci` 후 `npm run dev`로 시작한다. 기본 mock 모드는 DB와 서버 없이 동작한다. `NEXT_PUBLIC_API_MODE=http` 변경 후 재시작하면 FastAPI로 연결된다. `npx next typegen` 후 `npx tsc --noEmit`으로 검사한다.
+- C는 apps/web에서 `npm ci` 후 `npm run dev`로 시작한다. 기본 mock 모드는 DB와 서버 없이 동작한다. `NEXT_PUBLIC_API_MODE=http` 변경 후 다시 빌드하면(`npm run dev`는 재시작) FastAPI로 연결된다. `npx next typegen` 후 `npx tsc --noEmit`으로 검사한다.
 
 ### PostgreSQL
 
