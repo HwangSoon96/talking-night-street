@@ -26,7 +26,7 @@ def review(entries):
         "sent": [item for item in entries if item["stage"] in ("model_request", "tool_result")],
         "original": answer,
         "validation_then": by_stage.get("validation"),
-        "validation_now": claude.validation(answer, prepared["template"]) if answer is not None else None,
+        "validation_now": claude.validation(answer, prepared["template"], prepared.get("allowed", ())) if answer is not None else None,
         "failure_or_skip": by_stage.get("model_error") or by_stage.get("skip") or by_stage.get("error"),
         "final": final.get("text"),
         "fallback": final.get("fallback"),

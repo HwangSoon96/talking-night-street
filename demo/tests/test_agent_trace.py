@@ -28,3 +28,24 @@ def test_trace_rejected_reply(tmp_path, monkeypatch):
     assert result["original"] == "분식집까지 9분이에요."
     assert result["validation_now"]["unexpected"] == ["9분", "분식집"]
     assert result["final"] == reply.text and result["fallback"]
+
+
+def test_replay_keeps_owner_conditions(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_MODE", "1")
+    monkeypatch.setenv("AGENT_TRACE", "1")
+    monkeypatch.setattr(trace, "DIRECTORY", tmp_path)
+    answer = "3곳으로 낮추면 예상 성사는 4곳이에요."
+    model = Mock()
+    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(
+        text=answer))
+    monkeypatch.setattr(claude, "briefer", lambda: model)
+    response = Response()
+    question = "3곳으로 낮추고 알바 1명 쓰면 성사될까? 비밀메모"
+    with trace.recording(question, response, "chat"):
+        reply = Reply(text="예상 성사는 4곳이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
+        evidence = {"calculate_break_even": {}, "simulate_pledge": {}}
+        trace.finish({"data": asyncio.run(claude.render(question, reply, evidence))})
+    path = tmp_path / (response.headers["X-Agent-Trace-Id"] + ".md")
+    assert "비밀메모" not in path.read_text("utf8")
+    result = replay.review(replay.read(path))
+    assert result["validation_then"]["reason"] == result["validation_now"]["reason"] == "accepted"

@@ -140,7 +140,8 @@ async def compose(model, question, template, evidence, alternative):
 
 async def render(question, reply, evidence, alternative=False):
     direct = alternative or not needs_tools(question, evidence)
-    event("prepared", template=reply.text, evidence=evidence, alternative=alternative,
+    allowed = set() if direct else values(question)
+    event("prepared", allowed=sorted(allowed), template=reply.text, evidence=evidence, alternative=alternative,
           mode=os.getenv("AGENT_MODE", "claude"), route="direct" if direct else "tools",
           topics=asked_topics(question, evidence),
           model=(os.getenv("ANTHROPIC_REWRITE_MODEL") or os.getenv("ANTHROPIC_MODEL")) if direct
@@ -153,7 +154,7 @@ async def render(question, reply, evidence, alternative=False):
         model = rewriter() if direct else briefer()
         if model:
             text = await compose(model, question, reply.text, evidence, alternative)
-            verdict = validation(text, reply.text, frozenset() if direct else values(question))
+            verdict = validation(text, reply.text, allowed)
             event("validation", **verdict)
             if verdict["reason"] == "accepted":
                 return reply.model_copy(update={"text": text, "fallback": False})
