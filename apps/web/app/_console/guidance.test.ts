@@ -35,6 +35,14 @@ async function nightAt(id: SceneId): Promise<Snapshot> {
 }
 
 describe("지금 누를 곳", () => {
+  it("함께 열기로 정해지면 사장님이 확인할 때까지 확인 버튼을 가리킨다", async () => {
+    const night = await nightAt("decided");
+    const seen = (...cues: Cue[]) =>
+      guidanceOf(night, "decided", { owner: page("/owner", null, ...cues), guest: null });
+    expect(seen("acknowledge")).toMatchObject({ turn: "owner", target: "acknowledge" });
+    expect(seen()).toMatchObject({ turn: null, target: null });
+  });
+
   it("약속을 정하는 동안 사장님 화면에 보이는 버튼을 차례로 가리킨다", async () => {
     const night = await nightAt("hello");
     const targetOf = (...cues: Cue[]) =>

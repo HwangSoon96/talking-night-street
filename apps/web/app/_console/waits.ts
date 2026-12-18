@@ -1,0 +1,36 @@
+import type { Snapshot } from "@/app/_shared/api/types";
+import { DEMO_OWNER_SHOP } from "@/app/_shared/session/store";
+import { SAVED_PLEDGE_SELECTOR } from "@/app/owner/_pledge/savedPledgeMark";
+import { DECIDED_NIGHT_SELECTOR } from "@/app/owner/decidedNightMark";
+import type { SceneId } from "./scenes";
+
+export type Wait = {
+  from: SceneId;
+  to: SceneId;
+  selector: string;
+  readingMs: number;
+  hint: string;
+};
+
+const UNTIL_DECISION: Wait = {
+  from: "saved",
+  to: "decided",
+  selector: SAVED_PLEDGE_SELECTOR,
+  readingMs: 3_000,
+  hint: "수요일 밤 9시를 기다리고 있어요. 시연이라 곧 넘어가요.",
+};
+
+const UNTIL_FRIDAY: Wait = {
+  from: "decided",
+  to: "before",
+  selector: DECIDED_NIGHT_SELECTOR,
+  readingMs: 4_000,
+  hint: "함께 열 집들이 정해졌어요. 시연이라 곧 금요일 밤으로 넘어가요.",
+};
+
+export function waitOf(snapshot: Snapshot): Wait | null {
+  if (snapshot.phase === "collecting") return UNTIL_DECISION;
+  if (snapshot.phase === "confirmed" && snapshot.confirmed_ids.includes(DEMO_OWNER_SHOP))
+    return UNTIL_FRIDAY;
+  return null;
+}

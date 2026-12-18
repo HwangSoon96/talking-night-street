@@ -19,6 +19,8 @@ const PLEDGE_HINTS: readonly { target: Cue; hint?: string }[] = [
 
 const BACK_TO_DEMO_SHOP = "사장님 화면과 이어 보려면 “다른 집”을 누르고 한식집을 골라 보세요.";
 const ON_THE_WAY_ELSEWHERE = "손님이 다른 집으로 가고 있어요. 다음은 위쪽의 “도착”이에요.";
+const ACKNOWLEDGE_DECISION =
+  "조건이 맞은 집들이 정해졌어요. 사장님 화면에서 “네, 알겠어요”를 눌러 보세요.";
 const PICK_ALTERNATIVE = "손님 화면에서 지금 갈 수 있는 국수집을 골라 보세요.";
 
 function afterFull(hint: string, view: StageView): Guidance {
@@ -34,6 +36,10 @@ export function guidanceOf(snapshot: Snapshot, scene: SceneId, view: StageView):
       const step = PLEDGE_HINTS.find(({ target }) => view.owner?.spots[target]);
       return { turn: "owner", target: step?.target ?? null, hint: step?.hint ?? hint };
     }
+    case "decided":
+      return view.owner?.spots.acknowledge
+        ? { turn: "owner", target: "acknowledge", hint: ACKNOWLEDGE_DECISION }
+        : { turn: null, target: null, hint };
     case "before":
       return { turn: "owner", target: "open", hint };
     case "open":

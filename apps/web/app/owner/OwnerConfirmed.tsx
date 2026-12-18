@@ -6,6 +6,7 @@ import {
   AlleySays,
   Button,
   ButtonRow,
+  cueMark,
   Facts,
   GlassCard,
   ShopLane,
@@ -16,6 +17,7 @@ import {
   type FactRow,
 } from "@/app/_shared/ui";
 import { isFridayNight } from "./clock";
+import { DECIDED_NIGHT_MARK } from "./decidedNightMark";
 import { confirmedLane } from "./laneOf";
 import { OwnerFrame } from "./OwnerFrame";
 import { CHOICES, useOwnerConfirm } from "./useOwnerConfirm";
@@ -186,7 +188,11 @@ export function OwnerConfirmed({
     );
   } else if (view === "confirmed-together") {
     const askCannotOpen = (
-      <Button disabled={change.blocked} onClick={() => confirm.ask(CHOICES.cannotOpen)}>
+      <Button
+        {...(acknowledged ? DECIDED_NIGHT_MARK : {})}
+        disabled={change.blocked}
+        onClick={() => confirm.ask(CHOICES.cannotOpen)}
+      >
         {tonight ? "오늘은 못 열어요" : "저는 못 열게 됐어요"}
       </Button>
     );
@@ -195,7 +201,7 @@ export function OwnerConfirmed({
         askCannotOpen
       ) : (
         <>
-          <Button variant="main" onClick={() => setAcknowledged(true)}>
+          <Button {...cueMark("acknowledge")} variant="main" onClick={() => setAcknowledged(true)}>
             네, 알겠어요
           </Button>
           {askCannotOpen}

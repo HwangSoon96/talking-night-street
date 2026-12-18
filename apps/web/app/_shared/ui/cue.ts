@@ -3,6 +3,7 @@ export type Cue =
   | "apply"
   | "look"
   | "save"
+  | "acknowledge"
   | "open"
   | "full"
   | "alternative"

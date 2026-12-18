@@ -40,6 +40,7 @@ import { useBeams } from "./useBeams";
 import { useMediaQuery } from "./useMediaQuery";
 import { useRestingPhone } from "./useRestingPhone";
 import { useStageView } from "./useStageView";
+import { waitOf } from "./waits";
 import styles from "./Together.module.css";
 
 type Asking = "reset" | "space" | { scene: SceneId } | null;
@@ -216,16 +217,24 @@ export function Together({
   const scene = currentScene(snapshot, chosen, stageView.guest);
   const busy = player.isPending || reset.isPending;
   if (stageView.guest && !busy && chosen !== scene) setChosen(scene);
-  useAdvanceAfterReading({
+  const wait = waitOf(snapshot);
+  const readingProgress = useAdvanceAfterReading({
     stage: stageRef,
-    enabled: autoAdvance && scene === "saved" && !busy && !player.isError && !snapshot.stopped,
-    onAdvance: () => player.mutate("decided"),
+    enabled: autoAdvance && wait !== null && !busy && !player.isError && !snapshot.stopped,
+    selector: wait?.selector ?? "",
+    readingMs: wait?.readingMs ?? 0,
+    onAdvance: () => wait && player.mutate(wait.to),
   });
+  const waiting = readingProgress === null ? null : wait;
+  const savedBeforePoll = waiting !== null && scene === "hello";
+  useEffect(() => {
+    if (savedBeforePoll) void queryClient.invalidateQueries({ queryKey: [spaceId] });
+  }, [savedBeforePoll, queryClient, spaceId]);
   const guestsWelcome = hasGuestsArriving(scene);
   const [guestLit, setGuestLit] = useState(guestsWelcome);
   if (!busy && guestLit !== guestsWelcome) setGuestLit(guestsWelcome);
   const guidance = guidanceOf(snapshot, scene, stageView);
-  const guiding = !busy && !snapshot.stopped;
+  const guiding = !busy && !snapshot.stopped && waiting === null;
   const turn = guiding ? guidance.turn : null;
   const targetSpot = (turn && guidance.target && stageView[turn]?.spots[guidance.target]) || null;
   const pressedBeforePoll =
@@ -301,9 +310,9 @@ export function Together({
             <Tool pressed={crowded} disabled={step.isPending} onClick={() => send("crowd")}>
               야장 붐빔
             </Tool>
-            {snapshot.phase === "collecting" ? (
+            {snapshot.phase !== "finished" ? (
               <Tool pressed={autoAdvance} onClick={() => setAutoAdvance(!autoAdvance)}>
-                저장 뒤 자동 넘김
+                자동 넘김
               </Tool>
             ) : null}
             {snapshot.phase === "operating" ? (
@@ -356,7 +365,7 @@ export function Together({
           ? "장면을 만들고 있어요"
           : snapshot.stopped
             ? "주민 요청이 들어와 길 찾기까지 멈췄어요. “처음부터”를 누르면 다시 안내해요."
-            : guidance.hint}
+            : (waiting?.hint ?? guidance.hint)}
       </p>
       {player.isError ? (
         <RetryNotice
