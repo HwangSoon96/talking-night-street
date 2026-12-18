@@ -19,6 +19,7 @@ import type {
   Progress,
   Reply,
   Reset,
+  Rested,
   Role,
   SearchResult,
   ShopId,
@@ -145,6 +146,19 @@ export function useSavePledge() {
   });
 }
 
+export function useRestPledge() {
+  return useWrite<void, Rested>({
+    role: "owner",
+    path: "/pledge/rest",
+    versionedBy: "owner",
+    body: (_none, { requestId, epoch, version }) => ({
+      request_id: requestId,
+      epoch,
+      expected_version: version,
+    }),
+  });
+}
+
 export function useChangeShopState() {
   return useWrite<ShopState, Changed>({
     role: "owner",
@@ -196,5 +210,13 @@ export function useRespond(role: "owner" | "guest") {
     role,
     path: "/agent/respond",
     body: (input, { requestId, epoch }) => ({ request_id: requestId, epoch, ...input }),
+  });
+}
+
+export function useTurnedAway() {
+  return useWrite<1 | -1, { total: number }>({
+    role: "owner",
+    path: "/turned-away",
+    body: (delta, { requestId, epoch }) => ({ request_id: requestId, epoch, delta }),
   });
 }

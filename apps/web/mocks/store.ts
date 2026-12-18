@@ -6,7 +6,7 @@ export function readMock(): MockState {
   const raw = window.localStorage.getItem(MOCK_STORAGE_KEY);
   if (!raw) return initialState();
   try {
-    return JSON.parse(raw) as MockState;
+    return { ...initialState(), ...(JSON.parse(raw) as Partial<MockState>) };
   } catch {
     return initialState();
   }

@@ -16,6 +16,12 @@ describe("mock 저장소", () => {
     expect(readMock().space).toBeNull();
   });
 
+  it("지난 보고서 칸이 없던 때 저장한 밤도 이어서 읽는다", () => {
+    const older = { ...initialState(), space: "demo09", archive: undefined };
+    window.localStorage.setItem(MOCK_STORAGE_KEY, JSON.stringify(older));
+    expect(readMock()).toMatchObject({ space: "demo09", archive: [] });
+  });
+
   it("resetMock은 저장된 밤을 지운다", () => {
     writeMock({ ...initialState(), space: "demo09" });
     resetMock();

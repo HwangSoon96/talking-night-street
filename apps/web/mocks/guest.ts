@@ -173,6 +173,7 @@ function respondToAlternative(state: MockState, device: string, message: StoredM
       facts: message.facts,
       actions: [],
       guide,
+      fallback: false,
     };
   }
   return {
@@ -181,6 +182,7 @@ function respondToAlternative(state: MockState, device: string, message: StoredM
     facts: message.facts,
     actions: [],
     guide,
+    fallback: false,
   };
 }
 

@@ -673,3 +673,30 @@ describe("검색과 매출", () => {
     expect(report.timeline?.events).toEqual([]);
   });
 });
+
+describe("쉬기와 30분 뒤로", () => {
+  it("쉰다고 한 가게는 약속이 사라지고 확정에서 빠진다", () => {
+    const { h, host, owner } = startNight();
+    const cost = dataOf<Owner>(h.read("/owner", owner)).cost;
+    h.write("/pledge", owner, {
+      need: 3,
+      last_order: "23:30",
+      cost,
+      expected_version: h.state.version,
+    });
+    h.write("/pledge/rest", owner, { expected_version: h.state.version });
+    expect(dataOf<Owner>(h.read("/owner", owner))).toMatchObject({ pledge: null, resting: true });
+    h.step(host, "settle");
+    expect(h.state.confirmed_ids).not.toContain("H");
+  });
+
+  it("영업 중에 한 번만 30분 뒤로 갈 수 있다", () => {
+    const { h, host } = startNight();
+    expect(h.step(host, "wait").status).toBe(400);
+    h.state.phase = "operating";
+    h.state.now = "2026-12-25T22:30:00+09:00";
+    expect(h.step(host, "wait").status).toBe(200);
+    expect(h.state.now).toBe("2026-12-25T23:00:00+09:00");
+    expect(h.step(host, "wait").status).toBe(400);
+  });
+});

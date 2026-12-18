@@ -1,6 +1,6 @@
 import type { Answer, Cost, Estimate, Owner, Reply, Shop, ShopId } from "@/app/_shared/api/types";
 import { invalidPhase } from "./errors";
-import { CANDIDATE, DEFAULT_COST, KIND_NOUN, SHOP_ORDER } from "./night";
+import { CANDIDATE, DEFAULT_COST, KIND_NOUN, LAST_NIGHT, SHOP_ORDER } from "./night";
 import { settlementOf, type PledgeDraft } from "./operations";
 import { breakEvenTarget, judgeSettlement, laborCost, teamsFor } from "./pledge";
 import { shopList, type MockState, type ShopRecord } from "./state";
@@ -67,9 +67,20 @@ function unmetCount(state: MockState, shop: ShopRecord): number {
   return state.searches.filter((row) => row.unmet && row.kind === shop.kind).length;
 }
 
+function shortTwice(recent: Owner["history"]): boolean {
+  return recent.length === 2 && recent.every((row) => row.high < row.target);
+}
+
+function openingOf(state: MockState, shop: ShopRecord): Owner["opening"] {
+  if (shortTwice(ownHistory(state, shop.id).slice(-2))) return "short_twice";
+  const lastNight = LAST_NIGHT[shop.id];
+  if (!lastNight) return "no_record";
+  return lastNight.turned_away > 0 ? "turned_away" : "all_served";
+}
+
 function costWarning(state: MockState, shop: ShopRecord): string | null {
   const recent = ownHistory(state, shop.id).slice(-2);
-  if (recent.length < 2 || !recent.every((row) => row.high < row.target)) return null;
+  if (!shortTwice(recent)) return null;
   return `최근 2밤 모두 매출이 비용 기준 ${won(recent[1].target)}에 못 미쳤어요. 이번에도 같은지 확인해 보세요.`;
 }
 
@@ -92,9 +103,12 @@ export function ownerView(state: MockState, shop: ShopRecord): Owner {
     cost: costOf(shop),
     candidate: CANDIDATE,
     pledge: shop.pledge ? { ...shop.pledge, expected_version: state.version } : null,
+    resting: shop.resting,
     phase: state.phase,
     briefing: briefing(state, shop),
     history: ownHistory(state, shop.id),
+    last_night: LAST_NIGHT[shop.id] ?? null,
+    opening: openingOf(state, shop),
     stopped: state.stopped,
     rainy: state.rainy,
     confirmed_ids: state.confirmed_ids,
@@ -197,7 +211,7 @@ export function respondOwnerAction(state: MockState, shop: ShopRecord, action: s
     );
     state.confirmed_ids = SHOP_ORDER.filter((id) => settlement.ids.includes(id));
     state.version += 1;
-    return { status: "ok", text: "참여를 철회했어요.", facts: [], actions: [] };
+    return { status: "ok", text: "참여를 철회했어요.", facts: [], actions: [], fallback: false };
   }
-  return { status: "ok", text: "유지했어요.", facts: [], actions: [] };
+  return { status: "ok", text: "유지했어요.", facts: [], actions: [], fallback: false };
 }

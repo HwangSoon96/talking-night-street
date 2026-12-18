@@ -24,12 +24,13 @@ export const staleVersion = (current: number) =>
   new MockError(409, "STALE_VERSION", `current version ${current}`);
 export const guideStopped = () =>
   new MockError(409, "GUIDE_STOPPED", "residents asked to stop guiding");
-export const shopUnavailable = () =>
-  new MockError(409, "SHOP_UNAVAILABLE", "SHOP_UNAVAILABLE");
+export const shopUnavailable = () => new MockError(409, "SHOP_UNAVAILABLE", "SHOP_UNAVAILABLE");
 export const invalidTransition = (current: string, requested: string) =>
   new MockError(422, "INVALID_TRANSITION", `${current} -> ${requested}`);
 export const invalidInput = (message: string) => new MockError(422, "VALIDATION", message);
 export const notFound = (message: string) => new MockError(404, "NOT_FOUND", message);
+export const nightNotFound = () =>
+  new MockError(404, "NIGHT_NOT_FOUND", "no finished report for this night and epoch");
 export const actionUnavailable = () =>
   new MockError(403, "ACTION_UNAVAILABLE", "ACTION_UNAVAILABLE");
 export const alreadyResponded = () => new MockError(409, "ALREADY_RESPONDED", "ALREADY_RESPONDED");

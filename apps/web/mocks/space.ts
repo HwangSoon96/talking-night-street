@@ -10,6 +10,7 @@ import {
   unauthorized,
 } from "./errors";
 import { SHOP_ORDER } from "./night";
+import { finishedReports } from "./report";
 import { initialState, nextCounter, type MockState, type Token } from "./state";
 
 function issueInvites(state: MockState, space: string): void {
@@ -33,6 +34,7 @@ export function createSpace(previous: MockState): MockState {
 export function resetSpace(previous: MockState): MockState {
   const state = initialState(previous.epoch + 1);
   state.counter = previous.counter;
+  state.archive = finishedReports(previous);
   state.space = previous.space;
   state.hostToken = previous.hostToken;
   state.tokens = { [previous.hostToken]: { role: "host", shopId: null } };

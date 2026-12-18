@@ -72,23 +72,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/demo/step": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Demo Step */
-        post: operations["demo_step_api_demo_step_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/demo/reset": {
         parameters: {
             query?: never;
@@ -100,6 +83,23 @@ export interface paths {
         put?: never;
         /** Demo Reset */
         post: operations["demo_reset_api_demo_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/demo/step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Demo Step */
+        post: operations["demo_step_api_demo_step_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -151,6 +151,23 @@ export interface paths {
         put?: never;
         /** Pledge */
         post: operations["pledge_api_pledge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pledge/rest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pledge Rest */
+        post: operations["pledge_rest_api_pledge_rest_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -293,6 +310,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/night-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Night Reports */
+        get: operations["night_reports_api_night_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/night-summary": {
         parameters: {
             query?: never;
@@ -342,6 +376,11 @@ export interface components {
             /** Status */
             status: string;
             guide?: components["schemas"]["Guide"] | null;
+            /**
+             * Fallback
+             * @default false
+             */
+            fallback: boolean;
         };
         /** Candidate */
         Candidate: {
@@ -567,6 +606,19 @@ export interface components {
             now: string;
             data: components["schemas"]["Reply"];
         };
+        /** Envelope[ReportArchive] */
+        Envelope_ReportArchive_: {
+            /** Epoch */
+            epoch: number;
+            /** Version */
+            version: number;
+            /**
+             * Now
+             * Format: date-time
+             */
+            now: string;
+            data: components["schemas"]["ReportArchive"];
+        };
         /** Envelope[Reset] */
         Envelope_Reset_: {
             /** Epoch */
@@ -579,6 +631,19 @@ export interface components {
              */
             now: string;
             data: components["schemas"]["Reset"];
+        };
+        /** Envelope[Rested] */
+        Envelope_Rested_: {
+            /** Epoch */
+            epoch: number;
+            /** Version */
+            version: number;
+            /**
+             * Now
+             * Format: date-time
+             */
+            now: string;
+            data: components["schemas"]["Rested"];
         };
         /** Envelope[Results] */
         Envelope_Results_: {
@@ -668,6 +733,16 @@ export interface components {
             /** Saved */
             saved: boolean;
         };
+        /** FinishedNight */
+        FinishedNight: {
+            /** Epoch */
+            epoch: number;
+            /**
+             * Night
+             * Format: date
+             */
+            night: string;
+        };
         /** Guide */
         Guide: {
             /** Status */
@@ -749,6 +824,18 @@ export interface components {
             /** Shop Id */
             shop_id: string | null;
         };
+        /** LastNight */
+        LastNight: {
+            /**
+             * Night
+             * Format: date
+             */
+            night: string;
+            /** Turned Away */
+            turned_away: number;
+            /** Unmet */
+            unmet: number;
+        };
         /** Link */
         Link: {
             /** Request Id */
@@ -798,6 +885,16 @@ export interface components {
         };
         /** Model */
         Model: Record<string, never>;
+        /** OpenSpan */
+        OpenSpan: {
+            /**
+             * From
+             * Format: date-time
+             */
+            from: string;
+            /** To */
+            to: string | null;
+        };
         /** Outcome */
         Outcome: {
             /**
@@ -813,6 +910,11 @@ export interface components {
             candidate: components["schemas"]["Candidate"];
             pledge: components["schemas"]["Pledge"] | null;
             /**
+             * Resting
+             * @default false
+             */
+            resting: boolean;
+            /**
              * Phase
              * @enum {string}
              */
@@ -821,6 +923,19 @@ export interface components {
             briefing: string;
             /** History */
             history: components["schemas"]["History"][];
+            last_night?: components["schemas"]["LastNight"] | null;
+            /**
+             * Opening
+             * @default no_record
+             * @enum {string}
+             */
+            opening: "turned_away" | "all_served" | "short_twice" | "no_record";
+            /** Confirmed Ids */
+            confirmed_ids: string[];
+            /** Rainy */
+            rainy: boolean;
+            /** Stopped */
+            stopped: boolean;
         };
         /** Pledge */
         Pledge: {
@@ -902,9 +1017,21 @@ export interface components {
             by_shop: {
                 [key: string]: number;
             } | null;
+            timeline: components["schemas"]["Timeline"] | null;
+        };
+        /** ReportArchive */
+        ReportArchive: {
+            /** Items */
+            items: components["schemas"]["FinishedNight"][];
         };
         /** Reset */
         Reset: {
+            /** Owner Invites */
+            owner_invites: {
+                [key: string]: string;
+            };
+            /** Office Invite */
+            office_invite: string;
             /** Epoch */
             epoch: number;
             /**
@@ -925,6 +1052,20 @@ export interface components {
             message_id: string;
             /** Action */
             action: string;
+        };
+        /** Rest */
+        Rest: {
+            /** Request Id */
+            request_id: string;
+            /** Epoch */
+            epoch: number;
+            /** Expected Version */
+            expected_version: number;
+        };
+        /** Rested */
+        Rested: {
+            /** Resting */
+            resting: boolean;
         };
         /** Results */
         Results: {
@@ -1021,6 +1162,15 @@ export interface components {
             /** No Show Count */
             no_show_count: number;
         };
+        /** ShopHours */
+        ShopHours: {
+            /** Id */
+            id: string;
+            /** Last Order */
+            last_order: string;
+            /** Open Spans */
+            open_spans: components["schemas"]["OpenSpan"][];
+        };
         /** ShopSummary */
         ShopSummary: {
             /** Routes */
@@ -1052,6 +1202,8 @@ export interface components {
             night: string;
             /** Expected Count */
             expected_count?: number | null;
+            /** Pledged Ids */
+            pledged_ids: string[];
             /** Shops */
             shops: components["schemas"]["Shop"][];
             /** Guide Codes */
@@ -1063,6 +1215,12 @@ export interface components {
         };
         /** Space */
         Space: {
+            /** Owner Invites */
+            owner_invites: {
+                [key: string]: string;
+            };
+            /** Office Invite */
+            office_invite: string;
             /** Space */
             space: string;
             /** Host Token */
@@ -1090,7 +1248,7 @@ export interface components {
              * Step
              * @enum {string}
              */
-            step: "settle" | "open" | "finish" | "rain" | "stop" | "crowd";
+            step: "settle" | "open" | "finish" | "rain" | "stop" | "crowd" | "wait";
         };
         /** Store */
         Store: {
@@ -1098,6 +1256,40 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** Timeline */
+        Timeline: {
+            /**
+             * From
+             * Format: date-time
+             */
+            from: string;
+            /**
+             * To
+             * Format: date-time
+             */
+            to: string;
+            /** Shops */
+            shops: components["schemas"]["ShopHours"][];
+            /** Events */
+            events: components["schemas"]["TimelineEvent"][];
+        };
+        /** TimelineEvent */
+        TimelineEvent: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "unmet" | "route" | "arrive" | "alternative_arrive";
+            /** Shop Id */
+            shop_id: string;
+            /** Reason */
+            reason: ("full" | "soldout" | "closed") | null;
         };
         /** Total */
         Total: {
@@ -1203,7 +1395,9 @@ export interface operations {
     demo_join_api_demo_join_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "x-device-id"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1265,42 +1459,6 @@ export interface operations {
             };
         };
     };
-    demo_step_api_demo_step_post: {
-        parameters: {
-            query?: never;
-            header: {
-                "x-space-id": string;
-                "x-device-id": string;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["Step"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Envelope_Progress_"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     demo_reset_api_demo_reset_post: {
         parameters: {
             query?: never;
@@ -1324,6 +1482,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_Reset_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    demo_step_api_demo_step_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-space-id": string;
+                "x-device-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Step"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Progress_"];
                 };
             };
             /** @description Validation Error */
@@ -1428,6 +1622,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_Estimate_"];
+                };
+            };
+            /** @description STALE_VERSION */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pledge_rest_api_pledge_rest_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-space-id": string;
+                "x-device-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Rest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_Rested_"];
                 };
             };
             /** @description STALE_VERSION */
@@ -1744,10 +1983,43 @@ export interface operations {
             };
         };
     };
+    night_reports_api_night_reports_get: {
+        parameters: {
+            query?: never;
+            header: {
+                "x-space-id": string;
+                "x-device-id": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_ReportArchive_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     night_summary_api_night_summary_get: {
         parameters: {
             query: {
                 night: string;
+                epoch?: number | null;
             };
             header: {
                 "x-space-id": string;

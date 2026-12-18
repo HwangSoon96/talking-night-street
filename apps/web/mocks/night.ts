@@ -99,6 +99,10 @@ export const SEED_HISTORY: History[] = [
   { shop: "C", night: "2026-12-18", low: 20000, high: 30000, target: 36088 },
 ];
 
+export const LAST_NIGHT: Record<ShopId, NonNullable<Owner["last_night"]>> = {
+  H: { night: "2026-12-18", turned_away: 4, unmet: 2 },
+};
+
 export const VIRTUAL_SALES: Record<string, { low: number; high: number }> = {
   N: { low: 60000, high: 80000 },
   S: { low: 60000, high: 80000 },

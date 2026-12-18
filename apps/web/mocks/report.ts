@@ -2,7 +2,7 @@ import type { Report, ShopSummary, Timeline } from "@/app/_shared/api/types";
 import { earlierOf } from "./clock";
 import { TIMELINE_FROM, TIMELINE_TO, SHOP_ORDER } from "./night";
 import { lastOrderAt } from "./rules";
-import type { LinkRow, MockState, SearchRow, Span } from "./state";
+import type { ArchivedReport, LinkRow, MockState, SearchRow, Span } from "./state";
 
 const MIN_SHOPS_FOR_SHOP_COUNTS = 3;
 const MIN_REPORTS_FOR_ALLEY_SALES = 3;
@@ -112,6 +112,16 @@ export function officeReport(state: MockState): Report {
       : null,
     timeline: timelineOf(state, !showShopCounts),
   };
+}
+
+export function finishedReports(state: MockState): ArchivedReport[] {
+  if (state.phase !== "finished") return state.archive;
+  const latest = {
+    epoch: state.epoch,
+    night: state.night,
+    report: { ...officeReport(state), share_url: null },
+  };
+  return [latest, ...state.archive];
 }
 
 export function shopSummary(state: MockState, shopId: string): ShopSummary {

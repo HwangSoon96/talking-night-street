@@ -132,6 +132,20 @@ export function notifyGuests(state: MockState, shop: ShopRecord, previous: ShopS
   }
 }
 
+export function notifyOwnersStillFull(state: MockState): void {
+  for (const [key, shopId] of Object.entries(state.devices)) {
+    const [device, role] = key.split("|");
+    if (role !== "owner" || shopId === null || state.shops[shopId].state !== "full") continue;
+    addOwnerMessage(state, device, {
+      kind: "still_full",
+      shop: shopId,
+      text: "만석 후 30분이 지났어요. 다시 받을 수 있나요?",
+      facts: [],
+      actions: [],
+    });
+  }
+}
+
 export function notifyOwnersOfRain(state: MockState): void {
   if (state.phase !== "confirmed") return;
   for (const [key, shopId] of Object.entries(state.devices)) {
