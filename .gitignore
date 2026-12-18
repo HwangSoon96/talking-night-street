@@ -19,6 +19,7 @@ out/
 
 # data (원본은 올리지 않음, 샘플만 data/sample/)
 demo/data/raw/
+demo/.agent-traces/
 *.sqlite
 *.db
 

@@ -10,6 +10,8 @@
         "phase": "collecting",
         "night": "2026-12-25",
         "guest_invite": "mock-invite",
+        "office_invite": "mock-office",
+        "owner_invites": {"H":"owner-H","C":"owner-C","N":"owner-N","S":"owner-S"},
         "host_token": "mock-host"
       }
     }
@@ -157,7 +159,9 @@
       "data": {
         "epoch": 2,
         "phase": "collecting",
-        "guest_invite": "mock-new"
+          "guest_invite": "mock-new",
+          "office_invite": "new-office",
+          "owner_invites": {"H":"new-H","C":"new-C","N":"new-N","S":"new-S"}
       }
     }
   },
@@ -354,6 +358,7 @@
       "now": "2026-12-25T22:30:00+09:00",
       "data": {
         "status": "ok",
+        "fallback": false,
         "text": "거절하신 분식을 빼고, 걸어서 8분 거리 국수집을 찾았어요. 달빛상품권 사용 가능하고 음료 1잔 혜택도 있어요.",
         "facts": [
           "H.full",
