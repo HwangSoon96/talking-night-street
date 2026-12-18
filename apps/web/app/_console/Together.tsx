@@ -17,6 +17,7 @@ import type { Envelope, Snapshot, Step } from "@/app/_shared/api/types";
 import { useSession } from "@/app/_shared/session/store";
 import { ConfirmSheet, RetryNotice, skyTimeOf } from "@/app/_shared/ui";
 import { Footnote } from "./Footnote";
+import { guidanceOf, TURN_LABEL, type Turn } from "./guidance";
 import { GuideStand } from "./GuideStand";
 import { JoinQr } from "./JoinQr";
 import { NewSpaceConfirm } from "./NewSpaceConfirm";
@@ -27,7 +28,6 @@ import { SceneRibbon } from "./SceneRibbon";
 import {
   currentScene,
   hasGuestsArriving,
-  hintOf,
   GUEST_HOME,
   guestAddress,
   losesRecord,
@@ -38,6 +38,8 @@ import {
 import { useAdvanceAfterReading } from "./useAdvanceAfterReading";
 import { useBeams } from "./useBeams";
 import { useMediaQuery } from "./useMediaQuery";
+import { useRestingPhone } from "./useRestingPhone";
+import { useStageView } from "./useStageView";
 import styles from "./Together.module.css";
 
 type Asking = "reset" | "space" | { scene: SceneId } | null;
@@ -159,6 +161,8 @@ export function Together({
 }) {
   const reset = useReset();
   const step = useStep();
+  const queryClient = useQueryClient();
+  const spaceId = useSession((state) => state.spaceId);
   const calm = useReducedMotion() ?? false;
   const tabletScreen = useMediaQuery(TABLET_QUERY);
   const light = useSession((state) => state.light);
@@ -208,8 +212,10 @@ export function Together({
     fire("owner", "guest", lost);
   }, [shopStates, player.isPending, fire]);
 
-  const scene = currentScene(snapshot, chosen);
+  const stageView = useStageView(stageRef, visit);
+  const scene = currentScene(snapshot, chosen, stageView.guest);
   const busy = player.isPending || reset.isPending;
+  if (stageView.guest && !busy && chosen !== scene) setChosen(scene);
   useAdvanceAfterReading({
     stage: stageRef,
     enabled: autoAdvance && scene === "saved" && !busy && !player.isError && !snapshot.stopped,
@@ -218,6 +224,25 @@ export function Together({
   const guestsWelcome = hasGuestsArriving(scene);
   const [guestLit, setGuestLit] = useState(guestsWelcome);
   if (!busy && guestLit !== guestsWelcome) setGuestLit(guestsWelcome);
+  const guidance = guidanceOf(snapshot, scene, stageView);
+  const guiding = !busy && !snapshot.stopped;
+  const turn = guiding ? guidance.turn : null;
+  const targetSpot = (turn && guidance.target && stageView[turn]?.spots[guidance.target]) || null;
+  const pressedBeforePoll =
+    turn === "owner" && guidance.target !== null && stageView.owner !== null && targetSpot === null;
+  useEffect(() => {
+    if (pressedBeforePoll) void queryClient.invalidateQueries({ queryKey: [spaceId] });
+  }, [pressedBeforePoll, queryClient, spaceId]);
+  const { resting, ready, peek, leave } = useRestingPhone(
+    turn,
+    guidance.target === null || targetSpot !== null,
+  );
+  const focusOf = (role: Turn) => ({
+    resting: resting === role,
+    spot: ready && turn === role ? targetSpot : null,
+    onPeek: () => peek(role),
+    onLeave: leave,
+  });
   const choose = (id: SceneId) => {
     if (losesRecord(snapshot, planScene(snapshot, id))) setAsking({ scene: id });
     else player.mutate(id);
@@ -327,11 +352,12 @@ export function Together({
 
       <SceneRibbon current={scene} disabled={busy} onChoose={choose} />
       <p role="status" className={styles.hint}>
+        {turn ? <b className={styles.turn}>{TURN_LABEL[turn]}</b> : null}
         {player.isPending
           ? "장면을 만들고 있어요"
           : snapshot.stopped
             ? "주민 요청이 들어와 길 찾기까지 멈췄어요. “처음부터”를 누르면 다시 안내해요."
-            : hintOf(snapshot, scene)}
+            : guidance.hint}
       </p>
       {player.isError ? (
         <RetryNotice
@@ -380,6 +406,7 @@ export function Together({
             beam="owner"
             kind={kindOf("owner")}
             look={look}
+            {...focusOf("owner")}
           />
         </div>
         <div className={`${styles.col} ${styles.mid}`}>
@@ -405,6 +432,7 @@ export function Together({
             beam="guest"
             kind={kindOf("guest")}
             look={look}
+            {...focusOf("guest")}
           />
         </div>
         {beams.map((beam) => (

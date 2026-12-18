@@ -76,6 +76,17 @@
   text-align: center;
 }
 
+.turn {
+  display: inline-block;
+  margin-right: 10px;
+  padding: 3px 13px;
+  border-radius: 18px;
+  background: #111217;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+}
+
 .tabs {
   display: none;
 }

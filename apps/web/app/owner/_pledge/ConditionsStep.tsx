@@ -9,6 +9,7 @@ import {
   RetryNotice,
   Stepper,
   clockLabel,
+  cueMark,
 } from "@/app/_shared/ui";
 import { EstimateCard } from "./EstimateCard";
 import { NEED_RANGE, perkOf, type PledgeFormValues } from "./pledgeForm";
@@ -146,7 +147,12 @@ export function ConditionsDock({
         >
           쉴게요
         </Button>
-        <Button variant="main" disabled={status !== "reviewing" || resting} onClick={onLook}>
+        <Button
+          {...cueMark("look")}
+          variant="main"
+          disabled={status !== "reviewing" || resting}
+          onClick={onLook}
+        >
           {need}집 이상이면 열게요
         </Button>
       </ButtonRow>

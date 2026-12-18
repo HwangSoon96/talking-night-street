@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import * as m from "motion/react-m";
 import type { Item } from "@/app/_shared/api/types";
 import glass from "./glass.module.css";
+import { cueMark } from "./cue";
 import { Icon } from "./Icon";
 import { ShopMark } from "./ShopMark";
 import { ShopWindow } from "./ShopWindow";
@@ -37,6 +38,7 @@ export function ShopRow({
   return (
     <m.li layout className={styles.item}>
       <button
+        {...cueMark(`shop-${item.id}`)}
         type="button"
         className={`${styles.row} ${leaving ? styles.dying : ""}`}
         onClick={onSelect}

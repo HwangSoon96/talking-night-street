@@ -218,7 +218,7 @@ function dockFor(
   if (state === "unknown") {
     return (
       <>
-        <StateButton target="open" change={change} variant="main">
+        <StateButton target="open" change={change} variant="main" cue="open">
           열었어요
         </StateButton>
         <Button disabled={change.blocked} onClick={askCannotOpen}>
@@ -230,7 +230,7 @@ function dockFor(
   if (state === "open") {
     return (
       <ButtonRow>
-        <StateButton target="full" change={change} variant="main">
+        <StateButton target="full" change={change} variant="main" cue="full">
           만석이에요
         </StateButton>
         <StateButton target="soldout" change={change}>

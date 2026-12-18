@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react";
 import { skyColors, type SkyTime, type Weather } from "@/app/_shared/ui";
 import { useSession } from "@/app/_shared/session/store";
+import type { Spot } from "./useStageView";
 import styles from "./PhoneFrame.module.css";
 
 export type FrameKind = "phone" | "tall" | "wide";
@@ -48,6 +49,10 @@ export function PhoneFrame({
   look = "",
   visit = 0,
   lit = true,
+  resting = false,
+  spot = null,
+  onPeek,
+  onLeave,
 }: {
   name: string;
   title: string;
@@ -60,6 +65,10 @@ export function PhoneFrame({
   look?: FrameLook;
   visit?: number;
   lit?: boolean;
+  resting?: boolean;
+  spot?: Spot | null;
+  onPeek?: () => void;
+  onLeave?: () => void;
 }) {
   const light = useSession((state) => state.light);
   const sky = skyColors(time, weather, light);
@@ -72,6 +81,9 @@ export function PhoneFrame({
         className={`${styles.phone} ${styles[kind]} ${look ? styles[look] : ""}`}
         data-beam={beam}
         data-power={power}
+        data-resting={resting ? "true" : undefined}
+        onPointerEnter={onPeek}
+        onPointerLeave={onLeave}
         style={
           {
             "--top": sky.stops[0],
@@ -92,6 +104,20 @@ export function PhoneFrame({
           inert={power === "off"}
           onLoad={() => setLoadedVisit(visit)}
         />
+        <i className={styles.veil} aria-hidden="true" />
+        {spot?.uncovered && power !== "off" ? (
+          <i
+            className={styles.spot}
+            style={{
+              top: spot.top,
+              left: spot.left,
+              width: spot.width,
+              height: spot.height,
+              borderRadius: `max(14px, ${spot.radius})`,
+            }}
+            aria-hidden="true"
+          />
+        ) : null}
         <div className={styles.standby} aria-hidden="true">
           <p className={styles.date}>{DATE.format(new Date(now))}</p>
           <p className={styles.time}>{clockOf(now)}</p>

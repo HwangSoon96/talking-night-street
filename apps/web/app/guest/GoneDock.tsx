@@ -6,6 +6,7 @@ import {
   AlleySays,
   Button,
   ButtonRow,
+  cueMark,
   josa,
   RetryNotice,
   ShopMark,
@@ -108,6 +109,7 @@ export function GoneDock({
           )}
           {card.showLabel ? (
             <Button
+              {...cueMark("alternative")}
               variant="main"
               pending={showing}
               pendingLabel="불러오는 중이에요"

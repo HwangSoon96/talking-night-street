@@ -76,7 +76,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "손님 화면에 먹고 싶은 것을 적거나, 가게를 골라 보세요.",
+    hint: "손님 화면에 먹고 싶은 것을 적거나, 한식집을 골라 보세요.",
   },
   {
     id: "full",
@@ -84,7 +84,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "한식집 간판이 꺼졌어요. 손님 화면에서도 한식집이 빠져요.",
+    hint: "한식집이 손님 화면에서도 빠졌어요. 손님 화면에서 국수집을 골라 보세요.",
   },
   {
     id: "way",
@@ -231,8 +231,24 @@ const GUEST_SCENES: Partial<Record<SceneId, SceneId>> = {
   arrive: "full",
 };
 
-export function currentScene(snapshot: Snapshot, chosen: SceneId | null): SceneId {
+export type GuestPlace = { path: string; shop: string | null };
+
+function sceneFromGuest(seen: SceneId, guest: GuestPlace): SceneId | null {
+  const choseDemoShop = guest.shop === DEMO_OWNER_SHOP;
+  if (seen === "open") return choseDemoShop ? "way" : "open";
+  if (seen !== "full") return null;
+  if (guest.path === ARRIVAL_PATH) return "arrive";
+  return choseDemoShop ? "gone" : null;
+}
+
+export function currentScene(
+  snapshot: Snapshot,
+  chosen: SceneId | null,
+  guest: GuestPlace | null = null,
+): SceneId {
   const seen = sceneFromSnapshot(snapshot);
+  const followed = guest && sceneFromGuest(seen, guest);
+  if (followed) return followed;
   if (chosen === "way" && seen === "full") return "gone";
   return chosen && GUEST_SCENES[chosen] === seen ? chosen : seen;
 }
