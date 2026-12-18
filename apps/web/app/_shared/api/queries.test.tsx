@@ -4,6 +4,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import { server } from "@/mocks/node";
 import { BASE, envelope, marker, signedIn } from "@/tests/fixtures";
 import { renderApp } from "@/tests/render";
+import { POLL_INTERVAL_MS } from "./queryClient";
 import { useDemoState, useGuide, useMessages, useOwner } from "./queries";
 
 function respondInOrder(path: string, responses: unknown[]) {
@@ -125,13 +126,13 @@ describe("낮은 응답 버리기 (C-01)", () => {
 describe("조회 기본 동작", () => {
   afterEach(() => vi.useRealTimers());
 
-  it("활성 탭에서 5초마다 다시 조회한다", async () => {
+  it("활성 탭에서 정해진 간격마다 다시 조회한다", async () => {
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
     const calls = respondInOrder("/owner", [ownerBody("조회", 1, 1)]);
     renderApp(<OwnerProbe />, { session: signedIn });
     await vi.waitFor(() => expect(calls()).toBe(1));
 
-    await vi.advanceTimersByTimeAsync(5000);
+    await vi.advanceTimersByTimeAsync(POLL_INTERVAL_MS);
 
     await vi.waitFor(() => expect(calls()).toBe(2));
   });

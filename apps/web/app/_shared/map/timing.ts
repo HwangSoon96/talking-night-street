@@ -1,4 +1,4 @@
-export const DRAW_MS = 800;
+export const DRAW_MS = 500;
 export const PIN_LEAD_MS = 150;
 export const LAMP_STAGGER_MS = 100;
 export const LAMP_AFTER_MS = 100;

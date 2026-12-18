@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Turn } from "./guidance";
 
-export const BOTH_LIT_MS = 1_300;
+export const BOTH_LIT_MS = 600;
 
 const OTHER: Record<Turn, Turn> = { owner: "guest", guest: "owner" };
 

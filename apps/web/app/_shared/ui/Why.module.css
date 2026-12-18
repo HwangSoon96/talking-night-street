@@ -62,7 +62,7 @@
   transition:
     opacity 0.3s ease-out,
     translate 0.3s ease-out;
-  transition-delay: 0.9s;
+  transition-delay: 0.4s;
 }
 
 @starting-style {

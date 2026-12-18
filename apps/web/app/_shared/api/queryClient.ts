@@ -26,7 +26,7 @@ function dropExpiredSession(role: unknown, error: unknown) {
   useSession.setState({ sessions: rest });
 }
 
-export const POLL_INTERVAL_MS = 5000;
+export const POLL_INTERVAL_MS = 2000;
 
 function retryTransientFailure(failureCount: number, error: Error): boolean {
   const clientError = error instanceof ApiError && error.status >= 400 && error.status < 500;

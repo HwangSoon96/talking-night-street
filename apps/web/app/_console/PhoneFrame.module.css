@@ -97,8 +97,8 @@
   visibility: hidden;
   pointer-events: none;
   transition:
-    opacity 0.45s ease-out,
-    visibility 0s 0.45s;
+    opacity 0.3s ease-out,
+    visibility 0s 0.3s;
 }
 
 .phone[data-blocked] {
@@ -108,7 +108,7 @@
 .phone[data-resting] .veil {
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.45s ease-out;
+  transition: opacity 0.3s ease-out;
 }
 
 .spot {
@@ -211,7 +211,7 @@
 
 .phone[data-power="off"] .standby {
   opacity: 1;
-  transition: opacity 0.45s ease-out;
+  transition: opacity 0.3s ease-out;
 }
 
 .phone[data-power="waking"] {
@@ -219,19 +219,20 @@
 }
 
 .phone[data-power="waking"] .standby {
-  animation: standby-lights-up 1.05s ease-in-out var(--beam-arrival) both;
+  animation: standby-lights-up 0.6s ease-in-out var(--beam-arrival) both;
 }
 
 .phone[data-power="waking"] :is(.date, .time) {
-  animation: standby-clock-lifts 1.05s ease-in-out var(--beam-arrival) both;
+  animation: standby-clock-lifts 0.6s ease-in-out var(--beam-arrival) both;
 }
 
 .phone[data-power="waking"] .frame {
-  animation: picture-settles 1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--beam-arrival) + 0.45s) both;
+  animation: picture-settles 0.6s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--beam-arrival) + 0.2s)
+    both;
 }
 
 .phone[data-power="waking"] .bar {
-  animation: clock-appears 0.45s ease-out calc(var(--beam-arrival) + 0.75s) both;
+  animation: clock-appears 0.45s ease-out calc(var(--beam-arrival) + 0.35s) both;
 }
 
 @keyframes standby-lights-up {

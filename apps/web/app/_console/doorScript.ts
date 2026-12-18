@@ -107,11 +107,11 @@ export function replyFor(choice: Choice, phase: Phase | undefined, stopped = fal
   };
 }
 
-export const THINKING_MS = 1500;
+export const THINKING_MS = 700;
 const MS_PER_WORD = 70;
-const SETTLE_MS = 1300;
+const SETTLE_MS = 600;
 const WORDS_OF_PAUSE = 6;
-const CALM_READ_MS = 1800;
+const CALM_READ_MS = 1200;
 
 export function wordsOf(text: string | undefined): string[] {
   return text ? text.split(/\s+/).filter(Boolean) : [];

@@ -65,7 +65,7 @@
 .roll {
   --n: var(--n1);
   position: relative;
-  transition: --n 0.8s ease-out;
+  transition: --n 0.5s ease-out;
 }
 
 .roll::before {
@@ -148,7 +148,7 @@
   position: relative;
   height: 26px;
   margin-top: 14px;
-  transition: --p 0.8s ease-in-out;
+  transition: --p 0.5s ease-in-out;
 }
 
 .run::before {
