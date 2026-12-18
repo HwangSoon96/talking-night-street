@@ -68,6 +68,7 @@ def demo_state(headers: Headers) -> s.Envelope[s.Snapshot]:
         rows = shops(db, ctx)
         return envelope(ctx, dict(progress(row), night=ctx.night,
             pledged_ids=sorted(r["id"] for r in rows if r["pledged"]),
+            expected_count=len(settle(rows)[0]) if row["phase"] == "collecting" else None,
             shops=[public_shop(r) for r in rows],
             guide_codes=[r["code"] for r in codes if r["purpose"] == "guide"],
             arrival_codes={r["shop_id"]: r["code"] for r in codes if r["purpose"] == "arrive"}))
@@ -221,8 +222,11 @@ async def reply_to(question, prepared):
             return prepared.choices[topic].model_copy(update={"fallback": False})
     if prepared.skip:
         event("skip", reason=prepared.skip)
+        if prepared.judge and (screened := await claude.screen(question, prepared.reply)):
+            return screened
         return prepared.reply
-    return await claude.render(question, prepared.reply, prepared.evidence, topics=prepared.topics)
+    return await claude.render(question, prepared.reply, prepared.evidence, topics=prepared.topics,
+                               judge=prepared.judge)
 
 
 def stopped_reply():

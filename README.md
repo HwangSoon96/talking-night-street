@@ -44,22 +44,22 @@
 화면만 보려면 서버와 데이터베이스가 필요 없습니다.
 
 ```bash
-cd demo/web
+cd apps/web
 cp .env.example .env.local
 npm ci && npm run dev
 # http://localhost:3000
 ```
 
-지금 화면은 가상 자료와 정해 둔 규칙으로 움직이며 API에 아직 이어지지 않았습니다.
+기본은 가상 서버(mock)로 움직입니다. `.env.local`에서 `NEXT_PUBLIC_API_MODE=http`로 바꾸면 FastAPI에 이어집니다.
 
 | 읽을 문서 | 내용 |
 |-|-|
 | [docs/screens.md](docs/screens.md) | 화면 설명, 시연 순서, 실제로 되는 것과 가상인 것 |
-| [demo/web/README.md](demo/web/README.md) | 화면 코드 구조, 서버에 잇는 곳 |
+| [apps/web/README.md](apps/web/README.md) | 화면 코드 구조, 환경 변수, 서버에 잇는 법 |
 | [docs/design-system.md](docs/design-system.md) | 색, 글자, 부품, 움직임 규칙 |
 | [docs/worklog.md](docs/worklog.md) | 작업 기록과 주요 결정 |
 
-`demo/*.html`은 옮기기 전 원본이고, `demo/archive/`와 `apps/web/`은 이전 작업입니다.
+`demo/*.html`과 `demo/web/`은 옮기기 전 목업이고, `demo/archive/`는 이전 작업입니다.
 
 ## 실행
 
@@ -74,10 +74,13 @@ python -m pytest -q
 python -m uvicorn api.main:app --port 8000 --env-file ../.env
 
 # 다른 터미널
-cd demo/web
+cd apps/web
 cp .env.example .env.local
-npm ci && npm run dev
+# .env.local에서 NEXT_PUBLIC_API_MODE=http 로 바꾼 뒤 빌드한다 (NEXT_PUBLIC_ 값은 빌드할 때 고정된다)
+npm ci && npm run build && npm start
 ```
+
+휴대폰 같은 다른 기기로 시연하려면 서버를 `--host 0.0.0.0`으로 띄우고, 루트 `.env`의 `CORS_ORIGINS`에 웹 주소(예: `http://192.168.0.10:3000`)를 더하고, `apps/web/.env.local`의 `NEXT_PUBLIC_API_BASE`를 `http://192.168.0.10:8000/api`로 바꿔 다시 빌드합니다. 조작판도 `http://192.168.0.10:3000`으로 열어야 QR에 휴대폰이 닿는 주소가 들어갑니다. 카카오맵 키를 쓰면 Kakao Developers의 Web 도메인에 이 주소도 등록합니다. http 주소에서는 브라우저가 클립보드를 막아 주소 복사가 안 될 수 있으니 QR을 찍습니다.
 
 기준 환경: Python 3.11, Node 22, PostgreSQL 16
 
@@ -102,7 +105,7 @@ FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `dem
 
 - A는 `demo/agent/router.py`와 `demo/core/`에서 작업한다. `owner_graph.build`와 `guest_graph.build`에 `FakeStoreReader()`와 처리 함수를 주입한다. demo에서 `python -m pytest -q tests/test_agent_graph.py`로 확인한다.
 - B는 demo에서 `python -m uvicorn api.ops.router:router --port 8001`로 접두어 없이 실행하거나 `tests/test_ops_scaffold.py`처럼 별도 앱에 등록한다. `FakeNight()`를 NightPort로 사용한다. 운영 함수는 호출자가 넘긴 트랜잭션을 커밋하지 않는다.
-- C는 demo/web에서 `npm ci` 후 `npm run dev`로 시작한다. 기본 mock 모드는 DB와 서버 없이 동작한다. `NEXT_PUBLIC_API_MODE=http` 변경 후 재시작하면 FastAPI로 연결된다. `npx next typegen` 후 `npx tsc --noEmit`으로 검사한다.
+- C는 apps/web에서 `npm ci` 후 `npm run dev`로 시작한다. 기본 mock 모드는 DB와 서버 없이 동작한다. `NEXT_PUBLIC_API_MODE=http` 변경 후 다시 빌드하면(`npm run dev`는 재시작) FastAPI로 연결된다. `npx next typegen` 후 `npx tsc --noEmit`으로 검사한다.
 
 ### PostgreSQL
 
@@ -131,7 +134,7 @@ Remove-Item Env:RUN_CLAUDE_TEST
 |-|-|-|
 | A · 나경 | `feat/agent` | `demo/agent/`, `demo/core/`, `demo/api/main.py` |
 | B · 태순 | `feat/ops` | `demo/api/ops/`, `demo/api/collect/`, `demo/data/` |
-| C · 정민 | `feat/web` | `demo/web/` |
+| C · 정민 | `feat/web` | `apps/web/` |
 
 담당 범위, 브랜치, 공통 계약, 테스트, 커밋, PR 규칙은 [AGENTS.md](AGENTS.md)에 있다.
 
