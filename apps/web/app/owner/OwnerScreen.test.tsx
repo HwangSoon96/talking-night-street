@@ -295,6 +295,38 @@ describe("사장님 영업 화면 (/owner)", () => {
     expect(await screen.findByText(outcome)).toBeInTheDocument();
   });
 
+  async function ownerWithBriefing(briefing: string) {
+    await signInAs("owner", "H");
+    operate();
+    driveStep("finish");
+    const { spaceId, deviceId, sessions } = useSession.getState();
+    const real = await request<Record<string, unknown>>("GET", "/owner", {
+      credentials: { spaceId: spaceId ?? "", deviceId, token: sessions.owner?.token ?? "" },
+    });
+    server.use(
+      http.get(`${BASE}/owner`, () =>
+        HttpResponse.json({ ...real, data: { ...(real.data as object), briefing } }),
+      ),
+    );
+    const view = renderApp(<OwnerScreen />);
+    await view.user.click(await screen.findByRole("button", { name: "7만~15만 원" }));
+    await screen.findByText("어젯밤 더 연 시간은 손해가 아니에요");
+    return view;
+  }
+
+  it("매출을 적은 뒤 서버가 준 다음 밤 브리핑을 그대로 보인다", async () => {
+    await ownerWithBriefing("지난밤 한식을 찾다 못 찾은 손님이 1팀 있었어요.");
+    expect(screen.getByText("다음 밤에 알아 둘 것")).toBeInTheDocument();
+    expect(
+      screen.getByText(/지난밤 한식을 찾다 못 찾은 손님이 1팀 있었어요\./),
+    ).toBeInTheDocument();
+  });
+
+  it("브리핑이 비어 있으면 다음 밤 영역을 그리지 않는다", async () => {
+    await ownerWithBriefing("");
+    expect(screen.queryByText("다음 밤에 알아 둘 것")).not.toBeInTheDocument();
+  });
+
   function rainMessage() {
     server.use(
       http.get(`${BASE}/agent/messages`, () =>

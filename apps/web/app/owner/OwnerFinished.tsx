@@ -5,7 +5,7 @@ import type { ApiError } from "@/app/_shared/api/client";
 import { useRecordSales } from "@/app/_shared/api/mutations";
 import { useNightSummary } from "@/app/_shared/api/queries";
 import type { Outcome, Owner, ShopSummary } from "@/app/_shared/api/types";
-import { AlleySays, Button, Facts, RetryNotice, clockLabel } from "@/app/_shared/ui";
+import { AlleySays, Button, Facts, Notice, RetryNotice, clockLabel } from "@/app/_shared/ui";
 import { nightOf } from "./clock";
 import { OwnerFrame } from "./OwnerFrame";
 import styles from "./owner.module.css";
@@ -82,6 +82,7 @@ export function OwnerFinished({
             focusOnChange
           />
           <Counts now={now} />
+          {owner.briefing ? <Notice title="다음 밤에 알아 둘 것" body={owner.briefing} /> : null}
         </>
       ) : (
         <>
