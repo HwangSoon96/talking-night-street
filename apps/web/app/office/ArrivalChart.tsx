@@ -14,7 +14,11 @@ export default function ArrivalChart({ bars }: { bars: ArrivalBar[] }) {
       style={{ height: 200 }}
     >
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <BarChart data={bars} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
+        <BarChart
+          accessibilityLayer={false}
+          data={bars}
+          margin={{ top: 8, right: 12, bottom: 0, left: -12 }}
+        >
           <CartesianGrid stroke="var(--office-line)" vertical={false} />
           <XAxis dataKey="name" tick={{ fill: "var(--office-sub)", fontSize: 14 }} />
           <YAxis allowDecimals={false} tick={{ fill: "var(--office-sub)", fontSize: 14 }} />

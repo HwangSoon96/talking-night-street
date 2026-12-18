@@ -19,7 +19,11 @@ export default function OpenCountChart({
       style={{ height: 220 }}
     >
       <ResponsiveContainer width="100%" height="100%" minWidth={0}>
-        <AreaChart data={points} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
+        <AreaChart
+          accessibilityLayer={false}
+          data={points}
+          margin={{ top: 8, right: 12, bottom: 0, left: -12 }}
+        >
           <CartesianGrid stroke="var(--office-line)" vertical={false} />
           <XAxis dataKey="label" tick={{ fill: "var(--office-sub)", fontSize: 14 }} interval={2} />
           <YAxis
