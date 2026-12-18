@@ -166,7 +166,7 @@ npm run dev
 - [x] `POST /pledge` 저장 시 `expected_version`을 검사해 불일치 시 `409 STALE_VERSION` 반환. 미리 보기(`POST /pledge/preview`)는 DB 불변.
 - [x] `POST /demo/step`에서 `step=crowd` 호출 시 `crowd_level`(`여유` ↔ `보통`)을 토글해 시연 중 야장 혼잡도 문구 전환을 검증할 수 있게 한다.
 - [x] 기상 재확인에서 철회한 점포만 제외하고 1곳 여유를 재적용한다.
-- [ ] 앱 재시작 시 PostgreSQL에서 확정·중단 상태를 그대로 복구한다.
+- [x] 앱 재시작 시 PostgreSQL에서 확정·중단 상태를 그대로 복구한다.
 
 ### A2. 양면 에이전트 구조 (LangGraph 이원화)
 

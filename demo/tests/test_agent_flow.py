@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from api.main import app
 from core.ports import emit, get_night, get_pledges, key
 from core.samples import NIGHT
-from core.storage import SCOPE, database, session
+from core.storage import SCOPE, database, pool, session
 from agent.events import tick
 from agent import replay, trace
 
@@ -133,6 +133,28 @@ def test_A_03(demo, monkeypatch):
     monkeypatch.setattr("agent.claude.client", lambda: pytest.fail("stop must bypass Claude"))
     assert "중단" in call("agent/chat", write(text="국수"), guest)["data"]["text"]
     assert call("demo/step", write(step="finish"), host)["data"]["phase"] == "finished"
+
+
+def test_A1_restart_restores_confirmed_and_stopped(demo):
+    call, auth, space = demo
+    host, owner = auth("host"), auth("owner", "H")
+    call("pledge", write(cost=NIGHT["cost"], need=3, last_order="23:30", expected_version=1), owner)
+    confirmed = call("demo/step", write(step="settle"), host)["data"]["confirmed_ids"]
+    call("demo/step", write(step="open"), host)
+    call("demo/step", write(step="stop"), host)
+    before = call("demo/state", headers=host)["data"]
+    pool(os.environ["DATABASE_URL"]).close()
+    pool.cache_clear()
+    with TestClient(app) as restarted:
+        res = restarted.get("/api/demo/state", headers=host)
+        assert res.status_code == 200, res.text
+        after = res.json()["data"]
+        guest = restarted.post("/api/demo/join", json=dict(role="guest", invite=space["guest_invite"]),
+                               headers={"X-Device-Id": "guest"})
+        assert guest.status_code == 200, guest.text
+    assert after == before
+    assert after["confirmed_ids"] == confirmed and len(confirmed) == 4
+    assert after["stopped"] is True
 
 
 def test_rain_withdraw_and_isolation(demo):
