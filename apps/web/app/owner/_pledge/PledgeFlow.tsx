@@ -26,6 +26,7 @@ export type PledgeFlowProps = {
 type Failure = { message: string; retry: "preview" | "save" };
 
 const CONFLICT_NOTICE = "그사이 바뀐 것이 있어 다시 계산했어요";
+const CLOSED_NOTICE = "약속을 받는 때가 끝났어요";
 const OFFLINE_SAVE = "인터넷이 끊겨서 아직 저장하지 못했어요. 입력한 조건은 그대로 있어요.";
 const FAILED_SAVE = "저장하지 못했어요. 입력한 조건은 그대로 있어요.";
 const FAILED_PREVIEW = "계산을 받아 오지 못했어요. 입력한 조건은 그대로 있어요.";
@@ -100,6 +101,12 @@ export function PledgeFlow({ owner, now, actions, suggestion, failing = false }:
         setNotice(CONFLICT_NOTICE);
         await queryClient.refetchQueries({ type: "active" });
         await requestPreview();
+        return;
+      }
+      if (error instanceof ApiError && error.code === "PLEDGE_CLOSED") {
+        dispatch("failed");
+        setNotice(CLOSED_NOTICE);
+        await queryClient.refetchQueries({ type: "active" });
         return;
       }
       dispatch("failed");

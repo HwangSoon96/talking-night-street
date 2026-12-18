@@ -16,6 +16,7 @@ import type {
   Shop,
   ShopSummary,
   Snapshot,
+  Space,
 } from "@/app/_shared/api/types";
 import { dataOf, Harness } from "./harness";
 
@@ -28,9 +29,9 @@ function startNight() {
     h,
     host,
     invite,
-    owner: h.join(invite, "owner", "dev-owner", "H"),
-    guest: h.join(invite, "guest", "dev-guest"),
-    office: h.join(invite, "office", "dev-office"),
+    owner: h.enter("owner", "dev-owner", "H"),
+    guest: h.enter("guest", "dev-guest"),
+    office: h.enter("office", "dev-office"),
   };
 }
 
@@ -71,7 +72,7 @@ function playOneNight(night: ReturnType<typeof startNight>) {
     }),
   );
   expect(asked.extracted_intent).toMatchObject({ need: 3, staff: 1 });
-  expect(asked.actions).toEqual(["apply_pledge"]);
+  expect(asked.actions).toEqual([]);
   expect(asked.fallback).toBe(false);
 
   const version = h.state.version;
@@ -126,7 +127,7 @@ function playOneNight(night: ReturnType<typeof startNight>) {
   expect(card).toMatchObject({
     text: "국수집도 볼까요?",
     facts: ["H.full", "N.open", "N.margin_62"],
-    actions: ["show_alternative", "dismiss"],
+    actions: ["show_alternative"],
   });
   expect(dataOf<Report>(h.read("/night-summary", office, { night: "2026-12-25" })).unmet).toEqual({
     korean: 1,
@@ -190,13 +191,19 @@ describe("ABC-01 T0~T7을 두 번 반복한다", () => {
     playOneNight(night);
 
     const reset = dataOf<Reset>(night.h.write("/demo/reset", night.host));
+    const rejoined = {
+      ...night,
+      owner: night.h.join(reset.owner_invites?.H ?? "", "owner", "dev-owner", "H"),
+      guest: night.h.join(reset.guest_invite, "guest", "dev-guest"),
+      office: night.h.join(reset.office_invite ?? "", "office", "dev-office"),
+    };
     expect(reset.epoch).toBe(2);
     expect(reset.phase).toBe("collecting");
     expect(reset.guest_invite).not.toBe(night.invite);
     expect(night.h.state.version).toBe(1);
     expect(night.h.state.now).toBe("2026-12-22T18:00:00+09:00");
 
-    playOneNight(night);
+    playOneNight(rejoined);
   });
 
   it("공간을 다시 만들면 새 공간이고 이전 토큰은 쓸 수 없다", () => {
@@ -204,18 +211,18 @@ describe("ABC-01 T0~T7을 두 번 반복한다", () => {
     const before = h.state.space;
     h.create();
     expect(h.state.space).not.toBe(before);
-    expect(h.read("/owner", owner).status).toBe(401);
-    expect(h.read("/demo/state", host).status).toBe(401);
+    expect(h.read("/owner", owner)).toMatchObject({ status: 403, body: { code: "INVALID_TOKEN" } });
+    expect(h.read("/demo/state", host).status).toBe(403);
   });
 });
 
 describe("오류 코드", () => {
-  it("모르는 토큰은 401 UNAUTHORIZED", () => {
+  it("모르는 토큰은 403 INVALID_TOKEN이고 토큰이 없으면 401 UNAUTHORIZED", () => {
     const { h } = startNight();
     const reply = h.call("GET", "/owner", { token: "nope" });
-    expect(reply.status).toBe(401);
-    expect(reply.body).toMatchObject({ code: "UNAUTHORIZED" });
-    expect(h.call("GET", "/owner").status).toBe(401);
+    expect(reply.status).toBe(403);
+    expect(reply.body).toMatchObject({ code: "INVALID_TOKEN" });
+    expect(h.call("GET", "/owner")).toMatchObject({ status: 401, body: { code: "UNAUTHORIZED" } });
   });
 
   it("역할이 다르면 403 FORBIDDEN_ROLE", () => {
@@ -233,12 +240,12 @@ describe("오류 코드", () => {
   });
 
   it("지난 epoch로 쓰면 409 STALE_EPOCH", () => {
-    const { h, owner, host } = startNight();
+    const { h, host } = startNight();
     h.write("/demo/reset", host);
-    const reply = h.call("POST", "/shop-state", {
-      token: owner.token,
-      device: owner.device,
-      body: { request_id: "late", epoch: 1, state: "open", expected_version: 1 },
+    const reply = h.call("POST", "/demo/step", {
+      token: host.token,
+      device: host.device,
+      body: { request_id: "late", epoch: 1, step: "settle" },
     });
     expect(reply).toMatchObject({ status: 409, body: { code: "STALE_EPOCH" } });
   });
@@ -264,12 +271,14 @@ describe("오류 코드", () => {
     });
     expect(reply).toMatchObject({ status: 422, body: { code: "INVALID_TRANSITION" } });
     expect(
-      h.write("/demo/step", { token: h.state.hostToken, device: "d" }, { step: "open" }).status,
-    ).toBe(422);
+      h.write("/demo/step", { token: h.state.hostToken, device: "d" }, { step: "open" }),
+    ).toMatchObject({ status: 400, body: { code: "INVALID_PHASE" } });
   });
 
   it("주민 중단 중에는 길 찾기가 409 GUIDE_STOPPED이고 안내 목록은 stopped다", () => {
-    const { h, host, guest } = startNight();
+    const night = startNight();
+    const { h, host, guest } = night;
+    confirmFourShops(night);
     h.step(host, "settle");
     h.step(host, "open");
     expect(dataOf<Progress>(h.step(host, "stop")).stopped).toBe(true);
@@ -278,14 +287,102 @@ describe("오류 코드", () => {
     const route = h.write("/link", guest, { step: "route", from: "Y01", to_shop: "N" });
     expect(route).toMatchObject({ status: 409, body: { code: "GUIDE_STOPPED" } });
     h.step(host, "stop");
-    expect(dataOf<Guide>(h.read("/guide", guest, { from: "Y01" })).status).toBe("active");
+    expect(dataOf<Guide>(h.read("/guide", guest, { from: "Y01" })).status).toBe("stopped");
+  });
+});
+
+describe("참여(join) 규칙", () => {
+  function created() {
+    const h = new Harness();
+    h.create();
+    const { guestInvite, officeInvite, ownerInvites } = h.state;
+    return { h, guestInvite, officeInvite, ownerInvites };
+  }
+  const join = (h: Harness, body: Record<string, unknown>, device = "dev-a") =>
+    h.call("POST", "/demo/join", { device, body });
+
+  it("공간 생성 응답이 역할별 초대 코드를 '공간.난수' 형식으로 준다", () => {
+    const h = new Harness();
+    const space = dataOf<Space>(h.call("POST", "/demo/spaces", { body: {} }));
+    const prefix = `${space.space}.`;
+    expect(space.guest_invite.startsWith(prefix)).toBe(true);
+    expect(space.office_invite?.startsWith(prefix)).toBe(true);
+    expect(Object.keys(space.owner_invites ?? {}).sort()).toEqual(["C", "H", "N", "S"]);
+    expect(Object.values(space.owner_invites ?? {}).every((code) => code.startsWith(prefix))).toBe(
+      true,
+    );
+    expect(
+      new Set([
+        space.guest_invite,
+        space.office_invite,
+        ...Object.values(space.owner_invites ?? {}),
+      ]).size,
+    ).toBe(6);
   });
 
-  it("초대 코드가 틀리면 401", () => {
-    const { h } = startNight();
-    expect(h.call("POST", "/demo/join", { body: { invite: "wrong", role: "guest" } }).status).toBe(
-      401,
+  it("owner는 shop_id가 있어야 하고 다른 역할은 shop_id를 보내면 400 INVALID_SHOP", () => {
+    const { h, guestInvite, ownerInvites } = created();
+    expect(join(h, { invite: ownerInvites.H, role: "owner" })).toMatchObject({
+      status: 400,
+      body: { code: "INVALID_SHOP" },
+    });
+    expect(join(h, { invite: guestInvite, role: "guest", shop_id: "H" })).toMatchObject({
+      status: 400,
+      body: { code: "INVALID_SHOP" },
+    });
+    expect(join(h, { invite: ownerInvites.H, role: "owner", shop_id: "Z" }).status).toBe(400);
+  });
+
+  it("역할에 맞지 않는 초대 코드는 403 INVALID_INVITE", () => {
+    const { h, guestInvite, officeInvite, ownerInvites } = created();
+    const denied = { status: 403, body: { code: "INVALID_INVITE" } };
+    expect(join(h, { invite: guestInvite, role: "owner", shop_id: "H" })).toMatchObject(denied);
+    expect(join(h, { invite: ownerInvites.N, role: "owner", shop_id: "H" })).toMatchObject(denied);
+    expect(join(h, { invite: guestInvite, role: "office" })).toMatchObject(denied);
+    expect(join(h, { invite: officeInvite, role: "guest" })).toMatchObject(denied);
+    expect(join(h, { invite: "wrong", role: "guest" })).toMatchObject(denied);
+  });
+
+  it("역할에 맞는 초대 코드면 참여하고 같은 기기가 같은 가게로 다시 들어와도 된다", () => {
+    const { h, guestInvite, officeInvite, ownerInvites } = created();
+    expect(join(h, { invite: guestInvite, role: "guest" }).status).toBe(200);
+    expect(join(h, { invite: officeInvite, role: "office" }).status).toBe(200);
+    const owner = { invite: ownerInvites.H, role: "owner", shop_id: "H" };
+    expect(join(h, owner).status).toBe(200);
+    expect(join(h, owner).status).toBe(200);
+  });
+
+  it("같은 기기가 같은 역할로 다른 가게에 들어오면 409 DEVICE_IN_USE", () => {
+    const { h, ownerInvites } = created();
+    join(h, { invite: ownerInvites.H, role: "owner", shop_id: "H" });
+    expect(join(h, { invite: ownerInvites.N, role: "owner", shop_id: "N" })).toMatchObject({
+      status: 409,
+      body: { code: "DEVICE_IN_USE" },
+    });
+    expect(join(h, { invite: ownerInvites.N, role: "owner", shop_id: "N" }, "dev-b").status).toBe(
+      200,
     );
+  });
+
+  it("reset은 새 초대 코드를 주고 이전 손님·사장님·상인회 토큰은 403 INVALID_TOKEN, 사회자 토큰은 유지된다", () => {
+    const { h, host, owner, guest, office } = startNight();
+    const before = { ...h.state.ownerInvites };
+    const reset = dataOf<Reset>(h.write("/demo/reset", host));
+    expect(reset.owner_invites?.H).not.toBe(before.H);
+    expect(reset.office_invite).toBe(h.state.officeInvite);
+    for (const who of [owner, guest, office]) {
+      expect(h.read("/guide", who, { from: "Y01" })).toMatchObject({
+        status: 403,
+        body: { code: "INVALID_TOKEN" },
+      });
+    }
+    expect(h.read("/demo/state", host).status).toBe(200);
+    expect(
+      h.call("POST", "/demo/join", {
+        device: "dev-new",
+        body: { invite: before.H, role: "owner", shop_id: "H" },
+      }).status,
+    ).toBe(403);
   });
 });
 
@@ -332,7 +429,7 @@ describe("미리 보기와 저장", () => {
       h.write("/pledge/preview", owner, { need: 4, last_order: "23:30", cost }),
     );
     expect(three).toMatchObject({ eligible: true, count: 4, reason: null, saved: false });
-    expect(four).toMatchObject({ eligible: false, count: 0, reason: "not_enough" });
+    expect(four).toMatchObject({ eligible: false, count: 0, reason: "insufficient" });
     expect(dataOf<Owner>(h.read("/owner", owner)).pledge).toBeNull();
   });
 
@@ -346,17 +443,22 @@ describe("미리 보기와 저장", () => {
     expect(preview).toMatchObject({ eligible: false, reason: "excluded_no_show" });
   });
 
-  it("성사가 0곳이면 settle은 confirmed이고 명단은 빈 배열이다", () => {
+  it("성사가 0곳이면 settle은 confirmed이고 명단은 빈 배열이며 open은 막힌다", () => {
     const { h, host } = startNight();
     expect(dataOf<Progress>(h.step(host, "settle"))).toMatchObject({
       phase: "confirmed",
       confirmed_ids: [],
     });
-    expect(dataOf<Progress>(h.step(host, "open")).phase).toBe("operating");
+    expect(h.step(host, "open")).toMatchObject({
+      status: 400,
+      body: { code: "NO_CONFIRMED_SHOPS" },
+    });
   });
 
   it("rain은 확정 상태에서 금요일 낮으로 옮기고 open에서 22:30이 된다", () => {
-    const { h, host, owner } = startNight();
+    const night = startNight();
+    const { h, host, owner } = night;
+    confirmFourShops(night);
     h.step(host, "settle");
     h.step(host, "rain");
     expect(h.state.now).toBe("2026-12-25T13:00:00+09:00");
@@ -368,8 +470,8 @@ describe("미리 보기와 저장", () => {
   });
 
   it("카페 사장에게는 최근 2밤 비용 경고가 나오고 history는 본인 것만 나온다", () => {
-    const { h, invite } = startNight();
-    const cafe = h.join(invite, "owner", "dev-cafe", "C");
+    const { h } = startNight();
+    const cafe = h.enter("owner", "dev-cafe", "C");
     const view = dataOf<Owner>(h.read("/owner", cafe));
     expect(view.briefing).toContain("2밤");
     expect(view.history.map((r) => r.shop)).toEqual(["C", "C"]);
@@ -422,9 +524,9 @@ describe("손님 안내와 대화", () => {
   });
 
   it("고른 가게가 만석이면 같은 업종 대안이 없을 때 그 업종 미충족을 센다", () => {
-    const { h, guest, office, invite } = operating();
+    const { h, guest, office } = operating();
     h.write("/link", guest, { step: "select", from: "Y01", to_shop: "N" });
-    const noodleOwner = h.join(invite, "owner", "dev-n", "N");
+    const noodleOwner = h.enter("owner", "dev-n", "N");
     h.write("/shop-state", noodleOwner, { state: "full", expected_version: h.state.version });
     expect(dataOf<Report>(h.read("/night-summary", office, { night: "2026-12-25" })).unmet).toEqual(
       { noodle: 1 },
@@ -442,30 +544,26 @@ describe("손님 안내와 대화", () => {
     );
   });
 
-  it("dismiss 뒤 가게가 다시 열리면 재개 메시지가 한 번 온다", () => {
+  it("고른 가게가 다시 열리면 행동 없는 재개 메시지가 한 번 온다", () => {
     const { h, owner, guest } = operating();
     h.write("/shop-state", owner, { state: "open", expected_version: h.state.version });
     h.write("/link", guest, { step: "select", from: "Y01", to_shop: "H" });
     h.write("/shop-state", owner, { state: "full", expected_version: h.state.version });
     const [card] = dataOf<Messages>(h.read("/agent/messages", guest, { after: "0" })).items;
-    h.write("/agent/respond", guest, { message_id: card.message_id, action: "dismiss" });
     h.write("/shop-state", owner, { state: "open", expected_version: h.state.version });
     const items = dataOf<Messages>(
       h.read("/agent/messages", guest, { after: String(card.seq) }),
     ).items;
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({
-      text: "한식집이 다시 손님을 받아요",
-      actions: ["view_reopened"],
-    });
+    expect(items[0]).toMatchObject({ text: "한식집이 다시 손님을 받아요", actions: [] });
   });
 
   it("대안이 하나도 없으면 글로만 알리고 버튼은 없다", () => {
-    const { h, owner, guest, invite } = operating();
+    const { h, owner, guest } = operating();
     h.write("/shop-state", owner, { state: "open", expected_version: h.state.version });
     h.write("/link", guest, { step: "select", from: "Y01", to_shop: "H" });
     for (const shop of ["N", "S", "C"]) {
-      const other = h.join(invite, "owner", `dev-${shop}`, shop);
+      const other = h.enter("owner", `dev-${shop}`, shop);
       h.write("/shop-state", other, { state: "closed", expected_version: h.state.version });
     }
     h.write("/shop-state", owner, { state: "full", expected_version: h.state.version });
@@ -503,23 +601,7 @@ describe("owner chat", () => {
     expect(say("왜 금요일이야?").text).toContain("1.25배");
     expect(say("다른 집 조건은 뭐야?").text).toContain("말씀드리지 않아요");
     expect(say("손님이 올까?").text).toContain("약속드릴 수 없어요");
-    const full = say("자리가 다 찼어요");
-    expect(full.actions).toEqual(["mark_full"]);
-  });
-
-  it("mark_full 응답은 사장이 확인한 뒤에만 가게를 만석으로 바꾼다", () => {
-    const { h, owner, host } = startNight();
-    h.step(host, "settle");
-    h.step(host, "open");
-    h.write("/shop-state", owner, { state: "open", expected_version: h.state.version });
-    const chat = dataOf<ChatReply>(h.write("/agent/chat", owner, { text: "자리가 다 찼어요" }));
-    expect(chat.actions).toContain("mark_full");
-    expect(h.state.shops.H.state).toBe("open");
-    const answer = dataOf<Answer>(
-      h.write("/agent/respond", owner, { message_id: "none", action: "mark_full" }),
-    );
-    expect(answer.status).toBe("ok");
-    expect(h.state.shops.H.state).toBe("full");
+    expect(say("자리가 다 찼어요").actions).toEqual([]);
   });
 });
 
@@ -543,7 +625,9 @@ describe("검색과 매출", () => {
   });
 
   it("사장 매출 구간은 손익과 비교한 결과를 돌려주고 골목 합계에 더한다", () => {
-    const { h, host, owner, office } = startNight();
+    const night = startNight();
+    const { h, host, owner, office } = night;
+    confirmFourShops(night);
     h.step(host, "settle");
     h.step(host, "open");
     h.step(host, "finish");

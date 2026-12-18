@@ -1,15 +1,16 @@
 import { useRef, useState } from "react";
 import type { Snapshot } from "@/app/_shared/api/types";
 import { joinUrl } from "@/app/_shared/session/links";
-import { useSession } from "@/app/_shared/session/store";
+import { inviteFor, useSession } from "@/app/_shared/session/store";
 import { Button, QrCode, Segmented, useCopy } from "@/app/_shared/ui";
 import styles from "./JoinQr.module.css";
 
-type Audience = "guest" | "owner" | "arrival";
+type Audience = "guest" | "owner" | "office" | "arrival";
 
 const AUDIENCES: readonly { id: Audience; label: string; qrLabel: string }[] = [
   { id: "guest", label: "손님용", qrLabel: "손님용 참여 QR" },
   { id: "owner", label: "사장님용", qrLabel: "사장님용 참여 QR" },
+  { id: "office", label: "상인회용", qrLabel: "상인회용 참여 QR" },
   { id: "arrival", label: "도착용", qrLabel: "도착용 QR" },
 ];
 
@@ -21,9 +22,13 @@ export function guestJoinAddress(spaceId: string, invite: string): string {
 
 export function JoinQr({ snapshot }: { snapshot: Snapshot }) {
   const spaceId = useSession((state) => state.spaceId);
-  const invite = useSession((state) => state.guestInvite);
   const [audience, setAudience] = useState<Audience>("guest");
   const [shopId, setShopId] = useState(snapshot.shops[0]?.id ?? "");
+  const invite = useSession((state) =>
+    audience === "owner"
+      ? inviteFor(state, "owner", shopId)
+      : inviteFor(state, audience === "office" ? "office" : "guest"),
+  );
   const { notice, copy, clear } = useCopy();
   const addressRef = useRef<HTMLParagraphElement>(null);
 
@@ -34,10 +39,12 @@ export function JoinQr({ snapshot }: { snapshot: Snapshot }) {
     audience === "guest"
       ? guestJoinAddress(spaceId, invite)
       : audience === "owner"
-        ? joinUrl({ path: "/owner", spaceId, invite })
-        : arrivalCode
-          ? joinUrl({ path: `/v/${arrivalCode}`, spaceId, invite })
-          : "";
+        ? joinUrl({ path: "/owner", spaceId, invite, params: { shop: shopId } })
+        : audience === "office"
+          ? joinUrl({ path: "/office", spaceId, invite })
+          : arrivalCode
+            ? joinUrl({ path: `/v/${arrivalCode}`, spaceId, invite })
+            : "";
   const current = AUDIENCES.find((entry) => entry.id === audience) ?? AUDIENCES[0];
 
   const openAsScanned = () => {
@@ -51,7 +58,7 @@ export function JoinQr({ snapshot }: { snapshot: Snapshot }) {
 
   return (
     <section className={styles.join}>
-      <h3 className={styles.heading}>참여 QR</h3>
+      <h2 className={styles.heading}>참여 QR</h2>
       <div role="tablist" aria-label="누가 쓸 QR인가요" className={styles.tabs}>
         {AUDIENCES.map((entry) => (
           <button
@@ -67,11 +74,11 @@ export function JoinQr({ snapshot }: { snapshot: Snapshot }) {
         ))}
       </div>
       <div role="tabpanel" aria-label={current.label} className={styles.panel}>
-        {audience === "arrival" ? (
+        {audience === "owner" || audience === "arrival" ? (
           <div className={styles.picker}>
             <Segmented
               label="가게 고르기"
-              name="arrival-shop"
+              name="join-shop"
               options={snapshot.shops.map((shop) => ({ value: shop.id, label: shop.name }))}
               value={shopId}
               onChange={(next) => {

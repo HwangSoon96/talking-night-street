@@ -3,7 +3,7 @@ import { http, HttpResponse } from "msw";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { useOwner } from "@/app/_shared/api/queries";
-import { drivePledge, driveStep } from "@/mocks/drive";
+import { drivePledge } from "@/mocks/drive";
 import { server } from "@/mocks/node";
 import { renderApp, signInAs } from "@/tests/render";
 import type { PledgeSuggestion } from "@/app/_shared/ask/AskAlley";
@@ -137,7 +137,7 @@ describe("저장", () => {
     await openCalculation(user);
     await user.click(screen.getByRole("button", { name: "함께 열 집 줄이기" }));
     await screen.findByText(/지금 4곳/);
-    act(() => driveStep("rain"));
+    act(() => drivePledge("S", 2));
     await user.click(screen.getByRole("button", { name: "3집 이상이면 열게요" }));
     expect(await screen.findByText("그사이 바뀐 것이 있어 다시 계산했어요")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "함께 열 집" })).toHaveTextContent("3집 이상");
@@ -147,6 +147,32 @@ describe("저장", () => {
     expect(
       await screen.findByText("저장했어요. 수요일 밤 9시에 알려 드릴게요"),
     ).toBeInTheDocument();
+  });
+
+  it("약속을 받는 때가 끝났다는 400 PLEDGE_CLOSED가 오면 최신 상태를 다시 불러와 끝났다고 알린다", async () => {
+    const { user } = await setup();
+    await openCalculation(user);
+    await user.click(screen.getByRole("button", { name: "함께 열 집 줄이기" }));
+    await screen.findByText(/지금 4곳/);
+    let ownerReads = 0;
+    server.events.on("request:start", ({ request }) => {
+      if (request.method === "GET" && new URL(request.url).pathname.endsWith("/owner")) {
+        ownerReads += 1;
+      }
+    });
+    server.use(
+      http.post(`${API}/pledge`, () =>
+        HttpResponse.json({ code: "PLEDGE_CLOSED", message: "PLEDGE_CLOSED" }, { status: 400 }),
+      ),
+    );
+    const before = ownerReads;
+
+    await user.click(screen.getByRole("button", { name: "3집 이상이면 열게요" }));
+
+    expect(await screen.findByText("약속을 받는 때가 끝났어요")).toBeInTheDocument();
+    await waitFor(() => expect(ownerReads).toBeGreaterThan(before));
+    expect(screen.queryByRole("button", { name: "다시 보내기" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/저장했어요/)).not.toBeInTheDocument();
   });
 
   it("인터넷이 끊기면 입력을 지우지 않고 다시 보내기를 보인다", async () => {

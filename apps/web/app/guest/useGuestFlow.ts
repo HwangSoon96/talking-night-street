@@ -1,10 +1,17 @@
 "use client";
 
 import { useRef, useState } from "react";
+import type { ApiError } from "@/app/_shared/api/client";
 import { useChat, useLink, useRespond, useSearch } from "@/app/_shared/api/mutations";
 import type { Message, Reply } from "@/app/_shared/api/types";
 import { acceptKindWish, ALTERNATIVE_ACTION, ignoreTagWish, RESTART_WISH } from "./copy";
-import { chipsOf, type Listing, type WishChip } from "./listingView";
+import { chipsOf, wasHeard, type Listing, type WishChip } from "./listingView";
+
+const UNORDERABLE_CODES: readonly string[] = ["SHOP_UNAVAILABLE", "GUIDE_STOPPED"];
+
+function isUnorderable(error: ApiError | null): boolean {
+  return error !== null && UNORDERABLE_CODES.includes(error.code);
+}
 
 type Said = { text: string; onReply: (reply: Reply) => void };
 
@@ -23,7 +30,6 @@ export function useGuestFlow(args: {
   const search = useSearch();
   const chat = useChat("guest");
   const showAlternative = useRespond("guest");
-  const dismiss = useRespond("guest");
 
   function choose(shopId: string) {
     select.mutate(
@@ -36,7 +42,7 @@ export function useGuestFlow(args: {
     lastSaid.current = said;
     chat.mutate(said.text, {
       onSuccess: (envelope) => {
-        if (!envelope.data.fallback) setConditionCount(chipsOf(envelope.data).length);
+        if (wasHeard(envelope.data)) setConditionCount(chipsOf(envelope.data).length);
         said.onReply(envelope.data);
         done?.();
       },
@@ -86,6 +92,7 @@ export function useGuestFlow(args: {
             items: guide?.items ?? [],
             walkMin: guide?.walk_min ?? walkMin,
             label,
+            fallback: envelope.data.fallback ?? false,
           });
           setShopId(null);
         },
@@ -94,10 +101,7 @@ export function useGuestFlow(args: {
   }
 
   function keepWaiting(message: Message) {
-    dismiss.mutate(
-      { message_id: message.message_id, action: "dismiss" },
-      { onSuccess: () => setDismissedId(message.message_id) },
-    );
+    setDismissedId(message.message_id);
   }
 
   function retrySelect() {
@@ -121,10 +125,11 @@ export function useGuestFlow(args: {
     dismissedId,
     select,
     route,
+    selectUnorderable: isUnorderable(select.error),
+    routeUnorderable: isUnorderable(route.error),
     search,
     chat,
     showAlternative,
-    dismiss,
     choose,
     chooseKind,
     sendWish,

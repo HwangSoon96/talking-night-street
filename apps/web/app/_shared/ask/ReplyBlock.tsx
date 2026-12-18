@@ -2,6 +2,7 @@
 
 import type { Reply } from "@/app/_shared/api/types";
 import { Button, GlassCard } from "@/app/_shared/ui";
+import { FALLBACK_NOTICE } from "./fallbackNotice";
 import { factLabels } from "./facts";
 import { parsePledgeIntent, type PledgeSuggestion } from "./intent";
 import styles from "./AskAlley.module.css";
@@ -51,9 +52,7 @@ export function ReplyBlock({
           만석이에요
         </Button>
       ) : null}
-      {reply.fallback ? (
-        <small className={styles.fallback}>지금은 정해 둔 문장으로 답해 드려요</small>
-      ) : null}
+      {reply.fallback ? <small className={styles.fallback}>{FALLBACK_NOTICE}</small> : null}
     </div>
   );
 }

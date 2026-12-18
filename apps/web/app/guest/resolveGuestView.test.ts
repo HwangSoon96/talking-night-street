@@ -43,6 +43,12 @@ const rows: Row[] = [
   },
   { name: "주민 중단이면 멈춤", guide: guide("stopped"), expected: { kind: "stopped" } },
   {
+    name: "에이전트가 막았다고 하면(blocked) 중단과 같이 지금 안내할 수 없음",
+    guide: guide("blocked", ["H"]),
+    shopId: "H",
+    expected: { kind: "stopped" },
+  },
+  {
     name: "주민 중단은 고른 가게가 있어도 길 화면보다 먼저",
     guide: guide("stopped", ["H"]),
     shopId: "H",

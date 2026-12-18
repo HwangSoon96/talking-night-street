@@ -1,11 +1,11 @@
 "use client";
 
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ApiError, request } from "@/app/_shared/api/client";
 import { observeEpoch } from "@/app/_shared/api/epochGuard";
 import type { Joined, Role } from "@/app/_shared/api/types";
-import { useSession, type SessionState } from "./store";
+import { DEMO_OWNER_SHOP, inviteFor, useSession, type InviteBook, type RoleSession } from "./store";
 
 type Status = "joining" | "ready" | "missing" | "failed";
 
@@ -21,8 +21,17 @@ function joinsOf(queryClient: QueryClient): Map<string, Promise<void>> {
   return created;
 }
 
-function hasUsableSession(state: SessionState, role: Role, shopId: string | undefined): boolean {
-  const session = state.sessions[role];
+type JoinInputs = InviteBook & {
+  spaceId: string | null;
+  session: RoleSession | undefined;
+  search: string;
+};
+
+function hasUsableSession(
+  session: RoleSession | undefined,
+  role: Role,
+  shopId: string | undefined,
+): boolean {
   if (!session) return false;
   return role !== "owner" || shopId === undefined || session.shopId === shopId;
 }
@@ -45,35 +54,36 @@ async function join(queryClient: QueryClient, target: JoinTarget): Promise<void>
       credentials: { spaceId: target.spaceId, deviceId, token: "" },
       body: { invite: target.invite, role: target.role, shop_id: target.shopId },
     });
-    const { saveSession, setInvite } = useSession.getState();
+    const { saveSession, rememberInvite } = useSession.getState();
     saveSession(target.role, joined.data.space, {
       token: joined.data.role_token,
       shopId: joined.data.shop_id,
     });
-    setInvite(target.invite);
+    rememberInvite(target.role, joined.data.shop_id, target.invite);
     observeEpoch(queryClient, joined.data.space, joined.epoch);
   })().finally(() => inFlight.delete(key));
   inFlight.set(key, attempt);
   return attempt;
 }
 
-function decideJoin(role: Role, shopId: string | undefined): JoinTarget | "ready" | "missing" {
-  const state = useSession.getState();
-  const params = new URLSearchParams(window.location.search);
+export function decideJoin(
+  inputs: JoinInputs,
+  role: Role,
+  shopId: string | undefined,
+): JoinTarget | "ready" | "missing" {
+  const { spaceId, session, search } = inputs;
+  const params = new URLSearchParams(search);
   const urlSpace = params.get("space");
   const urlInvite = params.get("invite");
-  const shop = role === "owner" ? (shopId ?? null) : null;
-  if (
-    urlSpace &&
-    urlInvite &&
-    (urlSpace !== state.spaceId || !hasUsableSession(state, role, shopId))
-  ) {
+  const wantedShop = role === "owner" ? (shopId ?? params.get("shop") ?? undefined) : undefined;
+  const shop = role === "owner" ? (wantedShop ?? DEMO_OWNER_SHOP) : null;
+  const usable = hasUsableSession(session, role, wantedShop);
+  if (urlSpace && urlInvite && (urlSpace !== spaceId || !usable)) {
     return { spaceId: urlSpace, invite: urlInvite, role, shopId: shop };
   }
-  if (hasUsableSession(state, role, shopId)) return "ready";
-  if (role !== "host" && state.spaceId && state.guestInvite) {
-    return { spaceId: state.spaceId, invite: state.guestInvite, role, shopId: shop };
-  }
+  if (usable) return "ready";
+  const invite = role === "host" ? null : inviteFor(inputs, role, shop ?? undefined);
+  if (spaceId && invite) return { spaceId, invite, role, shopId: shop };
   return "missing";
 }
 
@@ -86,27 +96,40 @@ export function useRoleSession(
   shopId?: string,
 ): { status: Status; expired: boolean; retry(): void } {
   const queryClient = useQueryClient();
-  const sessionKey = useSession((state) =>
-    [
-      state.spaceId,
-      state.guestInvite,
-      state.sessions[role]?.token,
-      state.sessions[role]?.shopId,
-    ].join("|"),
-  );
+  const spaceId = useSession((state) => state.spaceId);
+  const guestInvite = useSession((state) => state.guestInvite);
+  const ownerInvites = useSession((state) => state.ownerInvites);
+  const officeInvite = useSession((state) => state.officeInvite);
+  const session = useSession((state) => state.sessions[role]);
+  const [search] = useState(() => (typeof window === "undefined" ? "" : window.location.search));
   const [failure, setFailure] = useState<{ runKey: string; expired: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const sessionKey = [
+    spaceId,
+    guestInvite,
+    officeInvite,
+    JSON.stringify(ownerInvites),
+    session?.token,
+    session?.shopId,
+  ].join("|");
   const runKey = `${sessionKey}|${attempt}`;
-  const decision = typeof window === "undefined" ? "missing" : decideJoin(role, shopId);
+  const decision = useMemo(
+    () =>
+      decideJoin(
+        { spaceId, guestInvite, ownerInvites, officeInvite, session, search },
+        role,
+        shopId,
+      ),
+    [spaceId, guestInvite, ownerInvites, officeInvite, session, search, role, shopId],
+  );
 
   useEffect(() => {
-    const target = decideJoin(role, shopId);
-    if (target === "ready" || target === "missing") return;
-    join(queryClient, target).then(
+    if (decision === "ready" || decision === "missing") return;
+    join(queryClient, decision).then(
       () => window.history.replaceState(window.history.state, "", withoutJoinParams()),
       (error: unknown) => setFailure({ runKey, expired: isRejectedInvite(error) }),
     );
-  }, [queryClient, role, shopId, sessionKey, runKey]);
+  }, [queryClient, decision, runKey]);
 
   const failed = failure?.runKey === runKey && decision !== "ready";
   const status: Status = failed

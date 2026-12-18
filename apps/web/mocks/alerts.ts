@@ -1,5 +1,6 @@
 import type { ShopState } from "@/app/_shared/api/types";
 import { buildGuide, unmetKindAfterChange } from "./guide";
+import { DEFAULT_FROM } from "./night";
 import {
   nextOrder,
   type Guest,
@@ -10,20 +11,33 @@ import {
 import { eunNeun, iGa } from "./text";
 import { pushEvent } from "./timeline";
 
-function addMessage(
-  state: MockState,
-  device: string,
-  guest: Guest,
-  message: Pick<StoredMessage, "text" | "facts" | "actions" | "kind" | "shop">,
-): void {
+type NewMessage = Pick<StoredMessage, "text" | "facts" | "actions" | "kind" | "shop">;
+
+function addMessage(state: MockState, device: string, guest: Guest, message: NewMessage): void {
   state.messageSeq += 1;
   state.messages.push({
     ...message,
     message_id: `m${state.messageSeq}`,
     seq: state.messageSeq,
     device,
+    role: "guest",
+    answered: false,
     rejected_kinds: [...guest.rejected_kinds],
     from: guest.from,
+  });
+}
+
+function addOwnerMessage(state: MockState, device: string, message: NewMessage): void {
+  state.messageSeq += 1;
+  state.messages.push({
+    ...message,
+    message_id: `m${state.messageSeq}`,
+    seq: state.messageSeq,
+    device,
+    role: "owner",
+    answered: false,
+    rejected_kinds: [],
+    from: DEFAULT_FROM,
   });
 }
 
@@ -76,7 +90,7 @@ function alertUnavailable(state: MockState, device: string, guest: Guest, shop: 
         `${alternative.id}.open`,
         `${alternative.id}.margin_${alternative.margin_min}`,
       ],
-      actions: ["show_alternative", "dismiss"],
+      actions: ["show_alternative"],
     });
     return;
   }
@@ -90,22 +104,21 @@ function alertUnavailable(state: MockState, device: string, guest: Guest, shop: 
 }
 
 function alertReopened(state: MockState, device: string, guest: Guest, shop: ShopRecord): void {
-  if (!guest.dismissed.includes(shop.id) || guest.reopened.includes(shop.id)) return;
-  guest.reopened.push(shop.id);
+  if (guest.selected !== shop.id) return;
+  const listed = buildGuide(state, { from: guest.from, kind: "any" }).items;
+  if (!listed.some((item) => item.id === shop.id)) return;
   addMessage(state, device, guest, {
     kind: "reopened",
     shop: shop.id,
     text: `${iGa(shop.name)} 다시 손님을 받아요`,
     facts: [`${shop.id}.open`],
-    actions: ["view_reopened"],
+    actions: [],
   });
 }
 
 function forgetShop(guest: Guest, shopId: string): void {
-  for (const list of [guest.alerted, guest.dismissed, guest.reopened]) {
-    const index = list.indexOf(shopId);
-    if (index >= 0) list.splice(index, 1);
-  }
+  const index = guest.alerted.indexOf(shopId);
+  if (index >= 0) guest.alerted.splice(index, 1);
 }
 
 export function notifyGuests(state: MockState, shop: ShopRecord, previous: ShopState): void {
@@ -116,5 +129,20 @@ export function notifyGuests(state: MockState, shop: ShopRecord, previous: ShopS
       alertReopened(state, device, guest, shop);
       forgetShop(guest, shop.id);
     }
+  }
+}
+
+export function notifyOwnersOfRain(state: MockState): void {
+  if (state.phase !== "confirmed") return;
+  for (const [key, shopId] of Object.entries(state.devices)) {
+    const [device, role] = key.split("|");
+    if (role !== "owner" || shopId === null || !state.confirmed_ids.includes(shopId)) continue;
+    addOwnerMessage(state, device, {
+      kind: "rain",
+      shop: shopId,
+      text: "비 예보가 있어요. 영업을 유지할까요?",
+      facts: [],
+      actions: ["keep", "withdraw"],
+    });
   }
 }

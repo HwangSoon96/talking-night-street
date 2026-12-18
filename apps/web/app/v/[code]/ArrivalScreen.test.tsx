@@ -3,6 +3,7 @@ import { StrictMode, useState } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { act, screen, waitFor } from "@testing-library/react";
 import { request } from "@/app/_shared/api/client";
+import type { Reset } from "@/app/_shared/api/types";
 import { SessionGate } from "@/app/_shared/session/SessionGate";
 import { useSession } from "@/app/_shared/session/store";
 import { server } from "@/mocks/node";
@@ -24,10 +25,16 @@ async function pollOnce() {
 
 async function resetNight() {
   const { space, hostToken, epoch } = mockState();
-  await request("POST", "/demo/reset", {
+  const reset = await request<Reset>("POST", "/demo/reset", {
     credentials: { spaceId: space ?? "", deviceId: "host-device", token: hostToken },
     body: { request_id: `reset-${epoch}`, epoch },
   });
+  const before = useSession.getState().sessions;
+  act(() => useSession.getState().resetSpace(reset.data));
+  for (const role of ["owner", "guest", "office"] as const) {
+    const old = before[role];
+    if (old) await signInAs(role, old.shopId ?? undefined);
+  }
 }
 
 function arrivalLinks() {

@@ -1,9 +1,9 @@
 import type { Answer, Cost, Estimate, Owner, Reply, Shop, ShopId } from "@/app/_shared/api/types";
-import { invalidInput } from "./errors";
-import { CANDIDATE, DEFAULT_COST, KIND_NOUN } from "./night";
-import { settlementOf, changeShopState, type PledgeDraft } from "./operations";
-import { breakEvenTarget, laborCost, teamsFor } from "./pledge";
-import type { MockState, ShopRecord } from "./state";
+import { invalidPhase } from "./errors";
+import { CANDIDATE, DEFAULT_COST, KIND_NOUN, SHOP_ORDER } from "./night";
+import { settlementOf, type PledgeDraft } from "./operations";
+import { breakEvenTarget, judgeSettlement, laborCost, teamsFor } from "./pledge";
+import { shopList, type MockState, type ShopRecord } from "./state";
 import { eulReul, won } from "./text";
 
 const HOLD_NOTICE = "최근 4주 안에 성사로 끝난 밤이 없어서 이번 조건은 보류해 두었어요.";
@@ -37,7 +37,7 @@ export function estimate(
   const settlement = settlementOf(state, { id: shop.id, need: draft.need });
   const eligible = settlement.ids.includes(shop.id);
   const excluded = settlement.excludedNoShow.includes(shop.id);
-  const reason = excluded ? "excluded_no_show" : eligible ? null : "not_enough";
+  const reason = excluded ? "excluded_no_show" : eligible ? null : "insufficient";
   const target = breakEvenTarget(draft.cost);
   return {
     eligible,
@@ -137,7 +137,7 @@ function complexReply(state: MockState, shop: ShopRecord, parsed: Parsed): Reply
       `unmet.${shop.kind}_${unmet}`,
     ],
     extracted_intent: { need, staff },
-    actions: ["apply_pledge"],
+    actions: [],
     fallback: false,
   };
 }
@@ -155,11 +155,9 @@ export function ownerChat(state: MockState, shop: ShopRecord, text: string): Rep
     return plain("다른 가게의 조건은 말씀드리지 않아요. 몇 곳이 모이는지만 알려 드려요.");
   }
   if (/다 찼|만석|자리가 없/.test(text)) {
-    return plain(
-      "만석으로 바꿔 둘까요? 확인해 주시면 바로 바꿀게요.",
-      [`${shop.id}.${shop.state}`],
-      ["mark_full"],
-    );
+    return plain("만석으로 바꾸시려면 화면의 만석 버튼을 눌러 주세요.", [
+      `${shop.id}.${shop.state}`,
+    ]);
   }
   if (/손님.*(올|와|늘|많)|매출.*(늘|오를)|올까/.test(text)) {
     return plain(
@@ -186,18 +184,20 @@ export function ownerChat(state: MockState, shop: ShopRecord, text: string): Rep
   };
 }
 
-export function respondOwner(state: MockState, shop: ShopRecord, action: string): Answer {
-  if (action === "mark_full") {
-    changeShopState(state, shop, "full");
-    return { status: "ok", text: "만석으로 바꿨어요.", facts: [`${shop.id}.full`], actions: [] };
+export function respondOwnerAction(state: MockState, shop: ShopRecord, action: string): Answer {
+  if (action === "withdraw") {
+    if (state.phase !== "confirmed" || !state.confirmed_ids.includes(shop.id)) {
+      throw invalidPhase();
+    }
+    const remaining = shopList(state).filter(
+      (row) => state.confirmed_ids.includes(row.id) && row.id !== shop.id,
+    );
+    const settlement = judgeSettlement(
+      remaining.map((row) => ({ id: row.id, need: row.need, no_show_count: row.no_show_count })),
+    );
+    state.confirmed_ids = SHOP_ORDER.filter((id) => settlement.ids.includes(id));
+    state.version += 1;
+    return { status: "ok", text: "참여를 철회했어요.", facts: [], actions: [] };
   }
-  if (action === "apply_pledge") {
-    return {
-      status: "ok",
-      text: "조건을 채워 두었어요. 미리 보기를 확인하고 저장해 주세요.",
-      facts: [],
-      actions: [],
-    };
-  }
-  throw invalidInput(`unknown action ${action}`);
+  return { status: "ok", text: "유지했어요.", facts: [], actions: [] };
 }

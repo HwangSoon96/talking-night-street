@@ -26,6 +26,15 @@ import type {
   Step,
 } from "./types";
 
+const REFRESHING_ERRORS: readonly string[] = [
+  "STALE_VERSION",
+  "STALE_EPOCH",
+  "INVALID_PHASE",
+  "PLEDGE_CLOSED",
+  "SHOP_UNAVAILABLE",
+  "GUIDE_STOPPED",
+];
+
 type WriteContext = { requestId: string; epoch: number; version: number };
 
 type WriteConfig<Variables> = {
@@ -84,7 +93,7 @@ function useWrite<Variables, Result>(
     },
     onError: (error) => {
       if (!session) return;
-      if (error.code === "STALE_VERSION" || error.code === "STALE_EPOCH") {
+      if (REFRESHING_ERRORS.includes(error.code)) {
         void queryClient.invalidateQueries({ queryKey: [session.spaceId] });
       }
     },
@@ -106,7 +115,7 @@ export function useReset() {
       path: "/demo/reset",
       body: (_none, { requestId, epoch }) => ({ request_id: requestId, epoch }),
     },
-    (envelope) => useSession.getState().setInvite(envelope.data.guest_invite),
+    (envelope) => useSession.getState().resetSpace(envelope.data),
   );
 }
 

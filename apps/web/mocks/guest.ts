@@ -8,10 +8,12 @@ import type {
   Reply,
   SearchResult,
 } from "@/app/_shared/api/types";
-import { guideStopped, notFound } from "./errors";
+import { actionUnavailable, alreadyResponded, guideStopped, shopUnavailable } from "./errors";
 import { buildGuide, searchOutcome } from "./guide";
 import { KIND_NOUN } from "./night";
+import { respondOwnerAction } from "./owner";
 import { guestOf, nextOrder, type Guest, type MockState, type StoredMessage } from "./state";
+import type { Auth } from "./space";
 import { copula, eulReul, eunNeun } from "./text";
 import { advanceTick, MINUTES, pushEvent } from "./timeline";
 import { isUnderstood, readWish, type Wish } from "./wish";
@@ -133,9 +135,13 @@ function publicMessage(message: StoredMessage) {
   };
 }
 
-export function messagesFor(state: MockState, device: string, after: number): Messages {
+export function messagesFor(state: MockState, auth: Auth, after: number): Messages {
   const items = state.messages.filter(
-    (message) => message.device === device && message.seq > after,
+    (message) =>
+      message.device === auth.device &&
+      message.role === auth.role &&
+      message.seq > after &&
+      !(state.stopped && message.actions.length > 0),
   );
   const last = items.length > 0 ? items[items.length - 1].seq : after;
   return { items: items.map(publicMessage), next_seq: last };
@@ -151,31 +157,12 @@ function alternativeText(guest: Guest, guide: Guide, top: Item): string {
   return `${rejected}걸어서 ${guide.walk_min}분 거리 ${eulReul(top.name)} 찾았어요. ${voucher}${perk}`;
 }
 
-export function respondToMessage(
-  state: MockState,
-  device: string,
-  messageId: string,
-  action: string,
-): Answer {
-  const message = state.messages.find(
-    (row) => row.message_id === messageId && row.device === device,
-  );
-  if (!message) throw notFound(`message ${messageId}`);
+function respondToAlternative(state: MockState, device: string, message: StoredMessage): Answer {
   const guest = guestOf(state, device);
-  if (action === "dismiss") {
-    if (!guest.dismissed.includes(message.shop)) guest.dismissed.push(message.shop);
-    return {
-      status: "ok",
-      text: "알겠어요. 필요하시면 다시 말씀해 주세요.",
-      facts: [],
-      actions: [],
-    };
-  }
-  const reopened = action === "view_reopened";
   const guide = buildGuide(state, {
     from: message.from,
     kind: "any",
-    excludeId: reopened ? null : message.shop,
+    excludeId: message.shop,
     excludeKinds: message.rejected_kinds,
   });
   const [top] = guide.items;
@@ -188,10 +175,32 @@ export function respondToMessage(
       guide,
     };
   }
-  const text = reopened
-    ? `${state.shops[message.shop].name}을 포함해 지금 갈 수 있는 곳이에요.`
-    : alternativeText(guest, guide, top);
-  return { status: "ok", text, facts: message.facts, actions: [], guide };
+  return {
+    status: "ok",
+    text: alternativeText(guest, guide, top),
+    facts: message.facts,
+    actions: [],
+    guide,
+  };
+}
+
+export function respondToMessage(
+  state: MockState,
+  auth: Auth,
+  messageId: string,
+  action: string,
+): Answer {
+  const message = state.messages.find(
+    (row) => row.message_id === messageId && row.device === auth.device && row.role === auth.role,
+  );
+  if (!message || !message.actions.includes(action) || state.stopped) throw actionUnavailable();
+  if (message.answered) throw alreadyResponded();
+  const answer =
+    auth.role === "owner"
+      ? respondOwnerAction(state, state.shops[message.shop], action)
+      : respondToAlternative(state, auth.device, message);
+  message.answered = true;
+  return answer;
 }
 
 export function searchGuide(
@@ -219,6 +228,12 @@ export function searchGuide(
   return { ...guide, ...outcome, counted: loggable && !known };
 }
 
+function assertOrderable(state: MockState, from: string, toShop: string) {
+  if (state.stopped) throw guideStopped();
+  const guide = buildGuide(state, { from, kind: "any" });
+  if (!guide.items.some((item) => item.id === toShop)) throw shopUnavailable();
+}
+
 export function recordLink(
   state: MockState,
   device: string,
@@ -226,7 +241,7 @@ export function recordLink(
   from: string,
   toShop: string,
 ): Linked {
-  if (step === "route" && state.stopped) throw guideStopped();
+  if (step !== "arrive") assertOrderable(state, from, toShop);
   const guest = guestOf(state, device);
   guest.from = from;
   if (step !== "arrive") guest.selected = toShop;

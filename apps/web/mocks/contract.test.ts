@@ -75,9 +75,9 @@ function exerciseEveryPath(): Check[] {
   const created = h.call("POST", "/demo/spaces", { body: {} });
   record("post", "/demo/spaces", created);
   const { host, invite } = h.create();
-  const owner = h.join(invite, "owner", "dev-owner", "H");
-  const guest = h.join(invite, "guest", "dev-guest");
-  const office = h.join(invite, "office", "dev-office");
+  const owner = h.enter("owner", "dev-owner", "H");
+  const guest = h.enter("guest", "dev-guest");
+  const office = h.enter("office", "dev-office");
   record(
     "post",
     "/demo/join",

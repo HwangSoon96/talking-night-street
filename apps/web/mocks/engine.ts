@@ -27,7 +27,10 @@ function run(state: MockState, request: MockRequest): MockResponse {
   const ctx: Context = { state, request, body };
   if (request.path === "/health") return { status: 200, body: { status: "ok" } };
   if (request.method === "POST" && request.path === "/demo/join") {
-    return envelope(state, joinSpace(state, body));
+    return envelope(
+      state,
+      joinSpace(state, body, request.headers.get("x-device-id") ?? "device-unknown"),
+    );
   }
   const auth = authenticate(state, request.headers);
   const authed: AuthedContext = { ...ctx, auth };
@@ -51,7 +54,13 @@ function reset(
   requireRole(auth, "host");
   checkEpoch({ state, request, body: asBody(request.body), auth });
   const fresh = resetSpace(state);
-  const data = { epoch: fresh.epoch, phase: fresh.phase, guest_invite: fresh.guestInvite };
+  const data = {
+    epoch: fresh.epoch,
+    phase: fresh.phase,
+    guest_invite: fresh.guestInvite,
+    owner_invites: fresh.ownerInvites,
+    office_invite: fresh.officeInvite,
+  };
   return { state: fresh, response: envelope(fresh, data) };
 }
 

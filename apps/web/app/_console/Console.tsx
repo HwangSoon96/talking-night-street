@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useDemoState } from "@/app/_shared/api/queries";
 import { useSession } from "@/app/_shared/session/store";
 import { PhoneScreen, skyTimeOf, skyVars } from "@/app/_shared/ui";
@@ -17,6 +18,7 @@ export function Console({
   const state = useDemoState();
   const light = useSession((session) => session.light);
   const wide = useMediaQuery(WIDE_PANEL_QUERY);
+  const [folded, setFolded] = useState(false);
 
   const snapshot = state.data?.data;
   const now = state.data?.now ?? DOOR_NOW;
@@ -39,8 +41,14 @@ export function Console({
     <PhoneScreen time={time} weather={weather} now={now} label="말하는 밤골목 조작판">
       <Answers />
       {wide ? null : (
-        <details className={styles.fold}>
-          <summary className={styles.summary}>시연 조작판 열기</summary>
+        <details
+          className={styles.fold}
+          open={folded}
+          onToggle={(event) => setFolded(event.currentTarget.open)}
+        >
+          <summary className={styles.summary}>
+            {folded ? "시연 조작판 닫기" : "시연 조작판 열기"}
+          </summary>
           {panel}
         </details>
       )}

@@ -25,6 +25,17 @@ async function openAsk(overrides: Parameters<typeof Harness>[0] = {}) {
   return { ...view, trigger };
 }
 
+function chatReturns(reply: { text: string; actions: string[]; extracted_intent?: object }) {
+  server.use(
+    http.post(
+      `${BASE}/agent/chat`,
+      () =>
+        HttpResponse.json(envelope({ facts: [], extracted_intent: {}, fallback: false, ...reply })),
+      { once: true },
+    ),
+  );
+}
+
 describe("AskAlley", () => {
   beforeEach(() => vi.useRealTimers());
 
@@ -41,6 +52,11 @@ describe("AskAlley", () => {
   it("복합 질문: 확인 전에는 onApplyPledge가 불리지 않고, 확인하면 {need:3, staff:1}로 불리고 닫힌다 (C-02)", async () => {
     const onApplyPledge = vi.fn<(s: { need?: number; staff?: number }) => void>();
     const { user, trigger } = await openAsk({ onApplyPledge });
+    chatReturns({
+      text: "후보일이에요",
+      actions: ["apply_pledge"],
+      extracted_intent: { need: 3, staff: 1 },
+    });
     await user.click(await screen.findByRole("button", { name: KILLER_QUESTION }));
     expect(screen.getByText(KILLER_QUESTION, { selector: "p" })).toBeInTheDocument();
     const confirm = await screen.findByRole("button", { name: "맞아요, 계산해 볼게요" });
@@ -63,6 +79,7 @@ describe("AskAlley", () => {
   it("대신 눌러 주지 않는다: 만석이에요 버튼을 건네고 누르면 onMarkFull", async () => {
     const onMarkFull = vi.fn<() => void>();
     const { user } = await openAsk({ onMarkFull });
+    chatReturns({ text: "만석으로 바꿀까요?", actions: ["mark_full"] });
     await user.type(await screen.findByRole("textbox"), "자리가 다 찼어요");
     await user.click(screen.getByRole("button", { name: "보내기" }));
     const full = await screen.findByRole("button", { name: "만석이에요" });
@@ -162,5 +179,16 @@ describe("AskAlley", () => {
     await user.click(screen.getByRole("button", { name: "보내기" }));
     await screen.findByText("조건이에요");
     expect(screen.queryByRole("button", { name: "맞아요, 계산해 볼게요" })).not.toBeInTheDocument();
+  });
+
+  it("서버가 사장님 말 응답의 행동을 비워 주면 계산이나 만석 버튼을 보이지 않는다", async () => {
+    const { user } = await openAsk({
+      onApplyPledge: vi.fn<(s: { need?: number; staff?: number }) => void>(),
+      onMarkFull: vi.fn<() => void>(),
+    });
+    await user.click(await screen.findByRole("button", { name: KILLER_QUESTION }));
+    await screen.findByText("근거 보기");
+    expect(screen.queryByRole("button", { name: "맞아요, 계산해 볼게요" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "만석이에요" })).not.toBeInTheDocument();
   });
 });

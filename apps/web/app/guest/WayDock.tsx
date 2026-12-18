@@ -5,7 +5,7 @@ import type { Item } from "@/app/_shared/api/types";
 import { routeMeters, walkLink } from "@/app/_shared/map/walk-link";
 import { AlleySays, Button, ButtonRow, clockLabel, josa, ShopWindow } from "@/app/_shared/ui";
 import { arrivalClock } from "./arrival";
-import { PICK_LAYOUT_ID } from "./copy";
+import { PICK_LAYOUT_ID, SHOP_UNAVAILABLE_COPY } from "./copy";
 import { Tiles } from "./Tiles";
 import styles from "./guest.module.css";
 
@@ -16,6 +16,7 @@ export function WayDock({
   walkMin,
   reopenedText,
   routeFailed,
+  routeClosed,
   onBack,
   onRoute,
   onRetryRoute,
@@ -26,6 +27,7 @@ export function WayDock({
   walkMin: number;
   reopenedText: string | null;
   routeFailed: boolean;
+  routeClosed: boolean;
   onBack: () => void;
   onRoute: () => void;
   onRetryRoute: () => void;
@@ -56,6 +58,11 @@ export function WayDock({
       <p className={styles.small}>
         가게와 길은 시연용 가상 자료예요. 길 찾기는 카카오맵 도보 길로 열려요.
       </p>
+      {routeClosed ? (
+        <p role="alert" className={styles.small}>
+          {SHOP_UNAVAILABLE_COPY.title}
+        </p>
+      ) : null}
       {routeFailed ? (
         <p role="alert" className={styles.small}>
           길 안내를 기록하지 못했어요.{" "}
@@ -66,15 +73,21 @@ export function WayDock({
       ) : null}
       <ButtonRow weights="wide-last">
         <Button onClick={onBack}>다른 집</Button>
-        <a
-          className={styles.linkButton}
-          href={walkLink(from, item.id)}
-          target="_blank"
-          rel="noopener"
-          onClick={onRoute}
-        >
-          길 찾기
-        </a>
+        {routeClosed ? (
+          <Button variant="main" disabled>
+            길 찾기
+          </Button>
+        ) : (
+          <a
+            className={styles.linkButton}
+            href={walkLink(from, item.id)}
+            target="_blank"
+            rel="noopener"
+            onClick={onRoute}
+          >
+            길 찾기
+          </a>
+        )}
       </ButtonRow>
     </div>
   );

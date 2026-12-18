@@ -19,9 +19,7 @@ export function GoneDock({
   from,
   now,
   walkMin,
-  dismissing,
   showing,
-  dismissFailed,
   showFailed,
   onBack,
   onKeepWaiting,
@@ -36,9 +34,7 @@ export function GoneDock({
   from: string;
   now: string;
   walkMin: number;
-  dismissing: boolean;
   showing: boolean;
-  dismissFailed: boolean;
   showFailed: boolean;
   onBack: () => void;
   onKeepWaiting: () => void;
@@ -90,20 +86,11 @@ export function GoneDock({
       {showFailed ? (
         <RetryNotice message="다른 집을 불러오지 못했어요" pending={showing} onRetry={onShow} />
       ) : null}
-      {dismissFailed ? (
-        <RetryNotice
-          message="괜찮다는 말을 전하지 못했어요"
-          pending={dismissing}
-          onRetry={onKeepWaiting}
-        />
-      ) : null}
       <ButtonRow weights="wide-last">
         {dismissed ? (
           <Button disabled>{card.closedLabel}</Button>
         ) : (
-          <Button pending={dismissing} pendingLabel="전하는 중이에요" onClick={onKeepWaiting}>
-            괜찮아요
-          </Button>
+          <Button onClick={onKeepWaiting}>괜찮아요</Button>
         )}
         {card.showLabel ? (
           <Button

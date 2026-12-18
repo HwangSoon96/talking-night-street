@@ -10,8 +10,12 @@ import { ApiError } from "./client";
 
 const ROLES = new Set<string>(["host", "owner", "guest", "office"]);
 
+function isExpiredToken(error: ApiError): boolean {
+  return error.status === 401 || error.code === "INVALID_TOKEN";
+}
+
 function dropExpiredSession(role: unknown, error: unknown) {
-  if (!(error instanceof ApiError) || error.status !== 401) return;
+  if (!(error instanceof ApiError) || !isExpiredToken(error)) return;
   if (typeof role !== "string" || !ROLES.has(role)) return;
   const { sessions } = useSession.getState();
   const rest = { ...sessions };

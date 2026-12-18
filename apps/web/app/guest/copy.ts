@@ -6,7 +6,6 @@ export const DEFAULT_FROM = "Y01";
 export const CROWDED_LEVELS: readonly string[] = ["보통", "혼잡"];
 export const EXAMPLE_WISH = "술 마시고 따뜻한 국물 먹고 싶은데 분식은 별로야";
 export const ALTERNATIVE_ACTION = "show_alternative";
-export const REOPENED_ACTION = "view_reopened";
 
 export const KIND_CHIPS: readonly { kind: string; label: string; icon: IconName }[] = [
   { kind: "any", label: "아무거나", icon: "아무거나" },
@@ -54,6 +53,11 @@ export const OTHER_HOUSES_TITLE = "다른 집도 볼까요?";
 export const NO_OTHER_HOUSE_TITLE = "지금 갈 수 있는 다른 집이 없어요";
 export const OTHER_HOUSES_LABEL = "다른 집 보기";
 export const OTHER_HOUSES_NAME = "다른 집";
+
+export const SHOP_UNAVAILABLE_COPY = {
+  title: "고르신 가게는 지금 주문이 어려워요",
+  body: "다른 가게를 골라 주세요.",
+};
 
 export const PICK_LAYOUT_ID = "guest-picked-shop";
 

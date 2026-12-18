@@ -25,6 +25,7 @@ describe("drive: 다른 사람의 행동을 흉내 낸다", () => {
   });
 
   it("전이 표를 어기면 오류를 던진다", () => {
+    drivePledge("H", 3);
     driveStep("settle");
     driveStep("open");
     driveShopState("N", "closed");

@@ -2,6 +2,8 @@ import { http, HttpResponse } from "msw";
 import { act, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { request } from "@/app/_shared/api/client";
+import type { Reset } from "@/app/_shared/api/types";
+import { useSession } from "@/app/_shared/session/store";
 import { driveShopState, drivePledge, driveStep, mockState } from "@/mocks/drive";
 import { server } from "@/mocks/node";
 import { BASE } from "@/tests/fixtures";
@@ -47,10 +49,16 @@ function shopButton(name: string) {
 
 async function resetNight() {
   const { space, hostToken, epoch } = mockState();
-  await request("POST", "/demo/reset", {
+  const reset = await request<Reset>("POST", "/demo/reset", {
     credentials: { spaceId: space ?? "", deviceId: "host-device", token: hostToken },
     body: { request_id: `reset-${epoch}`, epoch },
   });
+  const before = useSession.getState().sessions;
+  act(() => useSession.getState().resetSpace(reset.data));
+  for (const role of ["owner", "guest", "office"] as const) {
+    const old = before[role];
+    if (old) await signInAs(role, old.shopId ?? undefined);
+  }
 }
 
 type Rendered = ReturnType<typeof renderApp>;
@@ -108,6 +116,7 @@ describe("초기화", () => {
     expect(await screen.findByText("국수집도 볼까요?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "괜찮아요" })).toBeInTheDocument();
     expect(screen.queryByText(/자리가 나면/)).not.toBeInTheDocument();
+    await waitFor(() => expect(window.location.search).toContain("shop=H"));
   });
 
   it("초기화 전에 한 말과 칩은 2회차 목록에 남지 않는다", async () => {
@@ -188,18 +197,18 @@ describe("만석 카드 전송 실패", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
-  it("괜찮아요가 실패하면 카드 안에서 다시 보낼 수 있다", async () => {
+  it("괜찮아요는 서버에 응답을 보내지 않고 화면에서만 닫는다", async () => {
     await startNight();
-    failOnce("/agent/respond");
+    const bodies = recordPosts("/agent/respond");
     const { user } = renderApp(<GuestScreen />);
     await koreanFull(user);
     await user.click(await screen.findByRole("button", { name: "괜찮아요" }));
 
-    expect(await screen.findByRole("alert")).toBeInTheDocument();
-    expect(screen.getByText("국수집도 볼까요?")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "다시 보내기" }));
-
     expect(await screen.findByText(/자리가 나면/)).toBeInTheDocument();
+    await pollOnce();
+    expect(screen.getByText(/자리가 나면/)).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(bodies).toHaveLength(0);
   });
 });
 

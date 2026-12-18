@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { Item, Message } from "@/app/_shared/api/types";
 import { WalkMap } from "@/app/_shared/map/WalkMap";
 import { SHOP_NAMES } from "@/app/_shared/ui";
-import { ALTERNATIVE_ACTION, OTHER_HOUSES_NAME, REOPENED_ACTION } from "./copy";
+import { ALTERNATIVE_ACTION, OTHER_HOUSES_NAME } from "./copy";
 import { GoneDock } from "./GoneDock";
 import type { Alternative } from "./goneCard";
 import type { useGuestFlow } from "./useGuestFlow";
@@ -38,6 +38,11 @@ function alternativeOf(message: Message | undefined, shopId: string, items: Item
   return { message, item, name } satisfies Alternative;
 }
 
+function reopenedTextOf(message: Message | undefined, shopId: string): string | null {
+  const reopened = message?.actions.length === 0 && message.facts.includes(`${shopId}.open`);
+  return reopened ? message.text : null;
+}
+
 function reasonOf(message: Message | undefined, shopId: string): string | undefined {
   const fact = message?.facts.find(
     (entry) => entry.startsWith(`${shopId}.`) && !entry.endsWith(".open"),
@@ -63,7 +68,7 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
   const item = items.find((candidate) => candidate.id === view.shopId);
 
   if (view.kind === "way" && item) {
-    const reopened = message?.actions.includes(REOPENED_ACTION) ? message.text : null;
+    const routeClosed = flow.routeUnorderable && flow.route.variables?.to_shop === item.id;
     return {
       map: <WalkMap from={from} target={item.id} openShops={openShops} light={light} />,
       dock: (
@@ -72,8 +77,9 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
           from={from}
           now={now}
           walkMin={walkMin}
-          reopenedText={reopened}
-          routeFailed={flow.route.isError}
+          reopenedText={reopenedTextOf(message, view.shopId)}
+          routeFailed={flow.route.isError && !routeClosed}
+          routeClosed={routeClosed}
           onBack={onBack}
           onRoute={() => flow.recordRoute(item.id)}
           onRetryRoute={() => flow.recordRoute(item.id)}
@@ -104,9 +110,7 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
         from={from}
         now={now}
         walkMin={walkMin}
-        dismissing={flow.dismiss.isPending}
         showing={flow.showAlternative.isPending}
-        dismissFailed={failedFor(flow.dismiss, alternative)}
         showFailed={failedFor(flow.showAlternative, alternative)}
         onBack={onBack}
         onKeepWaiting={() => alternative && flow.keepWaiting(alternative.message)}

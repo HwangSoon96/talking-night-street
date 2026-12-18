@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { Space } from "@/app/_shared/api/types";
-import { useSession } from "./store";
+import { inviteFor, useSession } from "./store";
 
 const space: Space = {
   space: "sp1",
   host_token: "host-tok",
   guest_invite: "inv1",
+  owner_invites: { N: "own-N", S: "own-S", C: "own-C", H: "own-H" },
+  office_invite: "off1",
   night: "2026-12-25",
   phase: "collecting",
 };
@@ -18,6 +20,57 @@ describe("session store", () => {
     expect(state.spaceId).toBe("sp1");
     expect(state.guestInvite).toBe("inv1");
     expect(state.sessions.host).toEqual({ token: "host-tok", shopId: null });
+  });
+
+  it("공간을 열면 사장님 가게별 초대 코드와 상인회 초대 코드도 저장한다", () => {
+    useSession.getState().openSpace(space);
+
+    const state = useSession.getState();
+    expect(state.ownerInvites).toEqual(space.owner_invites);
+    expect(state.officeInvite).toBe("off1");
+  });
+
+  it("역할에 맞는 초대 코드를 고른다", () => {
+    useSession.getState().openSpace(space);
+    const book = useSession.getState();
+
+    expect(inviteFor(book, "guest")).toBe("inv1");
+    expect(inviteFor(book, "office")).toBe("off1");
+    expect(inviteFor(book, "owner", "S")).toBe("own-S");
+    expect(inviteFor(book, "owner")).toBeNull();
+    expect(inviteFor(book, "owner", "Z")).toBeNull();
+  });
+
+  it("owner_invites와 office_invite가 없는 응답이면 손님 초대 코드로 되돌아간다", () => {
+    useSession
+      .getState()
+      .openSpace({ ...space, owner_invites: undefined, office_invite: undefined });
+    const book = useSession.getState();
+
+    expect(inviteFor(book, "office")).toBe("inv1");
+    expect(inviteFor(book, "owner", "H")).toBe("inv1");
+  });
+
+  it("초기화하면 사회자 세션만 남기고 새 초대 코드를 저장한다", () => {
+    const { openSpace, saveSession, resetSpace } = useSession.getState();
+    openSpace(space);
+    saveSession("guest", "sp1", { token: "g", shopId: null });
+    saveSession("owner", "sp1", { token: "o", shopId: "H" });
+    saveSession("office", "sp1", { token: "f", shopId: null });
+
+    resetSpace({
+      epoch: 2,
+      phase: "collecting",
+      guest_invite: "inv2",
+      owner_invites: { H: "own-H2" },
+      office_invite: "off2",
+    });
+
+    const state = useSession.getState();
+    expect(state.sessions).toEqual({ host: { token: "host-tok", shopId: null } });
+    expect(state.guestInvite).toBe("inv2");
+    expect(state.ownerInvites).toEqual({ H: "own-H2" });
+    expect(state.officeInvite).toBe("off2");
   });
 
   it("같은 공간에는 역할 세션을 더하고 다른 공간이면 이전 세션을 버린다", () => {

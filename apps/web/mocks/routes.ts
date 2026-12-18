@@ -1,9 +1,17 @@
 import type { Cost, LinkStep, Snapshot, Step } from "@/app/_shared/api/types";
-import { forbidden, invalidInput, MockError, staleEpoch, staleVersion } from "./errors";
+import {
+  forbidden,
+  invalidInput,
+  MockError,
+  pledgeClosed,
+  staleEpoch,
+  staleVersion,
+} from "./errors";
 import { guestChat, messagesFor, recordLink, respondToMessage, searchGuide } from "./guest";
 import { buildGuide } from "./guide";
 import { applyStep, changeShopState, progressOf, savePledge, type PledgeDraft } from "./operations";
-import { costOf, estimate, ownerChat, ownerView, respondOwner, shopView } from "./owner";
+import { costOf, estimate, ownerChat, ownerView, shopView } from "./owner";
+import { arrivalCodeOf } from "./night";
 import { breakEvenTarget } from "./pledge";
 import { officeReport, shopSummary } from "./report";
 import { salesOutcome } from "./rules";
@@ -81,7 +89,9 @@ function snapshot(state: MockState): Snapshot {
     night: state.night,
     shops: shopList(state).map(shopView),
     guide_codes: ["Y01"],
-    arrival_codes: Object.fromEntries(shopList(state).map((shop) => [shop.id, `qr-${shop.id}`])),
+    arrival_codes: Object.fromEntries(
+      shopList(state).map((shop) => [shop.id, arrivalCodeOf(shop.id)]),
+    ),
   };
 }
 
@@ -119,6 +129,7 @@ function ownerRoutes(ctx: AuthedContext, path: string): Outcome | null {
     requireRole(auth, "owner");
     checkEpoch(ctx);
     checkVersion(ctx);
+    if (state.phase !== "collecting") throw pledgeClosed();
     const shop = ownShop(state, auth);
     const draft = draftOf(ctx.body);
     savePledge(state, shop, draft);
@@ -156,12 +167,7 @@ function agentRoutes(ctx: AuthedContext, path: string): Outcome | null {
   requireRole(auth, "owner", "guest");
   if (path === "/agent/messages") {
     const after = Number(ctx.request.query.get("after") ?? 0) || 0;
-    return {
-      data:
-        auth.role === "guest"
-          ? messagesFor(state, auth.device, after)
-          : { items: [], next_seq: after },
-    };
+    return { data: messagesFor(state, auth, after) };
   }
   checkEpoch(ctx);
   if (path === "/agent/chat") {
@@ -175,12 +181,8 @@ function agentRoutes(ctx: AuthedContext, path: string): Outcome | null {
     };
   }
   if (path === "/agent/respond") {
-    const action = text(ctx.body, "action");
     return {
-      data:
-        auth.role === "owner"
-          ? respondOwner(state, ownShop(state, auth), action)
-          : respondToMessage(state, auth.device, text(ctx.body, "message_id"), action),
+      data: respondToMessage(state, auth, text(ctx.body, "message_id"), text(ctx.body, "action")),
     };
   }
   return null;

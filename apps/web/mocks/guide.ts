@@ -1,5 +1,6 @@
 import type { Guide, GuideStatus, Item } from "@/app/_shared/api/types";
 import { clockOf } from "./clock";
+import { arrivalCodeOf } from "./night";
 import { canOrder, guideHours, isUnavailable, marginMinutes, walkMinutes } from "./rules";
 import { shopList, type MockState, type ShopRecord } from "./state";
 
@@ -9,6 +10,11 @@ export type GuideQuery = {
   excludeId?: string | null;
   excludeKinds?: string[];
 };
+
+function alleyCodes(state: MockState): string[] {
+  const ids = shopList(state).map((shop) => shop.id);
+  return [...ids, ...ids.map(arrivalCodeOf)];
+}
 
 export function guideStatus(state: MockState): GuideStatus {
   if (state.stopped) return "stopped";
@@ -35,7 +41,7 @@ function toItem(state: MockState, shop: ShopRecord, walk: number): Item {
 }
 
 export function buildGuide(state: MockState, query: GuideQuery): Guide {
-  const walk = walkMinutes(query.from);
+  const walk = walkMinutes(query.from, alleyCodes(state));
   const status = guideStatus(state);
   const skipKinds = query.excludeKinds ?? [];
   const items =

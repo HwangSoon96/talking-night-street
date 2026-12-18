@@ -4,10 +4,10 @@ import { dataOf, Harness } from "./harness";
 
 function operatingNight() {
   const h = new Harness();
-  const { host, invite } = h.create();
-  const owner = h.join(invite, "owner", "dev-owner", "H");
-  const guest = h.join(invite, "guest", "dev-guest");
-  const office = h.join(invite, "office", "dev-office");
+  const { host } = h.create();
+  const owner = h.enter("owner", "dev-owner", "H");
+  const guest = h.enter("guest", "dev-guest");
+  const office = h.enter("office", "dev-office");
   const cost = dataOf<Owner>(h.read("/owner", owner)).cost;
   h.write("/pledge", owner, {
     need: 3,
@@ -37,9 +37,9 @@ describe("같은 가게가 다시 열린 뒤 또 만석이 되면", () => {
     night.setShop("full");
 
     const messages = inbox(night);
-    expect(messages).toHaveLength(2);
-    expect(messages[1].message_id).not.toBe(messages[0].message_id);
-    expect(messages[1].actions).toContain("show_alternative");
+    expect(messages).toHaveLength(3);
+    expect(messages[2].message_id).not.toBe(messages[0].message_id);
+    expect(messages[2].actions).toContain("show_alternative");
   });
 
   it("같은 만석이 이어지는 동안에는 한 번만 알린다", () => {
@@ -53,24 +53,19 @@ describe("같은 가게가 다시 열린 뒤 또 만석이 되면", () => {
     expect(inbox(night)).toHaveLength(1);
   });
 
-  it("거절했던 손님은 다시 열리면 알림을 받고, 또 만석이 되면 새 대안을 받는다", () => {
+  it("다시 열리면 행동 없는 알림을 받고, 또 만석이 되면 새 대안을 받는다", () => {
     const night = operatingNight();
     night.setShop("open");
     night.h.write("/link", night.guest, { step: "select", from: "Y01", to_shop: "H" });
     night.setShop("full");
-    const [first] = inbox(night);
-    night.h.write("/agent/respond", night.guest, {
-      message_id: first.message_id,
-      action: "dismiss",
-    });
 
     night.setShop("open");
-    expect(inbox(night).map((m) => m.actions[0])).toEqual(["show_alternative", "view_reopened"]);
+    expect(inbox(night).map((m) => m.actions[0])).toEqual(["show_alternative", undefined]);
     night.setShop("full");
 
     expect(inbox(night).map((m) => m.actions[0])).toEqual([
       "show_alternative",
-      "view_reopened",
+      undefined,
       "show_alternative",
     ]);
   });

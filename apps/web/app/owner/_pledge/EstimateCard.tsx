@@ -3,8 +3,10 @@ import { GlassCard, kindLabel, wonLabel } from "@/app/_shared/ui";
 import styles from "./PledgeFlow.module.css";
 
 const REASON_WORDS: Record<string, string> = {
-  not_enough: "함께 열겠다는 집이 아직 모자라요.",
+  insufficient: "함께 열겠다는 집이 아직 모자라요.",
   excluded_no_show: "약속한 밤에 두 번 열지 못하셔서 이번에는 세지 않았어요.",
+  withdrawn: "이번 밤은 빠지겠다고 하셔서 세지 않았어요.",
+  already_open: "이미 열려 있는 시간이라 함께 열 필요가 없어요.",
 };
 
 function crowdLine(estimate: Estimate): string {

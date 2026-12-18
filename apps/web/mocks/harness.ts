@@ -72,6 +72,16 @@ export class Harness {
     return { token: joined.role_token, device };
   }
 
+  enter(role: "guest" | "owner" | "office", device: string, shopId?: string): Who {
+    const invite =
+      role === "owner"
+        ? this.state.ownerInvites[shopId ?? ""]
+        : role === "office"
+          ? this.state.officeInvite
+          : this.state.guestInvite;
+    return this.join(invite, role, device, shopId);
+  }
+
   step(host: Who, step: string): Reply {
     return this.write("/demo/step", host, { step });
   }

@@ -25,7 +25,7 @@ export function resolveGuestView(input: {
 }): GuestView {
   const { guide, now, shopId } = input;
   if (!guide) return { kind: "loading" };
-  if (guide.status === "stopped") return { kind: "stopped" };
+  if (guide.status === "stopped" || guide.status === "blocked") return { kind: "stopped" };
   if (guide.status === "not_operating")
     return { kind: "idle", reason: idleReasonBeforeOperating(now) };
   if (guide.status !== "active") return { kind: "idle", reason: "outside" };

@@ -1,6 +1,6 @@
 import type { Changed, Cost, Progress, ShopId, ShopState, Step } from "@/app/_shared/api/types";
-import { notifyGuests } from "./alerts";
-import { invalidTransition } from "./errors";
+import { notifyGuests, notifyOwnersOfRain } from "./alerts";
+import { invalidPhase, invalidTransition, noConfirmedShops } from "./errors";
 import { FINISH_NOW, OPEN_NOW, RAIN_NOW, SETTLE_NOW, SHOP_ORDER, VIRTUAL_SALES } from "./night";
 import { judgeSettlement } from "./pledge";
 import { canTransition } from "./rules";
@@ -50,7 +50,7 @@ export function changeShopState(state: MockState, shop: ShopRecord, next: ShopSt
 }
 
 function settle(state: MockState): void {
-  if (state.phase !== "collecting") throw invalidTransition(state.phase, "confirmed");
+  if (state.phase !== "collecting") throw invalidPhase();
   const settlement = settlementOf(state);
   state.confirmed_ids = SHOP_ORDER.filter((id) => settlement.ids.includes(id));
   state.phase = "confirmed";
@@ -58,7 +58,8 @@ function settle(state: MockState): void {
 }
 
 function open(state: MockState): void {
-  if (state.phase !== "confirmed") throw invalidTransition(state.phase, "operating");
+  if (state.phase !== "confirmed") throw invalidPhase();
+  if (state.confirmed_ids.length === 0) throw noConfirmedShops();
   state.phase = "operating";
   state.now = OPEN_NOW;
   state.tick = OPEN_NOW;
@@ -74,7 +75,7 @@ function open(state: MockState): void {
 }
 
 function finish(state: MockState): void {
-  if (state.phase !== "operating") throw invalidTransition(state.phase, "finished");
+  if (state.phase !== "operating") throw invalidPhase();
   state.phase = "finished";
   state.now = FINISH_NOW;
   closeAllSpans(state);
@@ -89,14 +90,19 @@ function finish(state: MockState): void {
   }
 }
 
+function rain(state: MockState): void {
+  if (state.phase !== "confirmed" || state.rainy) throw invalidPhase();
+  state.rainy = true;
+  state.now = RAIN_NOW;
+  notifyOwnersOfRain(state);
+}
+
 export function applyStep(state: MockState, step: Step): Progress {
   if (step === "settle") settle(state);
   else if (step === "open") open(state);
   else if (step === "finish") finish(state);
-  else if (step === "rain") {
-    state.rainy = !state.rainy;
-    if (state.rainy && state.phase === "confirmed") state.now = RAIN_NOW;
-  } else if (step === "stop") state.stopped = !state.stopped;
+  else if (step === "rain") rain(state);
+  else if (step === "stop") state.stopped = true;
   else state.crowd_level = state.crowd_level === "여유" ? "보통" : "여유";
   state.version += 1;
   return progressOf(state);

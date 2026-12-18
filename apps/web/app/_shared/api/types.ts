@@ -11,9 +11,12 @@ export type ShopState = Schemas["Changed"]["state"];
 export type Step = Schemas["Step"]["step"];
 export type LinkStep = Schemas["Link"]["step"];
 
-export type Space = Schemas["Space"];
+export type OwnerInvites = Record<string, string>;
+type InviteFields = { owner_invites?: OwnerInvites; office_invite?: string };
+
+export type Space = Schemas["Space"] & InviteFields;
 export type Joined = Schemas["Joined"];
-export type Reset = Schemas["Reset"];
+export type Reset = Schemas["Reset"] & InviteFields;
 export type Snapshot = Schemas["Snapshot"];
 export type Progress = Schemas["Progress"];
 export type Shop = Schemas["Shop"];
@@ -29,10 +32,10 @@ export type Outcome = Schemas["Outcome"];
 export type Reply = Schemas["Reply"];
 export type Message = Schemas["Message"];
 export type Messages = Schemas["Messages"];
-export type Answer = Schemas["Answer"];
+export type Answer = Schemas["Answer"] & { fallback?: boolean };
 export type ShopSummary = Schemas["ShopSummary"];
 
-export type GuideStatus = "active" | "stopped" | "not_operating" | "outside_hours";
+export type GuideStatus = "active" | "stopped" | "not_operating" | "outside_hours" | "blocked";
 
 export type Owner = Schemas["Owner"] & {
   stopped?: boolean;
@@ -60,8 +63,19 @@ export type ErrorCode =
   | "STALE_VERSION"
   | "STALE_EPOCH"
   | "GUIDE_STOPPED"
+  | "SHOP_UNAVAILABLE"
   | "INVALID_TRANSITION"
   | "FORBIDDEN_ROLE"
   | "UNAUTHORIZED"
+  | "INVALID_INVITE"
+  | "INVALID_SHOP"
+  | "INVALID_TOKEN"
+  | "DEVICE_IN_USE"
+  | "ACTION_UNAVAILABLE"
+  | "ALREADY_RESPONDED"
+  | "PLEDGE_CLOSED"
+  | "INVALID_PHASE"
+  | "DUPLICATE_REQUEST"
+  | "NO_CONFIRMED_SHOPS"
   | "NETWORK"
   | "HTTP_ERROR";

@@ -30,8 +30,6 @@ export type Guest = {
   preferred_tags: string[];
   rejected_kinds: string[];
   alerted: ShopId[];
-  dismissed: ShopId[];
-  reopened: ShopId[];
 };
 
 export type SearchRow = {
@@ -54,7 +52,9 @@ export type LinkRow = {
 
 export type StoredMessage = Message & {
   device: string;
-  kind: "alternative" | "reopened";
+  role: "guest" | "owner";
+  answered: boolean;
+  kind: "alternative" | "reopened" | "rain";
   shop: ShopId;
   rejected_kinds: string[];
   from: string;
@@ -79,6 +79,9 @@ export type MockState = {
   crowd_level: string;
   hostToken: string;
   guestInvite: string;
+  ownerInvites: Record<ShopId, string>;
+  officeInvite: string;
+  devices: Record<string, ShopId | null>;
   tokens: Record<string, Token>;
   shops: Record<ShopId, ShopRecord>;
   history: History[];
@@ -125,6 +128,9 @@ export function initialState(epoch = 1): MockState {
     crowd_level: "여유",
     hostToken: "",
     guestInvite: "",
+    ownerInvites: {},
+    officeInvite: "",
+    devices: {},
     tokens: {},
     shops: initialShops(),
     history: SEED_HISTORY.map((row) => ({ ...row })),
@@ -155,8 +161,6 @@ export function guestOf(state: MockState, device: string): Guest {
     preferred_tags: [],
     rejected_kinds: [],
     alerted: [],
-    dismissed: [],
-    reopened: [],
   };
   state.guests[device] = created;
   return created;

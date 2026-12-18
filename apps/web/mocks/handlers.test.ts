@@ -36,7 +36,9 @@ describe("MSW 핸들러", () => {
   it("같은 브라우저의 다른 요청이 같은 밤을 이어 간다", async () => {
     const created = (await (await post("/demo/spaces", {})).json()).data;
     const joined = (
-      await (await post("/demo/join", { invite: created.guest_invite, role: "owner" })).json()
+      await (
+        await post("/demo/join", { invite: created.owner_invites.H, role: "owner", shop_id: "H" })
+      ).json()
     ).data;
     expect(joined).toMatchObject({ role: "owner", shop_id: "H" });
     const owner = await fetch(`${BASE}/owner`, {

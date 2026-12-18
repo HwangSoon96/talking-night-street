@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { driveShopState, drivePledge, driveStep, mockState } from "@/mocks/drive";
 import { server } from "@/mocks/node";
 import { request } from "@/app/_shared/api/client";
+import type { Reset } from "@/app/_shared/api/types";
 import { useSession } from "@/app/_shared/session/store";
 import { BASE } from "@/tests/fixtures";
 import { renderApp, signInAs } from "@/tests/render";
@@ -22,6 +23,10 @@ async function openOwner(prepare: () => void = () => undefined) {
   return view;
 }
 
+function leaveOutH() {
+  for (const shopId of ["N", "S", "C"]) drivePledge(shopId, 1);
+}
+
 function operate() {
   drivePledge("H", 2);
   driveStep("settle");
@@ -30,10 +35,16 @@ function operate() {
 
 async function resetNight(queryClient: { invalidateQueries(): Promise<unknown> }) {
   const { spaceId, deviceId, sessions } = useSession.getState();
-  await request("POST", "/demo/reset", {
+  const reset = await request<Reset>("POST", "/demo/reset", {
     credentials: { spaceId: spaceId ?? "", deviceId, token: sessions.host?.token ?? "" },
     body: { request_id: crypto.randomUUID(), epoch: mockState().epoch },
   });
+  const before = useSession.getState().sessions;
+  useSession.getState().resetSpace(reset.data);
+  for (const role of ["owner", "guest", "office"] as const) {
+    const old = before[role];
+    if (old) await signInAs(role, old.shopId ?? undefined);
+  }
   await act(() => queryClient.invalidateQueries());
 }
 
@@ -284,7 +295,7 @@ describe("사장님 영업 화면 (/owner)", () => {
     expect(await screen.findByText(outcome)).toBeInTheDocument();
   });
 
-  it("골목의 말이 있으면 한 줄로 보이고 버튼으로 답한다", async () => {
+  function rainMessage() {
     server.use(
       http.get(`${BASE}/agent/messages`, () =>
         HttpResponse.json({
@@ -296,32 +307,80 @@ describe("사장님 영업 화면 (/owner)", () => {
               {
                 message_id: "m1",
                 seq: 1,
-                text: "30분 전에 만석을 누르셨어요. 아직 만석인가요?",
+                text: "비 예보가 있어요. 영업을 유지할까요?",
                 facts: [],
-                actions: ["mark_full"],
+                actions: ["keep", "withdraw"],
               },
             ],
-            next_seq: 2,
+            next_seq: 1,
           },
         }),
       ),
     );
-    const view = await openOwner(() => {
-      operate();
-      driveShopState("H", "open");
-    });
-    const { user } = view;
-    expect(await screen.findByText(/30분 전에 만석을 누르셨어요/)).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "만석으로 바꾸기" }));
-
-    expect(await screen.findByRole("heading", { name: "간판을 껐어요" })).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.queryByText(/30분 전에 만석을 누르셨어요/)).not.toBeInTheDocument(),
+    const respond = { bodies: [] as Record<string, unknown>[] };
+    server.use(
+      http.post(`${BASE}/agent/respond`, async ({ request }) => {
+        respond.bodies.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({
+          epoch: mockState().epoch,
+          version: 1,
+          now: "2026-12-25T23:00:00+09:00",
+          data: { status: "ok", text: "유지했어요.", facts: [], actions: [] },
+        });
+      }),
     );
+    return respond;
+  }
+
+  it("비 예보 알림은 그대로 열게요와 이번엔 빠질게요로 구분해 묻고 그대로 열게요는 바로 보낸다", async () => {
+    const respond = rainMessage();
+    const { user } = await openOwner(operate);
+    expect(await screen.findByText(/비 예보가 있어요. 영업을 유지할까요/)).toBeInTheDocument();
+    const keep = screen.getByRole("button", { name: "그대로 열게요" });
+    const withdraw = screen.getByRole("button", { name: "이번엔 빠질게요" });
+    expect(keep).not.toBe(withdraw);
+
+    await user.click(keep);
+
+    await waitFor(() =>
+      expect(screen.queryByText(/비 예보가 있어요. 영업을 유지할까요/)).not.toBeInTheDocument(),
+    );
+    expect(respond.bodies).toHaveLength(1);
+    expect(respond.bodies[0]).toMatchObject({ message_id: "m1", action: "keep" });
   });
+
+  it("이번엔 빠질게요는 되돌릴 수 없어서 확인 창을 거친 뒤에만 보낸다", async () => {
+    const respond = rainMessage();
+    const { user } = await openOwner(operate);
+    await user.click(await screen.findByRole("button", { name: "이번엔 빠질게요" }));
+
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "아니요" }));
+    expect(respond.bodies).toHaveLength(0);
+
+    await user.click(screen.getByRole("button", { name: "이번엔 빠질게요" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "네, 빠질게요" }),
+    );
+
+    await waitFor(() => expect(respond.bodies).toHaveLength(1));
+    expect(respond.bodies[0]).toMatchObject({ message_id: "m1", action: "withdraw" });
+  });
+
+  it("목이 비 예보를 알리는 화면에서는 같은 물음을 한 번만 보인다", async () => {
+    await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+      driveStep("rain");
+    });
+    await screen.findByRole("heading", { name: "오늘 밤 비 예보가 있어요. 그래도 여실까요?" });
+    expect(screen.queryByRole("button", { name: "그대로 열게요" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "이번엔 빠질게요" })).not.toBeInTheDocument();
+  });
+
   it("함께 열기에 들지 못한 가게는 영업 중에도 평소대로 닫으라고 알린다", async () => {
     await openOwner(() => {
+      leaveOutH();
       driveStep("settle");
       driveStep("open");
     });
@@ -333,6 +392,7 @@ describe("사장님 영업 화면 (/owner)", () => {
 
   it("함께 열기에 들지 못한 가게에는 마감 뒤에도 매출을 묻지 않는다", async () => {
     await openOwner(() => {
+      leaveOutH();
       driveStep("settle");
       driveStep("open");
       driveStep("finish");
@@ -389,9 +449,9 @@ describe("사장님 영업 화면 (/owner)", () => {
               {
                 message_id: "m1",
                 seq: 1,
-                text: "30분 전에 만석을 누르셨어요. 아직 만석인가요?",
+                text: "비 예보가 있어요. 영업을 유지할까요?",
                 facts: [],
-                actions: ["mark_full"],
+                actions: ["keep"],
               },
             ],
             next_seq: 2,
@@ -404,11 +464,11 @@ describe("사장님 영업 화면 (/owner)", () => {
       operate();
       driveShopState("H", "open");
     });
-    await user.click(await screen.findByRole("button", { name: "만석으로 바꾸기" }));
+    await user.click(await screen.findByRole("button", { name: "그대로 열게요" }));
 
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByRole("button", { name: "다시 보내기" })).toBeInTheDocument();
-    expect(screen.getByText(/30분 전에 만석을 누르셨어요/)).toBeInTheDocument();
+    expect(screen.getByText(/비 예보가 있어요. 영업을 유지할까요/)).toBeInTheDocument();
   });
 
   it("매출 저장이 인터넷 때문에 실패하면 끊겼다고 적는다", async () => {

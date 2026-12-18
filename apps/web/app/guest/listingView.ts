@@ -1,4 +1,5 @@
 import type { Item, Reply, SearchResult } from "@/app/_shared/api/types";
+import { FALLBACK_NOTICE } from "@/app/_shared/ask/fallbackNotice";
 import { josa, kindLabel } from "@/app/_shared/ui";
 import { countWord, isNearAlley, kindWord, wantedText } from "./copy";
 
@@ -6,7 +7,7 @@ export type Listing =
   | { source: "all" }
   | { source: "kind"; kind: string; result: SearchResult }
   | { source: "wish"; text: string; reply: Reply }
-  | { source: "alternative"; items: Item[]; walkMin: number; label: string };
+  | { source: "alternative"; items: Item[]; walkMin: number; label: string; fallback: boolean };
 
 export type WishChip = { key: string; label: string; kind: "tag" | "rejected"; value: string };
 
@@ -45,6 +46,11 @@ export function chipsOf(reply: Reply): WishChip[] {
       value: kind,
     })),
   ];
+}
+
+export function wasHeard(reply: Reply): boolean {
+  if (!reply.fallback) return true;
+  return (reply.guide_items?.length ?? 0) > 0 || chipsOf(reply).length > 0;
 }
 
 function liveCopies(wanted: readonly { id: string }[], live: Item[]): Item[] {
@@ -124,7 +130,7 @@ function wishView(
   walkMin: number,
 ): ListingView {
   const { reply, text } = listing;
-  if (reply.fallback) {
+  if (!wasHeard(reply)) {
     return {
       me: text,
       title: "말씀을 다시 들려 주세요",
@@ -143,7 +149,13 @@ function wishView(
     rejectedKinds.length > 0
       ? `${josa(rejectedKinds.map(kindWord).join(", "), "은", "는")} 뺐어요.`
       : "";
-  const base = { me: text, chips: chipsOf(reply), hits, rest, footnote: null };
+  const base = {
+    me: text,
+    chips: chipsOf(reply),
+    hits,
+    rest,
+    footnote: reply.fallback ? FALLBACK_NOTICE : null,
+  };
   if (hits.length === 0) {
     return {
       ...base,
@@ -176,7 +188,7 @@ function alternativeView(
     hits,
     restHeading: null,
     rest: [],
-    footnote: null,
+    footnote: listing.fallback ? FALLBACK_NOTICE : null,
   };
 }
 

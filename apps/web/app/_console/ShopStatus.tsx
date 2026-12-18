@@ -9,7 +9,7 @@ export function ShopStatus({ snapshot }: { snapshot: Snapshot }) {
   }
   return (
     <section>
-      <h3 className={styles.heading}>함께 여는 가게</h3>
+      <h2 className={styles.heading}>함께 여는 가게</h2>
       <ul className={styles.shops} aria-label="가게별 상태">
         {confirmed.map((shop) => (
           <li key={shop.id}>

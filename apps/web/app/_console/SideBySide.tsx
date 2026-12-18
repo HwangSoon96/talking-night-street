@@ -11,7 +11,7 @@ export function SideBySide() {
   const invite = useSession((state) => state.guestInvite);
   return (
     <section className={styles.side}>
-      <h3 className={styles.heading}>사장님과 손님, 한 번에 보기</h3>
+      <h2 className={styles.heading}>사장님과 손님, 한 번에 보기</h2>
       <div className={styles.row}>
         <figure className={styles.phone}>
           <iframe title="사장님 화면" src={OWNER_SRC} className={styles.frame} />

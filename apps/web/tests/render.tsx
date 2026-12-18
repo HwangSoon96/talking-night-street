@@ -7,7 +7,12 @@ import type { ReactElement } from "react";
 import { makeQueryClient } from "@/app/_shared/api/queryClient";
 import type { Joined, Role, Space } from "@/app/_shared/api/types";
 import { request } from "@/app/_shared/api/client";
-import { useSession, type SessionState } from "@/app/_shared/session/store";
+import {
+  DEMO_OWNER_SHOP,
+  inviteFor,
+  useSession,
+  type SessionState,
+} from "@/app/_shared/session/store";
 
 type RenderOptions = { url?: string; session?: Partial<SessionState> };
 
@@ -40,10 +45,11 @@ export async function signInAs(role: Role, shopId?: string): Promise<void> {
     useSession.getState().openSpace(created.data);
   }
   if (role === "host") return;
-  const { spaceId, guestInvite, deviceId } = useSession.getState();
+  const book = useSession.getState();
+  const shop = role === "owner" ? (shopId ?? DEMO_OWNER_SHOP) : null;
   const joined = await request<Joined>("POST", "/demo/join", {
-    credentials: { spaceId: spaceId ?? "", deviceId, token: "" },
-    body: { invite: guestInvite ?? "", role, shop_id: shopId ?? null },
+    credentials: { spaceId: book.spaceId ?? "", deviceId: book.deviceId, token: "" },
+    body: { invite: inviteFor(book, role, shop ?? undefined) ?? "", role, shop_id: shop },
   });
   useSession.getState().saveSession(role, joined.data.space, {
     token: joined.data.role_token,

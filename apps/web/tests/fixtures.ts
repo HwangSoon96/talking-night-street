@@ -5,6 +5,8 @@ export const BASE = "http://localhost:8000/api";
 export const signedIn: Partial<SessionState> = {
   spaceId: "sp1",
   guestInvite: "inv1",
+  ownerInvites: { N: "own-N", S: "own-S", C: "own-C", H: "own-H" },
+  officeInvite: "off1",
   deviceId: "dev1",
   sessions: {
     host: { token: "host-tok", shopId: null },

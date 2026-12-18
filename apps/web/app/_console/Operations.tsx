@@ -8,6 +8,13 @@ import { ShopStatus } from "./ShopStatus";
 import { Toggle } from "./Toggle";
 import styles from "./Operations.module.css";
 
+const REFUSED_STEP_MESSAGES: Record<string, string> = {
+  NO_CONFIRMED_SHOPS: "함께 열 가게가 아직 없어요. 사장님 약속이 모인 뒤에 영업을 시작해 주세요.",
+  INVALID_PHASE: "지금 단계에서는 보낼 수 없어요. 화면을 지금 단계로 맞췄어요.",
+};
+
+const SWITCHED_ON = "켜짐";
+
 export function Operations({
   snapshot,
   now,
@@ -22,7 +29,8 @@ export function Operations({
   const step = useStep();
   const send = (next: Step) => step.mutate(next);
   const next = NEXT_STEP[snapshot.phase];
-  const failedStep = step.isError ? step.variables : undefined;
+  const refusal = step.isError ? REFUSED_STEP_MESSAGES[step.error.code] : undefined;
+  const failedStep = step.isError && !refusal ? step.variables : undefined;
   const busy = snapshot.crowd_level === CROWD_BUSY;
   return (
     <div className={styles.operations}>
@@ -34,6 +42,11 @@ export function Operations({
           onRetry={() => send(failedStep)}
           pending={step.isPending}
         />
+      ) : null}
+      {refusal ? (
+        <p role="alert" className={styles.refused}>
+          {refusal}
+        </p>
       ) : null}
       {next ? (
         <Button
@@ -58,17 +71,17 @@ export function Operations({
         {snapshot.phase === "confirmed" ? (
           <Toggle
             label="비 예보"
-            value={snapshot.rainy ? "비가 온다고 해요" : "비 소식이 없어요"}
+            value={snapshot.rainy ? `${SWITCHED_ON}, 비가 온다고 해요` : "비 소식이 없어요"}
             pressed={snapshot.rainy}
-            disabled={step.isPending}
+            disabled={step.isPending || snapshot.rainy}
             onClick={() => send("rain")}
           />
         ) : null}
         <Toggle
           label="안내 멈춤"
-          value={snapshot.stopped ? "안내를 멈췄어요" : "안내하고 있어요"}
+          value={snapshot.stopped ? `${SWITCHED_ON}, 안내를 멈췄어요` : "안내하고 있어요"}
           pressed={snapshot.stopped}
-          disabled={step.isPending}
+          disabled={step.isPending || snapshot.stopped}
           onClick={() => send("stop")}
         />
       </div>

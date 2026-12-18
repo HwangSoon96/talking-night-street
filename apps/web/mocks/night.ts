@@ -15,8 +15,11 @@ export type ShopSeed = {
 };
 
 export const SHOP_ORDER: ShopId[] = ["N", "S", "C", "H"];
-export const DEFAULT_OWNER_SHOP: ShopId = "H";
 export const DEFAULT_FROM = "Y01";
+
+export function arrivalCodeOf(shopId: ShopId): string {
+  return `qr-${shopId}`;
+}
 
 export const NIGHT = "2026-12-25";
 export const COLLECTING_NOW = "2026-12-22T18:00:00+09:00";

@@ -2,19 +2,45 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { Role, Space } from "@/app/_shared/api/types";
+import type { OwnerInvites, Reset, Role, Space } from "@/app/_shared/api/types";
 
 export type RoleSession = { token: string; shopId: string | null };
 
-export type SessionState = {
-  spaceId: string | null;
+export const DEMO_OWNER_SHOP = "H";
+
+export type InviteBook = {
   guestInvite: string | null;
+  ownerInvites: OwnerInvites | null;
+  officeInvite: string | null;
+};
+
+export function inviteFor(book: InviteBook, role: Role, shopId?: string): string | null {
+  if (role === "guest") return book.guestInvite;
+  if (role === "office") return book.officeInvite ?? book.guestInvite;
+  if (role !== "owner") return null;
+  if (book.ownerInvites) return shopId ? (book.ownerInvites[shopId] ?? null) : null;
+  return book.guestInvite;
+}
+
+function invitesOf(source: Space | Reset): InviteBook {
+  return {
+    guestInvite: source.guest_invite,
+    ownerInvites: source.owner_invites ?? null,
+    officeInvite: source.office_invite ?? null,
+  };
+}
+
+const NO_INVITES: InviteBook = { guestInvite: null, ownerInvites: null, officeInvite: null };
+
+export type SessionState = InviteBook & {
+  spaceId: string | null;
   deviceId: string;
   sessions: Partial<Record<Role, RoleSession>>;
   light: boolean;
   openSpace(space: Space): void;
   saveSession(role: Role, spaceId: string, session: RoleSession): void;
-  setInvite(invite: string): void;
+  rememberInvite(role: Role, shopId: string | null, invite: string): void;
+  resetSpace(reset: Reset): void;
   clear(): void;
   toggleLight(): void;
 };
@@ -36,32 +62,54 @@ export const useSession = create<SessionState>()(
   persist(
     (set) => ({
       spaceId: null,
-      guestInvite: null,
+      ...NO_INVITES,
       deviceId: createId(),
       sessions: {},
       light: false,
       openSpace: (space) =>
         set({
           spaceId: space.space,
-          guestInvite: space.guest_invite,
+          ...invitesOf(space),
           sessions: { host: { token: space.host_token, shopId: null } },
         }),
       saveSession: (role, spaceId, session) =>
         set((state) =>
           state.spaceId === spaceId
             ? { sessions: { ...state.sessions, [role]: session } }
-            : { spaceId, guestInvite: null, sessions: { [role]: session } },
+            : { spaceId, ...NO_INVITES, sessions: { [role]: session } },
         ),
-      setInvite: (invite) => set({ guestInvite: invite }),
-      clear: () => set({ spaceId: null, guestInvite: null, sessions: {} }),
+      rememberInvite: (role, shopId, invite) =>
+        set((state) => {
+          if (role === "guest") return { guestInvite: invite };
+          if (role === "office") return { officeInvite: invite };
+          if (role === "owner" && shopId)
+            return { ownerInvites: { ...state.ownerInvites, [shopId]: invite } };
+          return {};
+        }),
+      resetSpace: (reset) =>
+        set((state) => ({
+          ...invitesOf(reset),
+          sessions: state.sessions.host ? { host: state.sessions.host } : {},
+        })),
+      clear: () => set({ spaceId: null, ...NO_INVITES, sessions: {} }),
       toggleLight: () => set((state) => ({ light: !state.light })),
     }),
     {
       name: SESSION_STORAGE_KEY,
       storage: createJSONStorage(() => localStorage),
-      partialize: ({ spaceId, guestInvite, deviceId, sessions, light }) => ({
+      partialize: ({
         spaceId,
         guestInvite,
+        ownerInvites,
+        officeInvite,
+        deviceId,
+        sessions,
+        light,
+      }) => ({
+        spaceId,
+        guestInvite,
+        ownerInvites,
+        officeInvite,
         deviceId,
         sessions,
         light,

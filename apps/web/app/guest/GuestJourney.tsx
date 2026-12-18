@@ -18,6 +18,7 @@ import {
   IDLE_COPY,
   isNearAlley,
   NONE_COPY,
+  SHOP_UNAVAILABLE_COPY,
   STOPPED_COPY,
 } from "./copy";
 import { InfoBody } from "./InfoBody";
@@ -122,7 +123,9 @@ export function GuestJourney() {
           body={`걸어서 ${guide.walk_min}분, 화양사거리 ${guide.items.length}곳이 열려 있어요`}
         />
       ) : null}
-      {flow.select.isError ? (
+      {flow.selectUnorderable ? (
+        <Notice title={SHOP_UNAVAILABLE_COPY.title} body={SHOP_UNAVAILABLE_COPY.body} />
+      ) : flow.select.isError ? (
         <RetryNotice
           message="가게를 골랐다고 전하지 못했어요"
           pending={flow.select.isPending}

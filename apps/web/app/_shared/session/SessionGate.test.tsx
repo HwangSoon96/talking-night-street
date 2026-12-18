@@ -6,6 +6,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { makeQueryClient } from "@/app/_shared/api/queryClient";
+import { useGuide } from "@/app/_shared/api/queries";
 import { useSession } from "./store";
 import { server } from "@/mocks/node";
 import { BASE, envelope, signedIn } from "@/tests/fixtures";
@@ -91,6 +92,32 @@ describe("SessionGate", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /시연 시작/ })).toHaveAttribute("href", "/");
     expect(screen.queryByRole("button", { name: "다시 시도" })).not.toBeInTheDocument();
+  });
+
+  it("조회가 403 INVALID_TOKEN이면 세션을 버리고 오래된 초대 코드가 거절되어 QR이 오래됐다고 알린다", async () => {
+    server.use(
+      http.get(`${BASE}/guide`, () =>
+        HttpResponse.json({ code: "INVALID_TOKEN", message: "INVALID_TOKEN" }, { status: 403 }),
+      ),
+      http.post(`${BASE}/demo/join`, () =>
+        HttpResponse.json({ code: "INVALID_INVITE", message: "INVALID_INVITE" }, { status: 403 }),
+      ),
+    );
+    function Guide() {
+      useGuide({ from: "야장" });
+      return <p>손님 화면</p>;
+    }
+    renderApp(
+      <SessionGate role="guest">
+        <Guide />
+      </SessionGate>,
+      { session: signedIn },
+    );
+
+    expect(
+      await screen.findByText("QR이 오래됐어요. 시연 화면의 QR을 다시 찍어 주세요"),
+    ).toBeInTheDocument();
+    expect(useSession.getState().sessions.guest).toBeUndefined();
   });
 
   it("참여가 403이어도 QR이 오래됐다고 알린다", async () => {
