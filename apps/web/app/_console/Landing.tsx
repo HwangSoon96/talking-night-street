@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "@/app/_shared/session/store";
 import { LoadingScreen, RetryNotice } from "@/app/_shared/ui";
@@ -27,6 +27,16 @@ export function Landing() {
   const router = useRouter();
   const entering = useRef<Visitor | null>(null);
   const [waitingToEnter, setWaitingToEnter] = useState(false);
+  const [visit, setVisit] = useState(0);
+
+  useLayoutEffect(
+    () => () => {
+      entering.current = null;
+      setWaitingToEnter(false);
+      setVisit((count) => count + 1);
+    },
+    [],
+  );
 
   if (!isClient) return <LoadingScreen />;
 
@@ -52,7 +62,9 @@ export function Landing() {
 
   return (
     <Console
-      talk={(night) => <DoorTalk night={night} onChoose={prepareSpace} onEnter={enter} />}
+      talk={(night) => (
+        <DoorTalk key={visit} night={night} onChoose={prepareSpace} onEnter={enter} />
+      )}
       dock={
         startFailed && waitingToEnter ? (
           <RetryNotice

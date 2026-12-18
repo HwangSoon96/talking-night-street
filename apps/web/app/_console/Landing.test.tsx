@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { Activity, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/app/_shared/session/store";
 import { server } from "@/mocks/node";
@@ -55,10 +56,16 @@ describe("첫 화면", () => {
   it("공간이 없어도 골목이 먼저 인사하고 묻고, 네 대답을 보인다", async () => {
     setScreenWidth(400);
     renderApp(<Landing />);
-    expect(await screen.findByRole("heading", { name: /화양사거리 골목이에요/ })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /화양사거리 골목이에요/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText(spoken("오늘은 어떻게 오셨어요?"))).toBeInTheDocument();
     const replies = screen.getByRole("list", { name: "대답 고르기" });
-    expect(within(replies).getAllByRole("button").map((button) => button.textContent)).toEqual([
+    expect(
+      within(replies)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual([
       "2차 갈 데 찾고 있어요",
       "저 여기서 가게 해요",
       "상인회에서 왔어요",
@@ -152,6 +159,31 @@ describe("골목과 나누는 첫 대화", () => {
     ).toBeInTheDocument();
     await waitFor(() => expect(window.location.pathname).toBe("/office"), TALK_WAIT);
   }, 15_000);
+
+  it("다른 화면에 갔다가 돌아오면 저절로 다시 보내지 않고 처음부터 묻는다", async () => {
+    function Visit() {
+      const [visible, setVisible] = useState(true);
+      return (
+        <>
+          <button onClick={() => setVisible(!visible)}>화면 바꾸기</button>
+          <Activity mode={visible ? "visible" : "hidden"}>
+            <Landing />
+          </Activity>
+        </>
+      );
+    }
+    const { user } = renderApp(<Visit />);
+    await user.click(await screen.findByRole("button", { name: "상인회에서 왔어요" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/office"), TALK_WAIT);
+
+    await user.click(screen.getByRole("button", { name: "화면 바꾸기" }));
+    await user.click(screen.getByRole("button", { name: "화면 바꾸기" }));
+
+    expect(
+      await screen.findByRole("heading", { name: /화양사거리 골목이에요/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "상인회에서 왔어요" })).toBeVisible();
+  }, 10_000);
 
   it("골목이 말을 해요를 누르면 누구의 말인지 밝히고 다시 묻는다", async () => {
     const { user } = await openConsole(400);
