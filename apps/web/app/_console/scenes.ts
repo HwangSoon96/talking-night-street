@@ -108,7 +108,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "한 팀이 밤골국수로 이어졌어요. 기록은 “상인회 화면”에서 볼 수 있어요.",
+    hint: "한 팀이 밤골국수로 이어졌어요. 다음은 위쪽의 “밤 끝, 매출”이에요.",
   },
   {
     id: "end",
@@ -220,7 +220,7 @@ export function hintOf(snapshot: Snapshot, id: SceneId): string {
     return `달밤한식당이 ${need}집 이상이면 열기로 했어요. 다음은 “함께 열지 결정”이에요.`;
   }
   if (id === "decided" && !snapshot.confirmed_ids.includes(DEMO_OWNER_SHOP)) {
-    return "조건이 모자라 달밤한식당은 함께 열지 않아요. “처음부터”를 누르면 다시 약속할 수 있어요.";
+    return "조건이 모자라 달밤한식당은 함께 열지 않아요. 위쪽의 “첫마디”를 누르면 다시 약속할 수 있어요.";
   }
   return sceneOf(id).hint;
 }

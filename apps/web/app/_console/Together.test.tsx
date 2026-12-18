@@ -46,7 +46,7 @@ describe("사장님과 손님, 한 번에 보기", () => {
     ).toBeInTheDocument();
     expect(useSession.getState().spaceId).not.toBeNull();
     const tools = within(screen.getByRole("group", { name: "시연 조작" }));
-    expect(tools.getByRole("link", { name: "상인회 화면" })).toBeInTheDocument();
+    expect(tools.queryByRole("link")).not.toBeInTheDocument();
     expect(tools.getAllByRole("button").map((button) => button.textContent)).toEqual([
       "첫 화면",
       "휴대폰",
@@ -59,9 +59,6 @@ describe("사장님과 손님, 한 번에 보기", () => {
       "야장 붐빔",
       "자동 넘김",
       "안내 멈춤",
-      "휴대폰으로 보기",
-      "처음부터",
-      "새 공간",
     ]);
   }, 15_000);
 
@@ -167,11 +164,20 @@ describe("사장님과 손님, 한 번에 보기", () => {
     await waitFor(() => expect(window.location.search).not.toContain("together"));
   });
 
-  it("참여 QR은 휴대폰으로 보기 안에 있다", async () => {
+  it("안내를 멈춘 밤도 첫마디를 누르면 물어본 뒤 새로 시작한다", async () => {
     const { user } = await openTogether();
-    expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "휴대폰으로 보기" }));
-    const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("tab", { name: "사장님용" })).toBeInTheDocument();
+    await user.click(time("손님 받는 중"));
+    await waitFor(() => expect(time("손님 받는 중")).toHaveAttribute("aria-pressed", "true"));
+    await user.click(screen.getByRole("button", { name: "안내 멈춤" }));
+    expect(await screen.findByText(/위쪽의 “첫마디”를 누르면 다시 안내해요/)).toBeInTheDocument();
+
+    await user.click(time("첫마디"));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "다시 만들기" }),
+    );
+    await waitFor(() => expect(time("첫마디")).toHaveAttribute("aria-pressed", "true"));
+    expect(mockState().phase).toBe("collecting");
+    expect(mockState().stopped).toBe(false);
+    expect(screen.getByTitle("사장님 화면")).toHaveAttribute("src", "/owner?first=1");
   });
 });

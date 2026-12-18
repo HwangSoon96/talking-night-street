@@ -1,7 +1,5 @@
-import * as Dialog from "@radix-ui/react-dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useReducedMotion } from "motion/react";
-import Link from "next/link";
 import {
   useEffect,
   useEffectEvent,
@@ -13,15 +11,13 @@ import {
 } from "react";
 import type { ApiError } from "@/app/_shared/api/client";
 import { observeEpoch } from "@/app/_shared/api/epochGuard";
-import { useReset, useStep } from "@/app/_shared/api/mutations";
+import { useStep } from "@/app/_shared/api/mutations";
 import type { Envelope, Snapshot, Step } from "@/app/_shared/api/types";
 import { useSession } from "@/app/_shared/session/store";
 import { ConfirmSheet, RetryNotice, skyTimeOf } from "@/app/_shared/ui";
 import { Footnote } from "./Footnote";
 import { guidanceOf, TURN_LABEL, type Turn } from "./guidance";
 import { GuideStand } from "./GuideStand";
-import { JoinQr } from "./JoinQr";
-import { NewSpaceConfirm } from "./NewSpaceConfirm";
 import { CROWD_BUSY, canWait } from "./phase";
 import { PhoneFrame, type FrameKind, type FrameLook } from "./PhoneFrame";
 import { arriveAfterWalking, playScene } from "./playScene";
@@ -44,8 +40,6 @@ import { useStageView } from "./useStageView";
 import { useWalkWindow } from "./useWalkWindow";
 import { hasLeftForAlternative, waitOf } from "./waits";
 import styles from "./Together.module.css";
-
-type Asking = "reset" | "space" | { scene: SceneId } | null;
 
 type Device = "phone" | "owner" | "guest";
 
@@ -154,17 +148,12 @@ function useScenePlayer(onPlayed: (id: SceneId) => void) {
 export function Together({
   snapshot,
   now,
-  creatingSpace,
-  onNewSpace,
   onDoor,
 }: {
   snapshot: Snapshot;
   now: string;
-  creatingSpace: boolean;
-  onNewSpace: (done: () => void) => void;
   onDoor: () => void;
 }) {
-  const reset = useReset();
   const step = useStep();
   const queryClient = useQueryClient();
   const spaceId = useSession((state) => state.spaceId);
@@ -173,7 +162,7 @@ export function Together({
   const light = useSession((state) => state.light);
   const toggleLight = useSession((state) => state.toggleLight);
   const stageRef = useRef<HTMLDivElement>(null);
-  const [asking, setAsking] = useState<Asking>(null);
+  const [askedScene, setAskedScene] = useState<SceneId | null>(null);
   const [chosen, setChosen] = useState<SceneId | null>(null);
   const [visit, setVisit] = useState(0);
   const [guestSrc, setGuestSrc] = useState(GUEST_HOME);
@@ -199,15 +188,8 @@ export function Together({
     setChosen(id);
     setOwnerSrc(ownerAddress(id));
     showGuest(guestAddress(id));
-    setAsking(null);
+    setAskedScene(null);
   });
-  const startOver = () => {
-    setChosen(null);
-    setOwnerSrc(ownerAddress("hello"));
-    showGuest(GUEST_HOME);
-    setAsking(null);
-  };
-
   const shopStates = snapshot.shops.map((shop) => `${shop.id}:${shop.state}`).join();
   const seenStates = useRef(shopStates);
   useEffect(() => {
@@ -220,7 +202,7 @@ export function Together({
 
   const stageView = useStageView(stageRef, visit);
   const scene = currentScene(snapshot, chosen, stageView.guest);
-  const busy = player.isPending || reset.isPending;
+  const busy = player.isPending;
   if (stageView.guest && !busy && chosen !== scene) setChosen(scene);
   const wait = waitOf(snapshot);
   const leftForAlternative =
@@ -263,10 +245,9 @@ export function Together({
     spot: ready && turn === role ? targetSpot : null,
   });
   const choose = (id: SceneId) => {
-    if (losesRecord(snapshot, planScene(snapshot, id))) setAsking({ scene: id });
+    if (losesRecord(snapshot, planScene(snapshot, id))) setAskedScene(id);
     else player.mutate({ id });
   };
-  const askedScene = asking !== null && typeof asking === "object" ? asking.scene : null;
   const crowded = snapshot.crowd_level === CROWD_BUSY;
   const send = (next: Step) => step.mutate(next);
   const kindOf = (role: Exclude<Device, "phone">): FrameKind =>
@@ -342,30 +323,6 @@ export function Together({
               안내 멈춤
             </Tool>
           </div>
-          <div className={styles.track}>
-            <Link href="/office">상인회 화면</Link>
-            <Dialog.Root>
-              <Dialog.Trigger asChild>
-                <button type="button">휴대폰으로 보기</button>
-              </Dialog.Trigger>
-              <Dialog.Portal>
-                <Dialog.Overlay className={styles.overlay} />
-                <Dialog.Content className={styles.dialog} aria-describedby={undefined}>
-                  <div className={styles.dialogTop}>
-                    <Dialog.Title className={styles.dialogTitle}>휴대폰으로 보기</Dialog.Title>
-                    <Dialog.Close className={styles.close}>닫기</Dialog.Close>
-                  </div>
-                  <JoinQr snapshot={snapshot} />
-                </Dialog.Content>
-              </Dialog.Portal>
-            </Dialog.Root>
-            <button type="button" onClick={() => setAsking("reset")}>
-              처음부터
-            </button>
-            <button type="button" onClick={() => setAsking("space")}>
-              새 공간
-            </button>
-          </div>
         </div>
       </header>
 
@@ -375,7 +332,7 @@ export function Together({
         {player.isPending
           ? "장면을 만들고 있어요"
           : snapshot.stopped
-            ? "주민 요청이 들어와 길 찾기까지 멈췄어요. “처음부터”를 누르면 다시 안내해요."
+            ? "주민 요청이 들어와 길 찾기까지 멈췄어요. 위쪽의 “첫마디”를 누르면 다시 안내해요."
             : (waiting?.hint ?? guidance.hint)}
       </p>
       {player.isError ? (
@@ -383,12 +340,6 @@ export function Together({
           message="장면을 만들지 못했어요."
           onRetry={() => player.mutate(player.variables)}
           pending={player.isPending}
-        />
-      ) : reset.isError ? (
-        <RetryNotice
-          message="처음부터 다시 하지 못했어요."
-          onRetry={() => reset.mutate(undefined, { onSuccess: startOver })}
-          pending={reset.isPending}
         />
       ) : step.isError ? (
         <RetryNotice
@@ -469,29 +420,13 @@ export function Together({
 
       <ConfirmSheet
         open={askedScene !== null}
-        onOpenChange={(open) => !open && setAsking(null)}
+        onOpenChange={(open) => !open && setAskedScene(null)}
         title="이 장면부터 다시 만들까요?"
         body="지금 밤의 기록이 사라지고, 나눠 준 QR은 다시 찍어야 해요"
         confirmLabel="다시 만들기"
         cancelLabel="그만두기"
         pending={player.isPending}
         onConfirm={() => askedScene && player.mutate({ id: askedScene })}
-      />
-      <ConfirmSheet
-        open={asking === "reset"}
-        onOpenChange={(open) => !open && setAsking(null)}
-        title="처음부터 다시 할까요?"
-        body="지금 밤의 기록이 사라져요"
-        confirmLabel="처음부터 하기"
-        cancelLabel="그만두기"
-        pending={reset.isPending}
-        onConfirm={() => reset.mutate(undefined, { onSuccess: startOver })}
-      />
-      <NewSpaceConfirm
-        open={asking === "space"}
-        onOpenChange={(open) => !open && setAsking(null)}
-        pending={creatingSpace}
-        onConfirm={() => onNewSpace(startOver)}
       />
     </main>
   );
