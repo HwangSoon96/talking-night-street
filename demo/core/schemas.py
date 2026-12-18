@@ -241,10 +241,17 @@ class Content(Model):
     actions: list[str]
 
 
+class Section(Model):
+    title: str
+    lines: list[str]
+
+
 class Reply(Content):
     extracted_intent: dict
     guide_items: list[Item] | None = None
     focus_id: Id | None = None
+    suggestions: list[str] | None = None
+    sections: list[Section] | None = None
     fallback: bool
 
 

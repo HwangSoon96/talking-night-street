@@ -163,12 +163,48 @@ describe("G-2 사장님 비 예보 알림", () => {
 });
 
 describe("G-4 사장님 말 응답의 행동", () => {
-  it("사장님 chat은 행동을 비워 준다", () => {
+  it("정해진 뒤에는 조건도 만석도 건네지 않는다", () => {
     const night = confirmedNight();
     const say = (text: string) =>
       dataOf<Reply>(night.h.write("/agent/chat", night.owner, { text }));
     expect(say("3곳이면 열 수 있어?").actions).toEqual([]);
     expect(say("자리가 다 찼어요").actions).toEqual([]);
+  });
+
+  it("영업 중에 자리가 찼다고 하면 만석 버튼을 건넨다", () => {
+    const night = operatingNight();
+    night.setShop("open");
+    const say = (text: string) =>
+      dataOf<Reply>(night.h.write("/agent/chat", night.owner, { text }));
+    expect(say("자리가 다 찼어요").actions).toEqual(["mark_full"]);
+  });
+
+  it("모으는 중에 다른 조건을 말하면 계산해 볼 조건을 건네고, 저장은 하지 않는다", () => {
+    const h = new Harness();
+    h.create();
+    const owner = h.enter("owner", "dev-owner", "H");
+    const say = (text: string) => dataOf<Reply>(h.write("/agent/chat", owner, { text }));
+    expect(say("3곳으로 낮추면 어때요?")).toMatchObject({
+      actions: ["apply_pledge"],
+      extracted_intent: { need: 3 },
+    });
+    expect(say("직원 수별로 비용을 비교해 주세요").text).toContain("2명이면 72,176원(결제 2건)");
+    expect(say("우리 가게 상황을 분석해 주세요")).toMatchObject({
+      actions: ["apply_pledge"],
+      extracted_intent: { need: 3, staff: 1 },
+      sections: [{ title: "지금 상황" }, {}, { title: "이렇게 해 보세요" }, {}],
+    });
+    expect(say("10만 원을 더 팔면 비용이 채워져요?").text).toContain("36,088원이 채워져요");
+    expect(dataOf<Owner>(h.read("/owner", owner)).pledge).toBeNull();
+  });
+
+  it("서비스와 관계없는 말은 답하지 않고 물을 수 있는 말을 건넨다", () => {
+    const night = confirmedNight();
+    const reply = dataOf<Reply>(
+      night.h.write("/agent/chat", night.owner, { text: "비트코인 얼마야?" }),
+    );
+    expect(reply.text).not.toMatch(/\d/);
+    expect(reply.suggestions).toHaveLength(3);
   });
 });
 

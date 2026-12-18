@@ -55,6 +55,11 @@ def estimate(rows, shop, pledge, saved=False):
                 saved=saved, reason=None if shop in ids else reasons.get(shop, "insufficient"))
 
 
+def others_ready(rows, shop):
+    _, reasons = settle(rows)
+    return len({r["id"] for r in rows} - {shop} - reasons.keys())
+
+
 def recent_nights(night, history):
     day = date.fromisoformat(night)
     return sorted((h for h in history if day - timedelta(weeks=4) <=

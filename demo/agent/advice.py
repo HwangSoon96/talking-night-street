@@ -5,11 +5,13 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 
 from agent import guest_graph, owner_graph, owner_talk
+from agent.owner_analysis import analyze
+from agent.owner_scope import next_questions, outside_of
 from agent.guest_talk import KINDS, closest_shop, matching_shops, read_wish
 from agent.trace import event
 from api.ops import candidate as candidate_rules
 from api.ops import service, store
-from core.engine import break_even, estimate, minutes
+from core.engine import break_even, estimate, minutes, others_ready
 from core.ports import key
 from core.samples import NIGHT
 from core.schemas import Cost, Guide, Pledge, Reply
@@ -27,7 +29,7 @@ UNSAFE_REPLY = {
     "owner": "그 요청은 도와드릴 수 없어요. 여는 조건, 비용, 지난 금요일 손님에 대해 물어봐 주세요.",
     "guest": "그 요청은 도와드릴 수 없어요. 드시고 싶은 것을 말씀해 주세요.",
 }
-PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|벌"
+PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|벌|비교"
 
 
 def candidate(db, ctx, stores=service):
@@ -172,18 +174,40 @@ def conditions_in(text, row, ctx):
         proposal.cost.staff = int(staff[1])
     elif re.search(r"(?:알바|직원)\s*(?:없이|안\s*쓰)", text):
         proposal.cost.staff = 0
+    if wage := re.search(r"시급[^\d?]{0,6}(\d[\d,]*)\s*원", text):
+        proposal.cost.wage = int(wage[1].replace(",", ""))
     return proposal
 
 
-def owner_records(db, ctx, night, rows, row, proposal, stores):
+def need_options(rows, shop_id, proposal):
+    low, high = owner_talk.NEED_RANGE
+    return tuple({"need": need, **estimate(rows, shop_id, proposal.model_copy(update={"need": need}))}
+                 for need in range(low, high + 1))
+
+
+def staff_options(proposal, text):
+    low, high = owner_talk.STAFF_RANGE
+    spoken = {int(count) for count in re.findall(r"(\d{1,3})\s*명", text)}
+    chosen = sorted(count for count in spoken if low <= count <= high)
+    options = []
+    for staff in chosen if len(chosen) > 1 else range(low, high + 1):
+        target, teams = break_even(proposal.cost.model_copy(update={"staff": staff}))
+        options.append({"staff": staff, "target": target, "teams": teams})
+    return tuple(options)
+
+
+def owner_records(db, ctx, night, rows, row, proposal, stores, text):
     event("simulation", shop=ctx.shop_id, need=proposal.need, staff=proposal.cost.staff,
           conditions=[{k: r[k] for k in ("id", "need", "close", "last_order", "no_show_count")} for r in rows])
     result = estimate(rows, ctx.shop_id, proposal)
     event("calculation", source="core.engine.estimate", result=result)
+    needs, staffs = need_options(rows, ctx.shop_id, proposal), staff_options(proposal, text)
+    event("options", source="core.engine.estimate + core.engine.break_even", need=needs, staff=staffs)
     recorded = demand(db, ctx, row["kind"], stores)
     virtual = unmet_last_friday(ctx) if recorded is None else None
     source = candidate(db, ctx, stores)
     visits = service.summary(db, ctx) or {}
+    saved_cost = pledge_for(row, ctx).cost
     last_night = NIGHT["last_night"].get(ctx.shop_id)
     return owner_talk.Records(
         kind=row["kind"], need=proposal.need, cost=proposal.cost,
@@ -195,7 +219,11 @@ def owner_records(db, ctx, night, rows, row, proposal, stores):
         routes=visits.get("routes", 0), arrivals=visits.get("arrivals", 0),
         market_ticket=store.ticket_evidence(db, row["kind"], service.data_mode()),
         crowd=night["crowd_level"], rainy=night["rainy"],
-        last_turned_away=last_night["turned_away"] if last_night else None)
+        last_turned_away=last_night["turned_away"] if last_night else None,
+        saved_need=row["need"], saved_staff=saved_cost.staff, saved_target=break_even(saved_cost)[0],
+        others=others_ready(rows, ctx.shop_id), saved_wage=saved_cost.wage, shop_state=row["state"],
+        joined=ctx.shop_id in night["confirmed_ids"],
+        need_options=needs, staff_options=staffs, goal=owner_talk.amount_sold(text, proposal.cost.ticket))
 
 
 @dataclass(frozen=True)
@@ -212,29 +240,48 @@ def fixed(text, reason, **changed):
                              **changed}), skip=reason)
 
 
-def owner_reply(topics, records):
-    return Reply(text=owner_talk.answer(topics, records), facts=owner_talk.fact_codes(topics, records),
-                 actions=[], extracted_intent=dict(need=records.need, staff=records.cost.staff), fallback=True)
+def overview_reply(records):
+    found = analyze(records)
+    return Reply(text=found.headline, facts=owner_talk.fact_codes(["overview"], records),
+                 actions=["apply_pledge"] if found.take else [],
+                 extracted_intent=found.take or dict(need=records.need, staff=records.cost.staff),
+                 sections=found.as_sections(), suggestions=next_questions(["overview"], records.phase), fallback=True)
+
+
+def owner_reply(topics, records, outside=None):
+    if topics == ["overview"]:
+        return overview_reply(records)
+    answered = owner_talk.answer(topics, records)
+    return Reply(text=f"{answered} {outside.lead}" if outside else answered,
+                 facts=owner_talk.fact_codes(topics, records), actions=owner_talk.actions_for(topics, records),
+                 extracted_intent=dict(need=records.need, staff=records.cost.staff), fallback=True,
+                 suggestions=next_questions(topics, records.phase))
 
 
 def owner(db, ctx, night, text, stores):
+    phase = night["phase"]
     if re.search(MENU, text):
-        return fixed(UNVERIFIED_MENU, "unverified_menu")
-    topics = owner_talk.topics_of(text)
-    event("topics", matched=topics)
+        return fixed(UNVERIFIED_MENU, "unverified_menu", suggestions=next_questions([], phase))
+    topics, outside = owner_talk.topics_of(text), outside_of(text)
+    event("topics", matched=topics, outside=outside is not None)
+    if not topics and outside:
+        return fixed(outside.lead, "outside_service", suggestions=next_questions([], phase, outside.instead))
+    if not topics and owner_talk.asks_for_help(text):
+        return fixed(owner_talk.abilities(phase), "help", suggestions=next_questions([], phase))
     if not topics and not owner_talk.worth_asking_model(text):
-        return fixed(owner_talk.guidance(text), "off_topic")
+        return fixed(owner_talk.guidance(text), "off_topic", suggestions=next_questions([], phase))
     rows = shops(db, ctx)
     row = next(r for r in rows if r["id"] == ctx.shop_id)
     proposal = conditions_in(text, row, ctx)
-    if problem := owner_talk.out_of_range(proposal.need, proposal.cost.staff):
-        return fixed(problem, "condition_out_of_range")
-    records = owner_records(db, ctx, night, rows, row, proposal, stores)
+    spoken_wage = proposal.cost.wage if "시급" in text else None
+    if problem := owner_talk.out_of_range(proposal.need, proposal.cost.staff, spoken_wage):
+        return fixed(problem, "condition_out_of_range", suggestions=next_questions([], phase))
+    records = owner_records(db, ctx, night, rows, row, proposal, stores, text)
     if not topics:
-        return replace(fixed(owner_talk.guidance(text), "off_topic"),
+        return replace(fixed(owner_talk.guidance(text), "off_topic", suggestions=next_questions([], phase)),
                        choices={topic: owner_reply([topic], records) for topic in owner_talk.DESCRIPTIONS})
-    reply, evidence = owner_reply(topics, records), owner_talk.evidence(topics, records)
-    if len(evidence) < 2:
+    reply, evidence = owner_reply(topics, records, outside), owner_talk.evidence(topics, records)
+    if len(evidence) < 2 or outside or owner_talk.ANSWERED_BY_RULES & set(topics):
         return Prepared(reply.model_copy(update={"fallback": False}), evidence, skip="answered_from_records")
     return Prepared(reply, evidence, topics=list(evidence))
 
@@ -286,7 +333,8 @@ def refusal(text, role, shop_id):
 def prepare(db, ctx, night, text):
     if refused := refusal(text, ctx.role, ctx.shop_id):
         reason, answer = refused
-        return fixed(answer, reason)
+        return fixed(answer, reason,
+                     suggestions=next_questions([], night["phase"]) if ctx.role == "owner" else None)
     graph = owner_graph if ctx.role == "owner" else guest_graph
     found = []
 

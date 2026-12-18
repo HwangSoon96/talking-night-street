@@ -376,6 +376,8 @@
           }
         ],
         "focus_id": "N",
+        "suggestions": null,
+        "sections": null,
         "fallback": true
       }
     }

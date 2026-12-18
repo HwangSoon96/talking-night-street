@@ -988,6 +988,10 @@ export interface components {
             guide_items?: components["schemas"]["Item"][] | null;
             /** Focus Id */
             focus_id?: string | null;
+            /** Suggestions */
+            suggestions?: string[] | null;
+            /** Sections */
+            sections?: components["schemas"]["Section"][] | null;
             /** Fallback */
             fallback: boolean;
         };
@@ -1336,6 +1340,13 @@ export interface components {
             request_id: string;
             /** Epoch */
             epoch: number;
+        };
+        /** Section */
+        Section: {
+            /** Title */
+            title: string;
+            /** Lines */
+            lines: string[];
         };
     };
     responses: never;

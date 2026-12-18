@@ -26,7 +26,7 @@ async function recommendFewerStaff(
   return {
     title: `${words} 열어 보세요`,
     reason: `더 파셔야 할 금액이 ${wonLabel(now.target)}에서 ${wonLabel(next.target)}으로 줄어요.`,
-    question: `알바 ${staff}명 쓰면 해볼 만해?`,
+    question: `왜 직원 ${staff}명으로 줄이는 게 좋아요?`,
     action: { label: `${words} 계산해 보기`, suggestion: { staff } },
   };
 }
@@ -40,7 +40,7 @@ export async function recommend(owner: Owner, preview: Preview): Promise<Recomme
     return {
       title: `${base.need}집 조건 그대로 열어 보세요`,
       reason: `지금 ${now.count}곳이 함께 열 수 있어요. ${NOT_CONFIRMED}`,
-      question: `${base.need}곳 조건이면 해볼 만해?`,
+      question: `왜 ${base.need}곳 조건 그대로가 좋아요?`,
     };
   }
   if (now.reason !== "insufficient") return null;
@@ -50,7 +50,7 @@ export async function recommend(owner: Owner, preview: Preview): Promise<Recomme
     return {
       title: `여는 조건을 ${need}집으로 낮춰 보세요`,
       reason: `${base.need}집이면 아직 모자라고, ${need}집이면 지금 ${next.count}곳이 함께 열 수 있어요. ${NOT_CONFIRMED}`,
-      question: `${need}곳으로 낮추면 해볼 만해?`,
+      question: `왜 ${need}곳으로 낮추는 게 좋아요?`,
       action: { label: `${need}집으로 계산해 보기`, suggestion: { need } },
     };
   }

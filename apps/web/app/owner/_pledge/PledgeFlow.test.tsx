@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { useOwner } from "@/app/_shared/api/queries";
 import { drivePledge } from "@/mocks/drive";
 import { server } from "@/mocks/node";
@@ -11,7 +11,7 @@ import { PledgeFlow } from "./PledgeFlow";
 
 const API = "http://localhost:8000/api";
 
-function Host() {
+function Host({ onAsk }: { onAsk?: (question: string) => void }) {
   const [suggestion, setSuggestion] = useState<PledgeSuggestion | undefined>();
   const owner = useOwner();
   if (!owner.data) return <p>불러오는 중</p>;
@@ -25,6 +25,7 @@ function Host() {
         now={owner.data.now}
         suggestion={suggestion}
         failing={owner.isError}
+        onAsk={onAsk}
       />
     </>
   );
@@ -81,6 +82,17 @@ describe("첫마디", () => {
     expect(inside.getByText(/저장된 자료/)).toBeInTheDocument();
     expect(inside.getByText(/서울 열린데이터/)).toBeInTheDocument();
     expect(inside.getByText(/11월 29일/)).toBeInTheDocument();
+  });
+
+  it("무엇을 물을 수 있는지 알려 주고, 누르면 그 말을 바로 묻는다", async () => {
+    const asked = vi.fn<(question: string) => void>();
+    await signInAs("owner", "H");
+    const { user } = renderApp(<Host onAsk={asked} />);
+    const card = await screen.findByRole("region", { name: "골목에게 물어보세요" });
+    expect(within(card).getAllByRole("button")).toHaveLength(3);
+    expect(card).toHaveTextContent("세금, 배달은 답하지 못해요");
+    await user.click(within(card).getByRole("button", { name: /직원 수별로 비용을 비교/ }));
+    expect(asked).toHaveBeenCalledExactlyOnceWith("직원 수별로 비용을 비교해 주세요");
   });
 
   it("골목의 추천을 누르면 그 조건으로 계산만 하고 저장하지 않는다", async () => {
