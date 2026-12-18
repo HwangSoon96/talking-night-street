@@ -18,8 +18,10 @@ from core.schemas import Reply
 @pytest.fixture(autouse=True)
 def clean_client():
     claude.client.cache_clear()
+    claude.build.cache_clear()
     yield
     claude.client.cache_clear()
+    claude.build.cache_clear()
 
 
 def test_missing_key(monkeypatch):
@@ -43,25 +45,30 @@ def test_timeout(monkeypatch):
 ])
 def test_A_02_tool_call(monkeypatch, answer, fallback):
     model = Mock()
-    first = SimpleNamespace(tool_calls=[dict(name="find_available_stores", args={}, id="abc")])
-    second = answer if isinstance(answer, Exception) else SimpleNamespace(text=answer)
-    model.bind_tools.return_value.ainvoke = AsyncMock(side_effect=[first, second])
-    monkeypatch.setattr(claude, "client", lambda: model)
+    reply_ = answer if isinstance(answer, Exception) else SimpleNamespace(text=answer)
+    model.bind_tools.return_value.ainvoke = AsyncMock(side_effect=[reply_])
+    monkeypatch.setattr(claude, "briefer", lambda: model)
+    monkeypatch.setattr(claude, "rewriter", lambda: pytest.fail("owner questions use briefer"))
     reply = Reply(text="국수집까지 8분이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
     evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "여유"}
     result = asyncio.run(claude.render("혼잡도와 가게 추천", reply, evidence))
     assert result.fallback is fallback
     assert result.text == reply.text
     assert [t["name"] for t in model.bind_tools.call_args.args[0]] == list(evidence)
-    assert model.bind_tools.return_value.ainvoke.await_count == 2
+    sent = model.bind_tools.return_value.ainvoke.await_args.args[0]
+    assert [c["name"] for c in sent[2].tool_calls] == list(evidence)
+    assert [m.tool_call_id for m in sent[3:5]] == ["toolu_0", "toolu_1"]
+    assert model.bind_tools.return_value.ainvoke.await_count == 1
     model.ainvoke.assert_not_called()
-    assert model.bind_tools.call_args.kwargs["tool_choice"] == "auto"
+    assert model.bind_tools.call_args.kwargs["tool_choice"] == {"type": "none"}
+
 
 
 @pytest.mark.parametrize("reject", [False, True])
 def test_A_02_sdk_payload(monkeypatch, reject):
     monkeypatch.setenv("ANTHROPIC_BASE_URL", "http://127.0.0.1:1")
     monkeypatch.setenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+    claude.build.cache_clear()
     monkeypatch.setenv("ANTHROPIC_API_KEY", "local-test")
     monkeypatch.setenv("AGENT_MODE", "claude")
     monkeypatch.setenv("LANGSMITH_TRACING", "false")
@@ -73,24 +80,26 @@ def test_A_02_sdk_payload(monkeypatch, reject):
         if reject:
             return httpx.Response(400, request=request, json={
                 "type": "error", "error": {"type": "invalid_request_error", "message": "test"}})
-        first = len(requests) == 1
-        content = ({"type": "tool_use", "name": "find_available_stores", "id": "tool_1", "input": {}}
-                   if first else {"type": "text", "text": "국수집까지 8분이에요."})
         return httpx.Response(200, request=request, json={
-            "id": "msg_test", "type": "message", "role": "assistant", "content": [content],
-            "model": "claude-sonnet-5-5", "stop_reason": "tool_use" if first else "end_turn",
+            "id": "msg_test", "type": "message", "role": "assistant",
+            "content": [{"type": "text", "text": "국수집까지 8분이에요."}],
+            "model": "claude-haiku-5-5", "stop_reason": "end_turn",
             "usage": {"input_tokens": 10, "output_tokens": 8}})
 
     monkeypatch.setattr(httpx.AsyncClient, "send", send)
     reply = Reply(text="국수집까지 8분이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
     evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "보통"}
     result = asyncio.run(claude.render("혼잡도와 가게 추천", reply, evidence))
-    assert requests[0]["tool_choice"]["type"] == "auto"
-    assert len(requests) == (1 if reject else 2)
+    claude.build.cache_clear()
+    body, = requests
+    assert body["model"] == "claude-sonnet-5-5"
+    assert body["thinking"] == {"type": "between_tools"}
+    assert body["tool_choice"]["type"] == "none"
+    assert [t["name"] for t in body["tools"]] == ["find_available_stores", "get_crowd_status"]
+    uses = [b["id"] for b in body["messages"][1]["content"] if b["type"] == "tool_use"]
+    results = [b["tool_use_id"] for b in body["messages"][2]["content"] if b["type"] == "tool_result"]
+    assert uses == results == ["toolu_0", "toolu_1"]
     assert result.fallback is reject
-    if not reject:
-        assert requests[1]["messages"][-1]["content"][0]["tool_use_id"] == "tool_1"
-        assert requests[1]["tools"] == requests[0]["tools"]
 
 
 @pytest.mark.parametrize("alternative", [False, True])
@@ -100,7 +109,7 @@ def test_A_02_one_call(monkeypatch, alternative, answer):
     model.ainvoke = AsyncMock(return_value=SimpleNamespace(text=answer))
     if isinstance(answer, Exception):
         model.ainvoke.side_effect = answer
-    monkeypatch.setattr(claude, "client", lambda: model)
+    monkeypatch.setattr(claude, "rewriter", lambda: model)
     reply = Reply(text="국수집까지 8분이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
     evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "여유"}
     question = "혼잡도와 가게 추천" if alternative else "따뜻한 국물 추천해 줘"
@@ -111,25 +120,32 @@ def test_A_02_one_call(monkeypatch, alternative, answer):
     model.bind_tools.assert_not_called()
 
 
-def test_A_02_rewrite_model_only_for_direct(monkeypatch):
-    main, fast = Mock(), Mock()
-    fast.ainvoke = AsyncMock(return_value=SimpleNamespace(text="국수집까지 8분이에요."))
-    monkeypatch.setattr(claude, "client", lambda: main)
-    monkeypatch.setattr(claude, "build", lambda name: fast if name == "fast-model" else None)
-    monkeypatch.setenv("ANTHROPIC_REWRITE_MODEL", "fast-model")
-    reply = Reply(text="국수집까지 8분이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
-    evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "여유"}
-    assert asyncio.run(claude.render("따뜻한 국물 추천해 줘", reply, evidence)).fallback is False
-    fast.ainvoke.assert_awaited_once()
-    main.ainvoke.assert_not_called()
-    asyncio.run(claude.render("혼잡도와 가게 추천", reply, evidence))
-    main.bind_tools.assert_called_once()
+def test_A_02_models_by_task(monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "local-test")
+    monkeypatch.setenv("AGENT_MODE", "claude")
+    monkeypatch.setenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+    monkeypatch.setenv("ANTHROPIC_REWRITE_MODEL", "claude-haiku-5-5")
+    fast, owner = claude.rewriter(), claude.briefer()
+    assert (fast.model, fast.thinking, fast.default_request_timeout) == (
+        "claude-haiku-5-5", {"type": "disabled"}, 3)
+    assert (owner.model, owner.thinking, owner.default_request_timeout) == (
+        "claude-sonnet-5-5", {"type": "between_tools"}, claude.OWNER_SECONDS)
+    monkeypatch.setenv("ANTHROPIC_MODEL", "claude-opus-5-5")
+    assert claude.briefer().thinking is None
+
+
+def test_A_02_owner_may_repeat_own_conditions():
+    source = "예상 성사는 4곳이에요."
+    question = claude.values("3곳으로 낮추면?")
+    assert claude.validation("3곳으로 낮추면 예상 성사는 4곳이에요.", source, question)["reason"] == "accepted"
+    assert claude.validation("3곳으로 낮추면 예상 성사는 4곳이에요.", source)["reason"] == "fact_mismatch"
+    assert claude.validation("예상 성사는 5곳이에요.", source, question)["reason"] == "fact_mismatch"
 
 
 def test_A_02_tools_limited_to_asked_topics(monkeypatch):
     model = Mock()
-    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(tool_calls=[]))
-    monkeypatch.setattr(claude, "client", lambda: model)
+    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(text=""))
+    monkeypatch.setattr(claude, "briefer", lambda: model)
     reply = Reply(text="성사 4곳이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
     owner_tools = ("calculate_break_even", "simulate_pledge", "get_unmet_demand",
                    "get_candidate_nights", "get_store_history", "get_weather_forecast")

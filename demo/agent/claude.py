@@ -7,13 +7,22 @@ from functools import lru_cache
 from agent.trace import event
 
 
-@lru_cache(maxsize=2)
-def build(model):
+OWNER_SECONDS = 8
+THINKING_OFF = {"claude-haiku-5-5": {"type": "disabled"}, "claude-sonnet-5-5": {"type": "between_tools"}}
+
+
+def seconds(alternative=False, owner=False):
+    return 2.5 if alternative else OWNER_SECONDS if owner else 3
+
+
+@lru_cache(maxsize=4)
+def build(model, fast=False, timeout=3):
     key = os.getenv("ANTHROPIC_API_KEY", "").strip()
     if not key or not model or os.getenv("AGENT_MODE", "claude") != "claude":
         return None
     from langchain_anthropic import ChatAnthropic
-    return ChatAnthropic(model=model, api_key=key, timeout=3, max_retries=0)
+    options = dict(thinking=THINKING_OFF[model], max_tokens=300) if fast and model in THINKING_OFF else {}
+    return ChatAnthropic(model=model, api_key=key, timeout=timeout, max_retries=0, **options)
 
 
 @lru_cache(maxsize=1)
@@ -22,13 +31,17 @@ def client():
 
 
 def rewriter():
-    name = os.getenv("ANTHROPIC_REWRITE_MODEL", "").strip()
-    return build(name) if name else client()
+    name = os.getenv("ANTHROPIC_REWRITE_MODEL", "").strip() or os.getenv("ANTHROPIC_MODEL", "").strip()
+    return build(name, True)
+
+
+def briefer():
+    return build(os.getenv("ANTHROPIC_MODEL", "").strip(), True, OWNER_SECONDS)
 
 
 async def warm():
     from langchain_core.messages import HumanMessage
-    models = {id(m): m for m in (client(), rewriter()) if m is not None}
+    models = {id(m): m for m in (client(), rewriter(), briefer()) if m is not None}
     for model in models.values():
         with suppress(Exception):
             async with asyncio.timeout(10):
@@ -49,16 +62,18 @@ async def generate(prompt: str, template: str, *, alternative=False) -> tuple[st
     return template, True
 
 
-def validation(text, source):
+def values(s):
+    return set(re.findall(r"\d+(?::\d+|\.\d+)?(?:원|분|곳|명|건|배|잔|%)?|[가-힣]+(?:집|식당|카페|점|치킨|피자|국수)", s.replace(",", "")))
+
+
+def validation(text, source, allowed=frozenset()):
     if not text:
         return {"reason": "empty"}
     if re.search(r"보장(?!되지 않|되진 않|되지는 않|하지 않|하진 않|할 수 없|하기 어렵)|무조건|반드시|확실히|틀림없이|100%|수익 확정|돈을 벌|이익이 나|흑자", text):
         return {"reason": "guarantee"}
     if len(re.split(r"[!?]+|\.(?!\d)", text.rstrip(".!?"))) > 3:
         return {"reason": "sentence_limit"}
-    def values(s):
-        return set(re.findall(r"\d+(?::\d+|\.\d+)?(?:원|분|곳|명|건|배|잔|%)?|[가-힣]+(?:집|식당|카페|점|치킨|피자|국수)", s.replace(",", "")))
-    expected, actual = values(source), values(text)
+    expected, actual = values(source), values(text) - (set(allowed) - values(source))
     return dict(reason="accepted" if expected == actual else "fact_mismatch",
                 missing=sorted(expected - actual), unexpected=sorted(actual - expected))
 
@@ -88,7 +103,7 @@ def needs_tools(question, evidence):
 
 
 async def compose(model, question, template, evidence, alternative):
-    from langchain_core.messages import HumanMessage, SystemMessage, ToolMessage
+    from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
     if alternative or not needs_tools(question, evidence):
         messages = [
             SystemMessage(content="검증된 안내를 자연스러운 한국어 세 문장 이내로 다듬으세요. "
@@ -96,39 +111,29 @@ async def compose(model, question, template, evidence, alternative):
             HumanMessage(content=template),
         ]
         event("model_request", step="direct", system=messages[0].content, input=template)
-        async with asyncio.timeout(2.5 if alternative else 3):
+        async with asyncio.timeout(seconds(alternative)):
             text = (await model.ainvoke(messages)).text.strip()
             event("model_response", step="direct", text=text)
             return text
     evidence = {k: evidence[k] for k in asked_topics(question, evidence)}
     tools = [dict(name=k, description=k, input_schema={"type": "object", "properties": {},
              "additionalProperties": False}) for k in evidence]
-    messages = [SystemMessage(content="먼저 질문에 필요한 조회 도구를 인자 없이 호출하세요. "
-                              "조회 결과만 사용하고 수익을 보장하지 말고 한국어 세 문장 이내로 답하세요."),
-                HumanMessage(content=question)]
-    event("model_request", step="select_tools", system=messages[0].content,
-          input="input.question", tools=list(evidence))
-    async with asyncio.timeout(3):
-        with_tools = model.bind_tools(tools, tool_choice="auto")
-        first = await with_tools.ainvoke(messages)
-        event("tool_selection", tools=[call["name"] if call["name"] in evidence else "unknown"
-                                      for call in first.tool_calls],
-              text=getattr(first, "text", ""))
-        if not first.tool_calls:
-            event("skip", reason="no_tool_selected")
-            return None
-        messages.append(first)
-        for call in first.tool_calls:
-            if call["name"] not in evidence or call["args"]:
-                event("skip", reason="invalid_tool_or_arguments")
-                return None
-            event("tool_result", name=call["name"], args={}, result=evidence[call["name"]])
-            messages.append(ToolMessage(content=json.dumps(evidence[call["name"]], ensure_ascii=False),
-                                        tool_call_id=call["id"], name=call["name"]))
-        messages.append(HumanMessage(content="검증된 요약을 바탕으로 답하세요. " + template))
-        event("model_request", step="answer", input=messages[-1].content,
-              tool_results=[call["name"] for call in first.tool_calls])
-        text = (await with_tools.ainvoke(messages)).text.strip()
+    calls = [dict(name=k, args={}, id=f"toolu_{i}", type="tool_call") for i, k in enumerate(evidence)]
+    required = sorted(values(template))
+    messages = [SystemMessage(content="검증된 요약을 사장님 질문에 답하는 말투로 짧게 고쳐 쓰세요. 세 문장, 120자 이내로 쓰고 "
+                              "수익을 장담하지 마세요. 반드시 그대로 쓸 값: " + ", ".join(required) + ". "
+                              "이 값과 질문에 나온 조건 밖의 숫자는 쓰지 마세요."),
+                HumanMessage(content=question),
+                AIMessage(content="", tool_calls=calls)]
+    for call in calls:
+        event("tool_result", name=call["name"], args={}, result=evidence[call["name"]])
+        messages.append(ToolMessage(content=json.dumps(evidence[call["name"]], ensure_ascii=False),
+                                    tool_call_id=call["id"], name=call["name"]))
+    messages.append(HumanMessage(content="검증된 요약: " + template))
+    event("model_request", step="answer", system=messages[0].content, input=messages[-1].content,
+          tools=list(evidence))
+    async with asyncio.timeout(OWNER_SECONDS):
+        text = (await model.bind_tools(tools, tool_choice={"type": "none"}).ainvoke(messages)).text.strip()
         event("model_response", step="answer", text=text)
         return text
 
@@ -138,16 +143,17 @@ async def render(question, reply, evidence, alternative=False):
     event("prepared", template=reply.text, evidence=evidence, alternative=alternative,
           mode=os.getenv("AGENT_MODE", "claude"), route="direct" if direct else "tools",
           topics=asked_topics(question, evidence),
-          model=os.getenv("ANTHROPIC_REWRITE_MODEL") or os.getenv("ANTHROPIC_MODEL") if direct
-          else os.getenv("ANTHROPIC_MODEL"), timeout_seconds=2.5 if alternative else 3)
+          model=(os.getenv("ANTHROPIC_REWRITE_MODEL") or os.getenv("ANTHROPIC_MODEL")) if direct
+          else os.getenv("ANTHROPIC_MODEL"),
+          timeout_seconds=seconds(alternative, owner=not direct))
     if "실제 메뉴 정보" in reply.text:
         event("skip", reason="unverified_menu")
         return reply
     try:
-        model = rewriter() if direct else client()
+        model = rewriter() if direct else briefer()
         if model:
             text = await compose(model, question, reply.text, evidence, alternative)
-            verdict = validation(text, reply.text)
+            verdict = validation(text, reply.text, frozenset() if direct else values(question))
             event("validation", **verdict)
             if verdict["reason"] == "accepted":
                 return reply.model_copy(update={"text": text, "fallback": False})

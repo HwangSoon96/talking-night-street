@@ -12,7 +12,7 @@
 | simulation · calculation | 사장 질문에서 뽑은 가상 조건과 인원, 기존 참여 조건, 손익·성사 계산 결과 |
 | candidate · demand · history | 후보일과 근거 출처, 미충족 집계의 대상 밤, 점포별 과거 기록. null은 정보 없음이고 0은 확인된 0건이다. |
 | prepared | 서버가 확보한 전체 조회 자료, 검증 기준 문구, 호출 경로, 모델과 제한 시간 |
-| model_request · tool_selection · tool_result | 단순 질문은 서버 문구만 전달한다. 복합 질문은 모델이 선택한 도구의 결과와 서버 요약을 전달한다. `prepared`의 전체 자료가 모델 입력에 그대로 들어가지는 않는다. |
+| tool_result · model_request | 단순 질문은 서버 문구만 전달한다. 사장 복합 질문은 질문에 맞춰 서버가 고른 도구의 결과와 서버 요약을 전달한다. `prepared`의 전체 자료가 모델 입력에 그대로 들어가지는 않는다. |
 | model_response · validation | 모델이 작성한 답변과 검증 결과. `missing`은 빠진 값이고 `unexpected`는 새로 생긴 값이다. |
 | skip · model_error | 모델을 생략한 이유 또는 오류 종류와 HTTP 상태. 모델이 응답하지 않았으면 모델 원문 단계가 없다. |
 | recheck · final | 생성 중 상태 변경이나 주민 중단 여부를 확인한 뒤 서버가 반환한 결과 |

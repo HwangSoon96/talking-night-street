@@ -56,7 +56,7 @@ def main():
             parser.error("원래 질문과 다릅니다.")
     if "[가림]" in json.dumps(saved, ensure_ascii=False):
         parser.error("가려진 자료가 있어 원본 요청을 재현할 수 없습니다.")
-    model = claude.client()
+    model = claude.rewriter() if saved.get("route") != "tools" else claude.briefer()
     if not model or model.model != saved["model"]:
         parser.error("모델 설정을 원래 기록과 맞춰 주세요.")
     from core.schemas import Reply

@@ -130,7 +130,7 @@ def test_A_03(demo, monkeypatch):
     assert [i["id"] for i in result["guide"]["items"]] == ["N", "C"]
     assert not call(f"agent/messages?after={messages['next_seq']}", headers=guest)["data"]["items"]
     call("demo/step", write(step="stop"), host)
-    monkeypatch.setattr("agent.claude.client", lambda: pytest.fail("stop must bypass Claude"))
+    monkeypatch.setattr("agent.claude.build", lambda *a: pytest.fail("stop must bypass Claude"))
     assert "중단" in call("agent/chat", write(text="국수"), guest)["data"]["text"]
     assert call("demo/step", write(step="finish"), host)["data"]["phase"] == "finished"
 
