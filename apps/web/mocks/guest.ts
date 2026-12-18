@@ -1,0 +1,271 @@
+import type {
+  Answer,
+  Guide,
+  Item,
+  Linked,
+  LinkStep,
+  Messages,
+  Reply,
+  SearchResult,
+} from "@/app/_shared/api/types";
+import { guideStopped, notFound } from "./errors";
+import { buildGuide, searchOutcome } from "./guide";
+import { KIND_NOUN } from "./night";
+import { guestOf, nextOrder, type Guest, type MockState, type StoredMessage } from "./state";
+import { copula, eulReul, eunNeun } from "./text";
+import { advanceTick, MINUTES, pushEvent } from "./timeline";
+import { isUnderstood, readWish, type Wish } from "./wish";
+
+const MENU_NOTICE = "실제 메뉴 정보는 확인되지 않아 업종과 태그 기준으로 안내해요.";
+const NOT_UNDERSTOOD = "잘 못 알아들었어요. 드시고 싶은 음식이나 업종을 말씀해 주세요.";
+
+const idleText: Record<string, string> = {
+  stopped: "주민 분들이 안내를 잠시 멈춰 달라고 하셨어요. 조금 뒤에 다시 확인해 주세요.",
+  not_operating: "지금은 안내 시간이 아니에요. 문을 연 가게가 확인되면 알려 드릴게요.",
+  outside_hours: "안내는 저녁 6시부터 11시 30분 전까지만 해요.",
+};
+
+function fitCount(item: Item, state: MockState, guest: Guest): number {
+  const tags = state.shops[item.id].tags;
+  return tags.filter((tag) => guest.preferred_tags.includes(tag)).length;
+}
+
+export function chooseItems(
+  state: MockState,
+  guest: Guest,
+  kind: string,
+): { guide: Guide; items: Item[] } {
+  const guide = buildGuide(state, { from: guest.from, kind, excludeKinds: guest.rejected_kinds });
+  if (guest.preferred_tags.length === 0) return { guide, items: guide.items };
+  const fitted = guide.items
+    .filter((item) => fitCount(item, state, guest) > 0)
+    .sort(
+      (a, b) =>
+        fitCount(b, state, guest) - fitCount(a, state, guest) || b.margin_min - a.margin_min,
+    );
+  return { guide, items: fitted };
+}
+
+function factsOf(items: Item[]): string[] {
+  return items.flatMap((item) => [`${item.id}.open`, `${item.id}.margin_${item.margin_min}`]);
+}
+
+function rejectedNouns(kinds: string[]): string {
+  return kinds.map((kind) => KIND_NOUN[kind] ?? kind).join("·");
+}
+
+function foundText(guest: Guest, items: Item[]): string {
+  const names = items.map((item) => item.name).join(", ");
+  const rejected =
+    guest.rejected_kinds.length > 0 ? `${eunNeun(rejectedNouns(guest.rejected_kinds))} 빼고 ` : "";
+  const liked = guest.preferred_tags.length > 0 ? `${guest.preferred_tags.join("·")} 쪽으로 ` : "";
+  return `${rejected}${liked}찾아봤어요. 지금 갈 수 있는 곳은 ${copula(names)}.`;
+}
+
+function applyWish(guest: Guest, wish: Wish): void {
+  if (wish.restart) {
+    guest.preferred_tags = [];
+    guest.rejected_kinds = [];
+  }
+  guest.rejected_kinds = guest.rejected_kinds.filter((kind) => !wish.allowedKinds.includes(kind));
+  guest.preferred_tags = guest.preferred_tags.filter((tag) => !wish.droppedTags.includes(tag));
+  for (const tag of wish.preferredTags)
+    if (!guest.preferred_tags.includes(tag)) guest.preferred_tags.push(tag);
+  for (const kind of wish.rejectedKinds)
+    if (!guest.rejected_kinds.includes(kind)) guest.rejected_kinds.push(kind);
+}
+
+export function guestChat(state: MockState, device: string, text: string): Reply {
+  const guest = guestOf(state, device);
+  const wish = readWish(text);
+  const intentOf = (): Record<string, unknown> => {
+    const intent: Record<string, unknown> = {
+      preferred_tags: [...guest.preferred_tags],
+      rejected_kinds: [...guest.rejected_kinds],
+    };
+    if (wish.wantedKinds.length > 0) intent.kind = wish.wantedKinds[0];
+    return intent;
+  };
+  if (!isUnderstood(wish)) {
+    return {
+      text: NOT_UNDERSTOOD,
+      facts: [],
+      actions: [],
+      extracted_intent: intentOf(),
+      fallback: true,
+    };
+  }
+  applyWish(guest, wish);
+  const intent = intentOf();
+  const { guide, items } = chooseItems(state, guest, wish.wantedKinds[0] ?? "any");
+  const lead = wish.asksMenu ? `${MENU_NOTICE} ` : "";
+  if (guide.status !== "active") {
+    return {
+      text: `${lead}${idleText[guide.status] ?? idleText.not_operating}`,
+      facts: [],
+      actions: [],
+      extracted_intent: intent,
+      guide_items: [],
+      fallback: false,
+    };
+  }
+  const body =
+    items.length > 0
+      ? foundText(guest, items)
+      : "지금 갈 수 있는 가게가 없어요. 조건을 조금 바꿔 볼까요?";
+  return {
+    text: `${lead}${body}`,
+    facts: factsOf(items),
+    actions: [],
+    extracted_intent: intent,
+    guide_items: items,
+    fallback: false,
+  };
+}
+
+function publicMessage(message: StoredMessage) {
+  return {
+    message_id: message.message_id,
+    seq: message.seq,
+    text: message.text,
+    facts: message.facts,
+    actions: message.actions,
+  };
+}
+
+export function messagesFor(state: MockState, device: string, after: number): Messages {
+  const items = state.messages.filter(
+    (message) => message.device === device && message.seq > after,
+  );
+  const last = items.length > 0 ? items[items.length - 1].seq : after;
+  return { items: items.map(publicMessage), next_seq: last };
+}
+
+function alternativeText(guest: Guest, guide: Guide, top: Item): string {
+  const rejected =
+    guest.rejected_kinds.length > 0
+      ? `거절하신 ${eulReul(rejectedNouns(guest.rejected_kinds))} 빼고, `
+      : "";
+  const voucher = top.dalbit_voucher ? "달빛상품권 사용 가능하고 " : "";
+  const perk = top.perk ? `${top.perk} 혜택도 있어요.` : "혜택 정보는 없어요.";
+  return `${rejected}걸어서 ${guide.walk_min}분 거리 ${eulReul(top.name)} 찾았어요. ${voucher}${perk}`;
+}
+
+export function respondToMessage(
+  state: MockState,
+  device: string,
+  messageId: string,
+  action: string,
+): Answer {
+  const message = state.messages.find(
+    (row) => row.message_id === messageId && row.device === device,
+  );
+  if (!message) throw notFound(`message ${messageId}`);
+  const guest = guestOf(state, device);
+  if (action === "dismiss") {
+    if (!guest.dismissed.includes(message.shop)) guest.dismissed.push(message.shop);
+    return {
+      status: "ok",
+      text: "알겠어요. 필요하시면 다시 말씀해 주세요.",
+      facts: [],
+      actions: [],
+    };
+  }
+  const reopened = action === "view_reopened";
+  const guide = buildGuide(state, {
+    from: message.from,
+    kind: "any",
+    excludeId: reopened ? null : message.shop,
+    excludeKinds: message.rejected_kinds,
+  });
+  const [top] = guide.items;
+  if (!top) {
+    return {
+      status: "empty",
+      text: "지금 안내할 수 있는 가게가 없어요.",
+      facts: message.facts,
+      actions: [],
+      guide,
+    };
+  }
+  const text = reopened
+    ? `${state.shops[message.shop].name}을 포함해 지금 갈 수 있는 곳이에요.`
+    : alternativeText(guest, guide, top);
+  return { status: "ok", text, facts: message.facts, actions: [], guide };
+}
+
+export function searchGuide(
+  state: MockState,
+  device: string,
+  from: string,
+  kind: string,
+): SearchResult {
+  const guest = guestOf(state, device);
+  guest.from = from;
+  const guide = buildGuide(state, { from, kind, excludeKinds: guest.rejected_kinds });
+  const outcome = searchOutcome(state, guide, kind);
+  const known = state.searches.some((row) => row.device === device && row.kind === kind);
+  const loggable = outcome.result === "unmet" || outcome.result === "unknown";
+  if (loggable && !known) {
+    state.searches.push({
+      device,
+      kind,
+      result: outcome.result,
+      unmet: outcome.result === "unmet",
+      lost_shop: null,
+      order: nextOrder(state),
+    });
+  }
+  return { ...guide, ...outcome, counted: loggable && !known };
+}
+
+export function recordLink(
+  state: MockState,
+  device: string,
+  step: LinkStep,
+  from: string,
+  toShop: string,
+): Linked {
+  if (step === "route" && state.stopped) throw guideStopped();
+  const guest = guestOf(state, device);
+  guest.from = from;
+  if (step !== "arrive") guest.selected = toShop;
+  const earlierRoute = [...state.links]
+    .reverse()
+    .find((row) => row.device === device && row.step === "route" && row.to_shop === toShop);
+  const attributed = step === "arrive" ? (earlierRoute?.from ?? null) : from;
+  const counted = !state.links.some(
+    (row) => row.device === device && row.step === step && row.to_shop === toShop,
+  );
+  if (counted) {
+    state.links.push({
+      device,
+      step,
+      from,
+      to_shop: toShop,
+      attributed_from: attributed,
+      order: nextOrder(state),
+    });
+    recordTimeline(state, device, step, toShop);
+  }
+  return { counted, attributed_from: attributed, to_shop: toShop, map_url: null };
+}
+
+function recordTimeline(state: MockState, device: string, step: LinkStep, toShop: string): void {
+  if (step === "route") {
+    advanceTick(state, MINUTES.route);
+    pushEvent(state, { type: "route", shop_id: toShop, reason: null });
+  } else if (step === "arrive") {
+    advanceTick(state, MINUTES.arrive);
+    const lost = state.searches.find((row) => row.device === device && row.lost_shop !== null);
+    const routed = state.links.some(
+      (row) => row.device === device && row.step === "route" && row.to_shop === toShop,
+    );
+    const alternative = Boolean(lost && lost.lost_shop !== toShop && routed);
+    pushEvent(state, {
+      type: alternative ? "alternative_arrive" : "arrive",
+      shop_id: toShop,
+      reason: null,
+    });
+  }
+}

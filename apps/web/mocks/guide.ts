@@ -1,0 +1,95 @@
+import type { Guide, GuideStatus, Item } from "@/app/_shared/api/types";
+import { clockOf } from "./clock";
+import { canOrder, guideHours, isUnavailable, marginMinutes, walkMinutes } from "./rules";
+import { shopList, type MockState, type ShopRecord } from "./state";
+
+export type GuideQuery = {
+  from: string;
+  kind: string;
+  excludeId?: string | null;
+  excludeKinds?: string[];
+};
+
+export function guideStatus(state: MockState): GuideStatus {
+  if (state.stopped) return "stopped";
+  if (state.phase !== "operating") return "not_operating";
+  if (!guideHours(state.now)) return "outside_hours";
+  return "active";
+}
+
+export function matchesKind(shop: ShopRecord, kind: string): boolean {
+  return kind === "any" || kind === shop.kind || shop.tags.includes(kind);
+}
+
+function toItem(state: MockState, shop: ShopRecord, walk: number): Item {
+  return {
+    id: shop.id,
+    name: shop.name,
+    kind: shop.kind,
+    dalbit_voucher: shop.dalbit_voucher,
+    perk: shop.perk,
+    last_order: shop.last_order,
+    confirmed_at: clockOf(shop.changed_at ?? state.now),
+    margin_min: marginMinutes(state.now, walk, shop.last_order),
+  };
+}
+
+export function buildGuide(state: MockState, query: GuideQuery): Guide {
+  const walk = walkMinutes(query.from);
+  const status = guideStatus(state);
+  const skipKinds = query.excludeKinds ?? [];
+  const items =
+    status === "active"
+      ? shopList(state)
+          .filter(
+            (shop) =>
+              state.confirmed_ids.includes(shop.id) &&
+              shop.state === "open" &&
+              shop.id !== query.excludeId &&
+              !skipKinds.includes(shop.kind) &&
+              matchesKind(shop, query.kind) &&
+              canOrder(state.now, walk, shop.last_order),
+          )
+          .map((shop) => toItem(state, shop, walk))
+      : [];
+  items.sort((a, b) => b.margin_min - a.margin_min || a.id.localeCompare(b.id));
+  return {
+    status,
+    from: query.from,
+    kind: query.kind,
+    walk_min: walk,
+    crowd: state.crowd_level,
+    items,
+  };
+}
+
+export type SearchOutcome = {
+  result: "found" | "unmet" | "unknown" | "blocked";
+  reasons: string[];
+};
+
+export function searchOutcome(state: MockState, guide: Guide, kind: string): SearchOutcome {
+  if (guide.items.length > 0) return { result: "found", reasons: [] };
+  if (guide.status !== "active") return { result: "blocked", reasons: [guide.status] };
+  const unconfirmed = shopList(state)
+    .filter(
+      (shop) =>
+        state.confirmed_ids.includes(shop.id) &&
+        matchesKind(shop, kind) &&
+        shop.state === "unknown",
+    )
+    .map((shop) => `${shop.id}.unknown`)
+    .sort();
+  if (unconfirmed.length > 0) return { result: "unknown", reasons: unconfirmed };
+  return { result: "unmet", reasons: [`${kind}.none`] };
+}
+
+export function unmetKindAfterChange(
+  state: MockState,
+  shop: ShopRecord,
+  from: string,
+): string | null {
+  if (!isUnavailable(shop.state)) return null;
+  const sameKind = buildGuide(state, { from, kind: shop.kind, excludeId: shop.id });
+  return sameKind.items.length === 0 ? shop.kind : null;
+}
