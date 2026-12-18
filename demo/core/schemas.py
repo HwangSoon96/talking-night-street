@@ -179,6 +179,8 @@ class LastNight(Model):
 
 class Owner(Model):
     shop: Shop
+    night: date
+    candidate_nights: list[date]
     cost: Cost
     candidate: Candidate
     pledge: Pledge | None

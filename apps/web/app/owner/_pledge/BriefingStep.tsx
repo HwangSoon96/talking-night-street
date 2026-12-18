@@ -1,6 +1,6 @@
 import type { Owner } from "@/app/_shared/api/types";
 import type { PledgeSuggestion } from "@/app/_shared/ask/AskAlley";
-import { AlleySays, Button, ButtonRow, GlassCard, Why, kindLabel } from "@/app/_shared/ui";
+import { AlleySays, Button, ButtonRow, cueMark, GlassCard, Why, kindLabel } from "@/app/_shared/ui";
 import { firstWordOf } from "./firstWord";
 import type { Recommendation } from "./recommendation";
 import { useRecommendation } from "./useRecommendation";
@@ -39,7 +39,9 @@ function Recommended({
         <p>{reason}</p>
         <div className={styles.recommendedActions}>
           {action ? (
-            <Button onClick={() => onApply(action.suggestion)}>{action.label}</Button>
+            <Button {...cueMark("apply")} onClick={() => onApply(action.suggestion)}>
+              {action.label}
+            </Button>
           ) : null}
           {onAsk ? (
             <Button variant="quiet" onClick={() => onAsk(question)}>
@@ -117,7 +119,7 @@ export function BriefingDock({
       <Button pending={resting} pendingLabel="전하고 있어요" onClick={onRest}>
         쉴게요
       </Button>
-      <Button variant="main" disabled={resting} onClick={onAccept}>
+      <Button {...cueMark("accept")} variant="main" disabled={resting} onClick={onAccept}>
         {acceptLabel}
       </Button>
     </ButtonRow>

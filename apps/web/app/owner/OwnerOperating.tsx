@@ -34,7 +34,9 @@ const COUNT_WORDS: Record<number, string> = { 1: "한", 2: "두", 3: "세", 4: "
 function ArrivalCounts({ now }: { now: string }) {
   const summary = useNightSummary<ShopSummary>("owner", nightOf(now));
   const data = summary.data?.data;
-  return data ? `길 찾기 ${data.routes}팀, 도착 ${data.arrivals}팀` : "길 찾기 확인하는 중이에요";
+  return data
+    ? `길 찾기 휴대폰 ${data.routes}대, 가게 QR ${data.arrivals}대`
+    : "길 찾기 확인하는 중이에요";
 }
 
 function useFromPrevious(value: number): number {
@@ -218,7 +220,7 @@ function dockFor(
   if (state === "unknown") {
     return (
       <>
-        <StateButton target="open" change={change} variant="main">
+        <StateButton target="open" change={change} variant="main" cue="open">
           열었어요
         </StateButton>
         <Button disabled={change.blocked} onClick={askCannotOpen}>
@@ -230,7 +232,7 @@ function dockFor(
   if (state === "open") {
     return (
       <ButtonRow>
-        <StateButton target="full" change={change} variant="main">
+        <StateButton target="full" change={change} variant="main" cue="full">
           만석이에요
         </StateButton>
         <StateButton target="soldout" change={change}>

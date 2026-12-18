@@ -1,6 +1,7 @@
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { skyColors, type SkyTime, type Weather } from "@/app/_shared/ui";
 import { useSession } from "@/app/_shared/session/store";
+import type { Spot } from "./useStageView";
 import styles from "./PhoneFrame.module.css";
 
 export type FrameKind = "phone" | "tall" | "wide";
@@ -48,6 +49,9 @@ export function PhoneFrame({
   look = "",
   visit = 0,
   lit = true,
+  blocked = false,
+  resting = false,
+  spot = null,
 }: {
   name: string;
   title: string;
@@ -60,11 +64,18 @@ export function PhoneFrame({
   look?: FrameLook;
   visit?: number;
   lit?: boolean;
+  blocked?: boolean;
+  resting?: boolean;
+  spot?: Spot | null;
 }) {
   const light = useSession((state) => state.light);
   const sky = skyColors(time, weather, light);
   const [loadedVisit, setLoadedVisit] = useState<number | null>(null);
   const power = usePower(lit, loadedVisit === visit);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  useEffect(() => {
+    if (blocked) frameRef.current?.blur();
+  }, [blocked]);
   return (
     <section className={styles.column}>
       <h2 className={styles.name}>{name}</h2>
@@ -72,6 +83,8 @@ export function PhoneFrame({
         className={`${styles.phone} ${styles[kind]} ${look ? styles[look] : ""}`}
         data-beam={beam}
         data-power={power}
+        data-blocked={blocked ? "true" : undefined}
+        data-resting={resting ? "true" : undefined}
         style={
           {
             "--top": sky.stops[0],
@@ -85,13 +98,28 @@ export function PhoneFrame({
           {clockOf(now)}
         </p>
         <iframe
+          ref={frameRef}
           key={visit}
           title={title}
           src={src}
           className={styles.frame}
-          inert={power === "off"}
+          inert={power === "off" || blocked}
           onLoad={() => setLoadedVisit(visit)}
         />
+        <i className={styles.veil} aria-hidden="true" />
+        {spot?.uncovered && power !== "off" ? (
+          <i
+            className={styles.spot}
+            style={{
+              top: spot.top,
+              left: spot.left,
+              width: spot.width,
+              height: spot.height,
+              borderRadius: `max(14px, ${spot.radius})`,
+            }}
+            aria-hidden="true"
+          />
+        ) : null}
         <div className={styles.standby} aria-hidden="true">
           <p className={styles.date}>{DATE.format(new Date(now))}</p>
           <p className={styles.time}>{clockOf(now)}</p>

@@ -12,10 +12,10 @@ const KIND_LABELS: Record<string, string> = {
 };
 
 export const SHOP_NAMES: Record<string, { name: string; kind: string }> = {
-  N: { name: "국수집", kind: "noodle" },
-  S: { name: "분식집", kind: "snack" },
-  C: { name: "카페", kind: "cafe" },
-  H: { name: "한식집", kind: "korean" },
+  N: { name: "밤골국수", kind: "noodle" },
+  S: { name: "골목분식점", kind: "snack" },
+  C: { name: "늦은밤카페", kind: "cafe" },
+  H: { name: "달밤한식당", kind: "korean" },
 };
 
 function seoulClock(isoOrClock: string): { hour: number; minute: number } {
@@ -48,6 +48,13 @@ export function wonLabel(amount: number): string {
     thousands > 0 ? `${thousands}천` : "",
   ];
   return `약 ${parts.filter(Boolean).join(" ")} 원`;
+}
+
+export const OPEN_ENDED_WON = 1_000_000_000;
+
+export function wonRangeLabel({ low, high }: { low: number; high: number }): string {
+  if (high >= OPEN_ENDED_WON) return `${wonLabel(low)} 이상`;
+  return `${wonLabel(low)} ~ ${wonLabel(high)}`;
 }
 
 const HANGUL_START = 0xac00;

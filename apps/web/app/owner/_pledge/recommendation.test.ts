@@ -7,7 +7,7 @@ import { recommend } from "./recommendation";
 const owner = (change: Partial<Owner> = {}): Owner => ({
   shop: {
     id: "H",
-    name: "한식집",
+    name: "달밤한식당",
     kind: "korean",
     tags: [],
     dalbit_voucher: true,
@@ -21,6 +21,8 @@ const owner = (change: Partial<Owner> = {}): Owner => ({
   candidate: { ratio: 1.25, event: false, as_of: "2026-11-29", mode: "snapshot", source: null },
   pledge: null,
   resting: false,
+  night: "2026-12-25",
+  candidate_nights: ["2026-12-25", "2026-12-26"],
   phase: "collecting",
   briefing: "서버 문장",
   history: [],

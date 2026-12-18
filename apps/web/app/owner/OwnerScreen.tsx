@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { parseAsString, useQueryState } from "nuqs";
 import { useRef, useState } from "react";
 import { PledgeFlow } from "@/app/owner/_pledge/PledgeFlow";
@@ -7,6 +8,7 @@ import { useOwner } from "@/app/_shared/api/queries";
 import { AskAlley, type AskHandle, type PledgeSuggestion } from "@/app/_shared/ask/AskAlley";
 import { LoadingScreen, RetryNotice, ScreenSwap } from "@/app/_shared/ui";
 import { AnsweredMessageProvider } from "./AnsweredMessage";
+import { AskQuestionProvider } from "./AskQuestion";
 import { OwnerConfirmed } from "./OwnerConfirmed";
 import { OwnerFinished } from "./OwnerFinished";
 import { OwnerNotTogether } from "./OwnerNotTogether";
@@ -17,6 +19,7 @@ import { useOwnerEntrance } from "./useOwnerEntrance";
 import { useShopStateChange } from "./useShopStateChange";
 
 const LATE_CHECK_MINUTES = 30;
+const FIRST_PAGE = "/";
 
 export function OwnerScreen() {
   const shownEpoch = useOwner().data?.epoch;
@@ -28,10 +31,11 @@ export function OwnerScreen() {
 }
 
 function OwnerScreenBody() {
+  const router = useRouter();
   const query = useOwner();
   const change = useShopStateChange();
   const [suggestion, setSuggestion] = useState<PledgeSuggestion>();
-  const ask = useRef<AskHandle>(null);
+  const askOfStage = useRef<Record<string, AskHandle | null>>({});
   const [greetFirst] = useQueryState("first", parseAsString);
   const [rainAnswered, setRainAnswered] = useState(false);
   const [showingQr, setShowingQr] = useState(false);
@@ -73,9 +77,13 @@ function OwnerScreenBody() {
 
   const { data: owner, now } = query.data;
   const failing = query.isError;
+  const stage = stageOf(view);
+  const askAlley = (question: string) => askOfStage.current[stage]?.ask(question);
   const actions = (
     <AskAlley
-      ref={ask}
+      ref={(handle) => {
+        askOfStage.current[stage] = handle;
+      }}
       owner={owner}
       onApplyPledge={setSuggestion}
       onMarkFull={() => {
@@ -95,7 +103,8 @@ function OwnerScreenBody() {
           suggestion={suggestion}
           failing={failing}
           greetFirst={greetFirst !== null}
-          onAsk={(question) => ask.current?.ask(question)}
+          onAsk={askAlley}
+          onRestedAtGreeting={() => router.push(FIRST_PAGE)}
         />
       );
     }
@@ -148,9 +157,14 @@ function OwnerScreenBody() {
         failing={failing}
         entrance={entrance}
         onKeepOpen={() => setRainAnswered(true)}
+        onAsk={askAlley}
       />
     );
   };
 
-  return <ScreenSwap screenKey={stageOf(view)}>{screenOf()}</ScreenSwap>;
+  return (
+    <AskQuestionProvider value={askAlley}>
+      <ScreenSwap screenKey={stage}>{screenOf()}</ScreenSwap>
+    </AskQuestionProvider>
+  );
 }

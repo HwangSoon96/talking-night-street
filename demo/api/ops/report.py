@@ -40,6 +40,10 @@ def fulfillment(phase: str, confirmed: list[str], states: dict[str, str]) -> flo
     return round(done / len(confirmed), 4)
 
 
+def phones(links: list[dict], step: str) -> int:
+    return len({row["device_id"] for row in links if row["step"] == step})
+
+
 def office_report(*, night: dict, shop_names: dict[str, str], states: dict[str, str],
                   searches: list[dict], links: list[dict], sales: list[dict],
                   share_url: str | None, crowd: dict | None,
@@ -56,8 +60,8 @@ def office_report(*, night: dict, shop_names: dict[str, str], states: dict[str, 
         "phase": night["phase"],
         "confirmed_shops": [{"id": sid, "name": shop_names.get(sid, sid)} for sid in confirmed],
         "share_url": share_url,
-        "routes": sum(1 for row in links if row["step"] == "route"),
-        "arrivals": len(arrivals),
+        "routes": phones(links, "route"),
+        "arrivals": phones(links, "arrive"),
         "unmet": dict(sorted(Counter(r["kind"] for r in searches if r["unmet"]).items())),
         "unknown": sum(1 for r in searches if r["result"] == "unknown"),
         "lost_sessions": denominator,
@@ -75,6 +79,6 @@ def owner_report(shop_id: str, links: list[dict]) -> dict:
     mine = [row for row in links if row["to_shop"] == shop_id]
     return {
         "shop_id": shop_id,
-        "routes": sum(1 for row in mine if row["step"] == "route"),
-        "arrivals": sum(1 for row in mine if row["step"] == "arrive"),
+        "routes": phones(mine, "route"),
+        "arrivals": phones(mine, "arrive"),
     }

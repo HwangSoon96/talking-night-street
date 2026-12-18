@@ -1,5 +1,5 @@
 import { http, HttpResponse, delay } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { Toaster } from "sonner";
@@ -10,7 +10,12 @@ import type { Reset } from "@/app/_shared/api/types";
 import { useSession } from "@/app/_shared/session/store";
 import { BASE } from "@/tests/fixtures";
 import { renderApp, signInAs } from "@/tests/render";
+import { DECIDED_NIGHT_SELECTOR } from "./decidedNightMark";
+import { RECORDED_SALES_SELECTOR } from "./recordedSalesMark";
 import { OwnerScreen } from "./OwnerScreen";
+
+const { push } = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 async function openOwner(prepare: () => void = () => undefined) {
   await signInAs("owner", "H");
@@ -94,7 +99,7 @@ describe("사장님 영업 화면 (/owner)", () => {
       operate();
       driveShopState("H", "open");
     });
-    expect(await screen.findByText(/길 찾기 \d+팀, 도착 \d+팀/)).toBeInTheDocument();
+    expect(await screen.findByText(/길 찾기 휴대폰 \d+대, 가게 QR \d+대/)).toBeInTheDocument();
     const board = screen.getByText("마지막 주문까지").closest("section");
     expect(board).toHaveTextContent(/\d+분/);
   });
@@ -281,11 +286,111 @@ describe("사장님 영업 화면 (/owner)", () => {
     ).toBeInTheDocument();
   });
 
+  it("정해진 밤을 달력에 표시하고 확인한 뒤에도 남긴다", async () => {
+    const { user } = await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+    });
+    const calendar = await screen.findByRole("table", { name: "함께 여는 밤 달력" });
+    expect(screen.getByText("12월 25일 금요일")).toBeInTheDocument();
+    expect(screen.getByText("이틀 뒤예요")).toBeInTheDocument();
+    expect(within(calendar).getByText("함께").closest("time")).toHaveAttribute(
+      "datetime",
+      "2026-12-25",
+    );
+    expect(within(calendar).getAllByText("후보")).toHaveLength(3);
+
+    expect(document.querySelector(DECIDED_NIGHT_SELECTOR)).toBeNull();
+    await user.click(screen.getByRole("button", { name: "네, 알겠어요" }));
+    expect(document.querySelector(DECIDED_NIGHT_SELECTOR)).not.toBeNull();
+
+    expect(await screen.findByRole("heading", { name: /다시 만나요/ })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "함께 여는 밤 달력" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "후보는 어떻게 정해요?" }));
+
+    const answer = await screen.findByRole("log");
+    await waitFor(() => expect(answer).toHaveTextContent(/금요일 1.25배, 토요일 1.24배/));
+  });
+
+  it("조건 화면에서 결정 화면으로 넘어간 뒤에도 후보 설명을 물을 수 있다", async () => {
+    MotionGlobalConfig.skipAnimations = false;
+    const { user, queryClient } = await openOwner(() => drivePledge("H", 2));
+    await screen.findByRole("heading", { name: /수요일 밤 9시에 정해져요/ });
+    driveStep("settle");
+    await act(() => queryClient.refetchQueries());
+    await user.click(await screen.findByRole("button", { name: "네, 알겠어요" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("heading", { name: /정해져요/ })).not.toBeInTheDocument(),
+    );
+    await user.click(await screen.findByRole("button", { name: "후보는 어떻게 정해요?" }));
+    const answer = await screen.findByRole("log");
+    await waitFor(() => expect(answer).toHaveTextContent(/토요일 1.24배/));
+  });
+
+  it("첫마디에서 쉴게요를 누르면 쉰다고 저장한 뒤 맨 처음 화면으로 간다", async () => {
+    push.mockClear();
+    const { user } = await openOwner();
+    await user.click(await screen.findByRole("button", { name: "쉴게요" }));
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/"));
+    expect(mockState().shops.H.resting).toBe(true);
+  });
+
+  it("쉰다고 전하지 못하면 첫마디에 남는다", async () => {
+    push.mockClear();
+    server.use(http.post(`${BASE}/pledge/rest`, () => HttpResponse.error(), { once: true }));
+    const { user } = await openOwner();
+    await user.click(await screen.findByRole("button", { name: "쉴게요" }));
+    expect(await screen.findByText(/쉰다고 아직 전하지 못했어요/)).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+    await user.click(screen.getByRole("button", { name: "다시 보내기" }));
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/"));
+  });
+
+  it("골목의 말을 누르면 묻기가 열리고 계산을 물어 답을 보인다", async () => {
+    server.use(
+      http.get(`${BASE}/agent/messages`, () =>
+        HttpResponse.json({
+          epoch: 1,
+          version: 1,
+          now: "2026-12-23T21:00:00+09:00",
+          data: {
+            items: [
+              {
+                message_id: "m1",
+                seq: 1,
+                text: "영업 조건과 비용이 궁금하시면 계산해 드릴게요.",
+                facts: [],
+                actions: ["ask_estimate"],
+              },
+            ],
+            next_seq: 1,
+          },
+        }),
+      ),
+    );
+    const { user } = await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+    });
+    await user.click(await screen.findByRole("button", { name: /계산해 드릴게요\. 묻기/ }));
+    const answer = await screen.findByRole("log");
+    expect(answer).toHaveTextContent("영업 조건과 비용을 계산해 주세요");
+    await waitFor(() => expect(answer).toHaveTextContent("36,088원"));
+    expect(screen.queryByText("골목의 말")).not.toBeInTheDocument();
+  });
+
+  it("함께 열지 못한 밤에는 달력을 보이지 않는다", async () => {
+    await openOwner(() => driveStep("settle"));
+    await screen.findByRole("heading", { name: "이번 금요일은 평소대로 닫으세요" });
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
   it.each([
-    ["없었어요", "더 연 비용에는 못 미쳤어요"],
-    ["3만~7만 원", "비용을 채웠는지는 아직 알 수 없어요"],
-    ["7만~15만 원", "어젯밤 더 연 시간은 손해가 아니에요"],
-  ])("매출 %s를 적으면 서버 판정 글을 보인다", async (range, outcome) => {
+    ["없었어요", "더 연 비용에는 못 미쳤어요", "직원 수나 닫는 시간을 바꿔서"],
+    ["3만~7만 원", "비용을 채웠는지는 아직 알 수 없어요", "금액을 또 적어 보고"],
+    ["7만~15만 원", "어젯밤 더 연 시간은 손해가 아니에요", "같은 조건으로"],
+  ])("매출 %s를 적으면 서버 판정 글과 다음에 할 일을 보인다", async (range, outcome, next) => {
     const { user } = await openOwner(() => {
       operate();
       driveStep("finish");
@@ -295,6 +400,8 @@ describe("사장님 영업 화면 (/owner)", () => {
     await user.click(await screen.findByRole("button", { name: range }));
 
     expect(await screen.findByText(outcome)).toBeInTheDocument();
+    expect(screen.getByText("다음에 여실 때는").parentElement).toHaveTextContent(next);
+    expect(document.querySelector(RECORDED_SALES_SELECTOR)).toBeInTheDocument();
   });
 
   async function ownerWithBriefing(briefing: string) {

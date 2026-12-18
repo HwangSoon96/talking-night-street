@@ -1,0 +1,73 @@
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+.date {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.left {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th {
+  padding: 0 0 4px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.table td {
+  padding: 2px 0;
+  vertical-align: top;
+}
+
+.day {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  max-width: 40px;
+  height: 50px;
+  margin: 0 auto;
+  border-radius: 17px;
+  font-size: 18px;
+  line-height: 1.15;
+}
+
+.day span {
+  font-size: 16px;
+  letter-spacing: -0.05em;
+}
+
+.day[data-mark="together"] {
+  background: var(--cardInk);
+  color: var(--solid);
+  font-weight: 750;
+}
+
+.day[data-mark="today"] {
+  font-weight: 700;
+}
+
+.day[data-mark="candidate"] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cardInk) 45%, transparent);
+}
+
+.ask {
+  display: grid;
+}

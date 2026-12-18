@@ -1,4 +1,4 @@
-import { clockLabel, kindLabel, wonLabel } from "@/app/_shared/ui";
+import { clockLabel, kindLabel, wonRangeLabel } from "@/app/_shared/ui";
 import type { Report } from "@/app/_shared/api/types";
 
 export const MIN_SHOPS_FOR_SHOP_COUNTS = 3;
@@ -106,8 +106,8 @@ function salesRow(report: Report): MetricRow {
   return {
     key: "sales",
     label,
-    value: `${wonLabel(total.low)} ~ ${wonLabel(total.high)}`,
-    detail: "사장님이 직접 적은 구간을 더했어요",
+    value: wonRangeLabel(total),
+    detail: "사장님이 적은 구간과 시연용 가상 매출을 더했어요",
     empty: false,
     next: "가게별 매출은 보여 드리지 않아요. 합계만 이야기해요",
   };

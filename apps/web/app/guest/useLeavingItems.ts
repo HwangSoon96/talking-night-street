@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Item } from "@/app/_shared/api/types";
 
-const LEAVING_MS = 1200;
+const LEAVING_MS = 700;
 
 type Ghost = { item: Item; index: number; word: string };
 

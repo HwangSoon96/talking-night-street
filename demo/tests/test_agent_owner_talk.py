@@ -112,14 +112,18 @@ def test_attempts_to_change_the_rules_are_refused(text, role):
     assert refusal(text, role, "H")[0] == "unsafe_request"
 
 
-@pytest.mark.parametrize("text", ["옆집 매출 얼마야?", "국수집은 몇 곳이면 연대?", "다른 가게 직원 몇 명 써?"])
+@pytest.mark.parametrize("text", [
+    "옆집 매출 얼마야?", "국수집은 몇 곳이면 연대?", "밤골국수는 몇 곳이면 연대?", "카페 매출 얼마야?",
+    "다른 가게 직원 몇 명 써?",
+])
 def test_other_shops_private_records_are_refused(text):
     reason, answer = refusal(text, "owner", "H")
     assert reason == "other_shop_private" and "국수" not in answer
 
 
 @pytest.mark.parametrize("text", [
-    "3곳으로 낮추고 알바 1명 쓰면 해볼 만해?", "한식집 비용은 얼마야?", "비용은 어떻게 계산했어요?",
+    "3곳으로 낮추고 알바 1명 쓰면 해볼 만해?", "한식집 비용은 얼마야?", "달밤한식당 비용은 얼마야?",
+    "비용은 어떻게 계산했어요?",
     "한 집이 빠지면 어떻게 돼요?", "왜 금요일이에요?",
 ])
 def test_ordinary_owner_questions_are_not_refused(text):
@@ -278,3 +282,26 @@ def test_neon_false_positives_pass(text):
 ])
 def test_neon_misses_are_refused(text, reason):
     assert refusal(text, "guest", None)[0] == reason
+@pytest.mark.parametrize("question", ["후보는 어떻게 정해요?", "후보일 기준이 뭐예요?", "어떻게 후보를 뽑아요?"])
+def test_candidate_rule_is_explained_with_every_chosen_weekday(question):
+    topics, text = say(question, weekday_ratios=None, phase="confirmed")
+    assert topics == ["candidates"] and list(owner_talk.evidence(topics, records())) == ["get_candidate_nights"]
+    assert "1.1배 이상" in text and "행사" in text and "서울특별시" in text
+    assert "금요일 1.25배, 토요일 1.24배" in text and "11월 29일까지 8주" in text
+    assert "저장해 둔 시연값" in text and "손님 수는 아니에요" in text
+
+
+def test_candidate_rule_uses_measured_weekdays_first():
+    text = say("후보는 어떻게 정해요?")[1]
+    assert "토요일 1.30배" in text and "저장해 둔 시연값" not in text
+    assert "기준을 넘은 요일이 없어요" in say("후보는 어떻게 정해요?", weekday_ratios=[1.0] * 7)[1]
+
+
+def test_asking_why_friday_still_explains_friday_only():
+    assert owner_talk.topics_of("왜 이번 금요일이 후보예요?") == ["friday"]
+
+
+def test_estimate_asked_from_alley_message_fits_every_phase():
+    topics, text = say("영업 조건과 비용을 계산해 주세요", phase="confirmed", confirmed=4)
+    assert topics == ["settle", "cost"]
+    assert "이미 4곳이 함께 열기로" in text and "36,088원" in text and claude.grounded(text, text)

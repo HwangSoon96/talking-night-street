@@ -24,9 +24,9 @@ describe("읽을 것: 그림 대신 표로 값을 보인다", () => {
 
   it("가게별 도착 네모는 서버가 준 도착 수만큼 처음부터 모두 그려진다", () => {
     render(<ReadingSection report={reportOf()} now={FINISHED_NOW} />);
-    expect(arrivalRow("국수집").querySelectorAll("i")).toHaveLength(1);
-    expect(arrivalRow("분식집").querySelectorAll("i")).toHaveLength(0);
-    expect(within(arrivalRow("국수집")).getByText("1건")).toBeInTheDocument();
+    expect(arrivalRow("밤골국수").querySelectorAll("i")).toHaveLength(1);
+    expect(arrivalRow("골목분식점").querySelectorAll("i")).toHaveLength(0);
+    expect(within(arrivalRow("밤골국수")).getByText("1건")).toBeInTheDocument();
   });
 
   it("30분마다 주문할 수 있던 가게 수를 시간표의 열린 구간에서 읽는다", () => {

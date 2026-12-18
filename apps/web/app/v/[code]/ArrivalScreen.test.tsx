@@ -69,7 +69,7 @@ describe("도착 확인 화면", () => {
     window.sessionStorage.clear();
   });
 
-  it("첫 도착이면 잘 오셨어요와 혜택 티켓을 보이고 도착을 한 번 적는다", async () => {
+  it("첫 도착이면 잘 오셨어요와 혜택을 크게 보이고 도착을 한 번 적는다", async () => {
     await openedNight();
     renderArrival("N", "/v/N?from=yajang");
     expect(await screen.findByRole("heading", { name: "잘 오셨어요" })).toBeInTheDocument();
@@ -77,8 +77,10 @@ describe("도착 확인 화면", () => {
     expect(
       screen.getByText(/한 팀이 왔다고만 남겨요|어느 안내를 보고 오셨는지는 모른다고/),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "사장님 앞에서 받기" })).toBeInTheDocument();
-    expect(screen.getByText("상품권")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "드렸어요" })).toBeInTheDocument();
+    expect(screen.getByText("음료 1잔")).toBeInTheDocument();
+    expect(screen.getByText("사장님께 이 화면을 보여 주세요")).toBeInTheDocument();
+    expect(screen.getByText("달빛상품권도 쓸 수 있어요")).toBeInTheDocument();
     expect(arrivalLinks()).toHaveLength(1);
     expect(arrivalLinks()[0].to_shop).toBe("N");
   });
@@ -130,8 +132,8 @@ describe("도착 확인 화면", () => {
     await signInAs("guest");
     renderArrival("C", "/v/C");
     expect(await screen.findByRole("heading", { name: "잘 오셨어요" })).toBeInTheDocument();
-    expect(screen.getByText("카페")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "사장님 앞에서 받기" })).not.toBeInTheDocument();
+    expect(screen.getByText("늦은밤카페")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "드렸어요" })).not.toBeInTheDocument();
   });
 
   it("모르는 코드는 우리 골목 것이 아니라고 알린다", async () => {
@@ -214,18 +216,20 @@ describe("도착 확인 화면", () => {
     expect(sent).toBe(1);
   });
 
-  it("혜택을 두 번 눌러 받고 새로고침해도 받은 상태가 남는다", async () => {
+  it("드렸어요를 누르면 받은 화면으로 바뀌고, 시간이 지나거나 새로고침해도 받은 시각이 그대로다", async () => {
     await openedNight();
     const first = renderArrival("N", "/v/N?from=yajang");
-    await first.user.click(await screen.findByRole("button", { name: "사장님 앞에서 받기" }));
-    expect(screen.getByText("사장님께 이 화면을 보여 주세요.")).toBeInTheDocument();
-    await first.user.click(screen.getByRole("button", { name: "사장님이 확인했어요" }));
-    expect(screen.getByText("받았어요")).toBeInTheDocument();
+    await first.user.click(await screen.findByRole("button", { name: "드렸어요" }));
+    expect(await screen.findByRole("heading", { name: "음료 1잔을 받았어요" })).toBeInTheDocument();
+    const receivedAt = screen.getByText(/에 사장님이 확인했어요/).textContent ?? "";
+    driveStep("wait");
+    await pollOnce();
+    expect(screen.getByText(receivedAt)).toBeInTheDocument();
     first.unmount();
 
     renderArrival("N", "/v/N?from=yajang");
-    expect(await screen.findByText("받았어요")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "사장님 앞에서 받기" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "음료 1잔을 받았어요" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "드렸어요" })).not.toBeInTheDocument();
   });
 
   it("골목 다른 집 보기는 가게 id를 출발지로 넘긴다", async () => {
@@ -272,17 +276,16 @@ describe("도착 확인 화면", () => {
       </SessionGate>,
       { url: "/v/N?from=yajang" },
     );
-    await user.click(await screen.findByRole("button", { name: "사장님 앞에서 받기" }));
-    await user.click(screen.getByRole("button", { name: "사장님이 확인했어요" }));
-    expect(screen.getByText("받았어요")).toBeInTheDocument();
+    await user.click(await screen.findByRole("button", { name: "드렸어요" }));
+    expect(await screen.findByRole("heading", { name: "음료 1잔을 받았어요" })).toBeInTheDocument();
 
     await resetNight();
     openShops();
     await pollOnce();
     await user.click(await screen.findByRole("button", { name: "지금 도착했어요" }));
 
-    expect(await screen.findByRole("button", { name: "사장님 앞에서 받기" })).toBeInTheDocument();
-    expect(screen.queryByText("받았어요")).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "드렸어요" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "음료 1잔을 받았어요" })).not.toBeInTheDocument();
   });
 
   it("조회가 끊긴 동안 마지막으로 확인한 내용이라고 알린다", async () => {

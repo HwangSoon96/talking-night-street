@@ -85,7 +85,7 @@ afterEach(() => {
 describe("WalkMap 약도", () => {
   it("키가 없으면 같은 좌표의 약도와 까닭, 가상 표시, 출처, 거리 글을 보인다", () => {
     renderApp(<WalkMap {...baseProps} />);
-    const region = screen.getByRole("region", { name: "국수집까지 가는 길 지도" });
+    const region = screen.getByRole("region", { name: "밤골국수까지 가는 길 지도" });
     expect(region).toHaveTextContent("카카오맵 키가 없어 약도로 보여요");
     expect(region).toHaveTextContent("가게 위치는 가상이에요");
     expect(region).toHaveTextContent("© OpenStreetMap contributors");
@@ -104,12 +104,12 @@ describe("WalkMap 약도", () => {
 
   it("가게에서 출발하면 그 가게 이름에서 잰 거리를 적는다", () => {
     renderApp(<WalkMap {...baseProps} from="H" />);
-    expect(screen.getByRole("region")).toHaveTextContent("한식집에서 약 60m");
+    expect(screen.getByRole("region")).toHaveTextContent("달밤한식당에서 약 60m");
   });
 
   it("goneShop은 만석이라 적지 않고 지금 못 가요로 적는다", () => {
     renderApp(<WalkMap {...baseProps} goneShop="H" />);
-    expect(screen.getByText("한식집 지금 못 가요")).toBeInTheDocument();
+    expect(screen.getByText("달밤한식당 지금 못 가요")).toBeInTheDocument();
     expect(screen.queryByText(/만석/)).toBeNull();
   });
 

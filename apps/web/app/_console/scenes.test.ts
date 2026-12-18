@@ -111,7 +111,7 @@ describe("장면까지 가는 길", () => {
     expect(mockState().epoch).toBe(1);
   });
 
-  it("도착 장면은 한식집이 놓친 손님을 국수집이 받은 기록을 남긴다", async () => {
+  it("도착 장면은 달밤한식당이 놓친 손님을 밤골국수가 받은 기록을 남긴다", async () => {
     await signInAs("host");
     await playScene("arrive");
     expect(guestAddress("arrive")).toBe("/v/N?from=Y01");
@@ -120,6 +120,26 @@ describe("장면까지 가는 길", () => {
       "select:N",
       "route:N",
     ]);
+  });
+
+  it("바로 상인회의 아침으로 가도 놓친 손님이 이어진 기록이 남는다", async () => {
+    await signInAs("host");
+    const { data } = await playScene("morning");
+    expect(data.phase).toBe("finished");
+    expect(mockState().links.map((link) => `${link.step}:${link.to_shop}`)).toEqual([
+      "select:H",
+      "select:N",
+      "route:N",
+      "arrive:N",
+    ]);
+  });
+
+  it("밤이 끝난 뒤에는 기록을 바꾸지 않고 상인회의 아침과 매출 사이를 오간다", async () => {
+    await signInAs("host");
+    const ended = (await playScene("end")).data;
+    expect(planScene(ended, "morning")).toEqual([]);
+    expect(planScene(ended, "end")).toEqual([]);
+    expect(currentScene(ended, null)).toBe("end");
   });
 
   it.each(["owner", "guest"] as const)(

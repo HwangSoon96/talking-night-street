@@ -35,7 +35,8 @@ def test_only_selector_gets_alert(demo):
     call("guide", headers=bystander)
     post("link", picker, step="select", to_shop="H", **{"from": "Y01"})
     post("shop-state", owner, state="full", expected_version=opened["version"])
-    assert len(cards(call, picker)) == 1
+    card, = cards(call, picker)
+    assert card["facts"] == ["H.full", "N.open", "N.shared_따뜻한 국물", "N.shared_해장"]
     assert cards(call, bystander) == []
 
 

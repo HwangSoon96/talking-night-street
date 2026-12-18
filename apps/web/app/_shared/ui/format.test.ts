@@ -67,6 +67,6 @@ describe("kindLabel", () => {
 describe("SHOP_NAMES", () => {
   it("네 가게의 표시 이름이 있다", () => {
     expect(Object.keys(SHOP_NAMES).sort()).toEqual(["C", "H", "N", "S"]);
-    expect(SHOP_NAMES.H).toEqual({ name: "한식집", kind: "korean" });
+    expect(SHOP_NAMES.H).toEqual({ name: "달밤한식당", kind: "korean" });
   });
 });

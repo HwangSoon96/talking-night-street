@@ -2,12 +2,13 @@
   "space":"demo01","epoch":1,"night":"2026-12-25","now":"2026-12-22T18:00:00+09:00",
   "phase":"collecting","version":1,"stopped":false,"crowd_level":"여유","from":"Y01",
   "candidate":{"ratio":1.25,"event":false,"as_of":"2026-11-29","mode":"snapshot"},
+  "weekday_ratios":[null,null,null,null,1.25,1.24,null],
   "cost":{"close":"22:00","staff":1,"wage":10700,"premium_bp":0,"food_bp":4070,"ticket":67000},
   "shops":[
-    {"id":"N","name":"국수집","kind":"noodle","tags":["따뜻한 국물","가벼운 식사","해장"],"dalbit_voucher":true,"perk":"음료 1잔","need":2,"last_order":"23:40","state":"unknown","no_show_count":0},
-    {"id":"S","name":"분식집","kind":"snack","tags":["간단한 야식","매콤한 음식"],"dalbit_voucher":true,"perk":"튀김 1개 추가","need":2,"last_order":"23:20","state":"unknown","no_show_count":0},
-    {"id":"C","name":"카페","kind":"cafe","tags":["디저트","조용한 자리","따뜻한 음료"],"dalbit_voucher":false,"perk":"사이즈 업","need":3,"last_order":"23:30","state":"unknown","no_show_count":0},
-    {"id":"H","name":"한식집","kind":"korean","tags":["따뜻한 국물","든든한 식사","해장"],"dalbit_voucher":true,"perk":"음료 1잔","need":4,"last_order":"23:30","state":"unknown","no_show_count":0}
+    {"id":"N","name":"밤골국수","kind":"noodle","tags":["따뜻한 국물","가벼운 식사","해장"],"dalbit_voucher":true,"perk":"음료 1잔","need":2,"last_order":"23:40","state":"unknown","no_show_count":0},
+    {"id":"S","name":"골목분식점","kind":"snack","tags":["간단한 야식","매콤한 음식"],"dalbit_voucher":true,"perk":"튀김 1개 추가","need":2,"last_order":"23:20","state":"unknown","no_show_count":0},
+    {"id":"C","name":"늦은밤카페","kind":"cafe","tags":["디저트","조용한 자리","따뜻한 음료"],"dalbit_voucher":false,"perk":"사이즈 업","need":3,"last_order":"23:30","state":"unknown","no_show_count":0},
+    {"id":"H","name":"달밤한식당","kind":"korean","tags":["따뜻한 국물","든든한 식사","해장"],"dalbit_voucher":true,"perk":"음료 1잔","need":4,"last_order":"23:30","state":"unknown","no_show_count":0}
   ],
   "history":[
     {"shop":"C","night":"2026-12-11","low":10000,"high":20000,"target":36088},

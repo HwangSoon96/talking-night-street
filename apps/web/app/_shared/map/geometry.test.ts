@@ -3,7 +3,7 @@ import { routePath, shopPoint, startPoint } from "./geometry";
 import { routeMeters, walkLink } from "./walk-link";
 
 describe("가는 길 계산", () => {
-  it("야장에서 국수집까지는 약 630m이고 길의 끝에 닿는다", () => {
+  it("야장에서 밤골국수까지는 약 630m이고 길의 끝에 닿는다", () => {
     expect(routeMeters("Y01", "N")).toBe(630);
     const path = routePath("Y01", "N");
     expect(path[0]).toEqual(startPoint("Y01"));
@@ -27,6 +27,6 @@ describe("가는 길 계산", () => {
       /^https:\/\/map\.kakao\.com\/link\/by\/walk\/[^/]+,37\.\d{6},127\.\d{6}\/[^/]+,37\.\d{6},127\.\d{6}$/,
     );
     expect(decodeURIComponent(link)).toContain("건대 야장,37.541571,127.068386");
-    expect(decodeURIComponent(link)).toContain("국수집(가상),37.545860,127.071459");
+    expect(decodeURIComponent(link)).toContain("밤골국수(가상),37.545860,127.071459");
   });
 });

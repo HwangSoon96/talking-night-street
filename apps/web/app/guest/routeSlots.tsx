@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { Item, Message } from "@/app/_shared/api/types";
 import { WalkMap } from "@/app/_shared/map/WalkMap";
 import { SHOP_NAMES } from "@/app/_shared/ui";
-import { ALTERNATIVE_ACTION, kindWord, OTHER_HOUSES_NAME, REASON_SHORT } from "./copy";
+import { ALTERNATIVE_ACTION, OTHER_HOUSES_NAME, REASON_SHORT, shopNameOf } from "./copy";
 import { GoneDock } from "./GoneDock";
 import type { Alternative } from "./goneCard";
 import type { useGuestFlow } from "./useGuestFlow";
@@ -44,10 +44,7 @@ function reopenedTextOf(message: Message | undefined, shopId: string): string | 
 }
 
 export function reasonOf(message: Message | undefined, shopId: string): string | undefined {
-  const fact = message?.facts.find(
-    (entry) => entry.startsWith(`${shopId}.`) && !entry.endsWith(".open"),
-  );
-  return fact?.slice(shopId.length + 1);
+  return Object.keys(REASON_SHORT).find((reason) => message?.facts.includes(`${shopId}.${reason}`));
 }
 
 function failedFor(
@@ -68,7 +65,8 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
   const item = items.find((candidate) => candidate.id === view.shopId);
 
   if (view.kind === "way" && item) {
-    const routeClosed = flow.routeUnorderable && flow.route.variables?.to_shop === item.id;
+    const routed = flow.route.variables?.to_shop === item.id && !flow.route.isPending;
+    const routeClosed = flow.routeUnorderable && routed;
     return {
       map: (
         <WalkMap
@@ -88,6 +86,7 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
           reopenedText={reopenedTextOf(message, view.shopId)}
           routeFailed={flow.route.isError && !routeClosed}
           routeClosed={routeClosed}
+          routed={routed}
           onBack={onBack}
           onRoute={() => flow.recordRoute(item.id)}
           onRetryRoute={() => flow.recordRoute(item.id)}
@@ -101,7 +100,7 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
   const goneKind = SHOP_NAMES[view.shopId]?.kind ?? "any";
   const closed = {
     kind: goneKind,
-    name: kindWord(goneKind),
+    name: shopNameOf(view.shopId),
     status: (reason && REASON_SHORT[reason]) || "영업 끝",
   };
   return {

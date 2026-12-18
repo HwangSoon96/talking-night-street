@@ -37,7 +37,7 @@ async function runNight(host: Page, owner: Page, guest: Page) {
   await expect(guest.getByText("야장 쪽에 사람이 많아요")).toBeVisible();
   await guest.getByRole("button", { name: /술 마시고 따뜻한 국물/ }).click();
   await expect(guest.getByRole("button", { name: "분식 빼고 지우기" })).toBeVisible();
-  await guest.getByRole("button", { name: /한식집/ }).click();
+  await guest.getByRole("button", { name: /달밤한식당/ }).click();
   await expect(guest).toHaveURL(/shop=H/);
 
   await owner.bringToFront();
@@ -45,12 +45,12 @@ async function runNight(host: Page, owner: Page, guest: Page) {
   await expect(owner.getByRole("heading", { name: "간판을 껐어요" })).toBeVisible();
 
   await guest.bringToFront();
-  await expect(guest.getByRole("heading", { name: "국수집도 볼까요?" })).toBeVisible({
+  await expect(guest.getByRole("heading", { name: "밤골국수도 볼까요?" })).toBeVisible({
     timeout: 15_000,
   });
-  await guest.getByRole("button", { name: "국수집 보기" }).click();
-  await expect(guest.getByRole("button", { name: /분식집/ })).toHaveCount(0);
-  await guest.getByRole("button", { name: /국수집/ }).click();
+  await guest.getByRole("button", { name: "밤골국수 보기" }).click();
+  await expect(guest.getByRole("button", { name: /골목분식점/ })).toHaveCount(0);
+  await guest.getByRole("button", { name: /밤골국수/ }).click();
 
   const route = guest.getByRole("link", { name: "길 찾기" });
   await expect(route).toHaveAttribute("href", /map\.kakao\.com\/link\/by\/walk/);
@@ -82,7 +82,7 @@ test("ABC-01 T0부터 T7까지 초기화하고 두 번 반복한다", async ({ c
       await office.bringToFront();
       await office.goto("/office");
       await expect(
-        office.getByRole("heading", { name: "한식집이 놓친 손님을 국수집이 이어받았어요" }),
+        office.getByRole("heading", { name: "달밤한식당이 놓친 손님을 밤골국수가 이어받았어요" }),
       ).toBeVisible();
       await expect(office.getByText("1팀 중 1팀", { exact: true })).toBeVisible();
       await host.bringToFront();

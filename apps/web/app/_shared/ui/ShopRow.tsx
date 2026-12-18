@@ -4,10 +4,11 @@ import type { ReactNode } from "react";
 import * as m from "motion/react-m";
 import type { Item } from "@/app/_shared/api/types";
 import glass from "./glass.module.css";
+import { cueMark } from "./cue";
 import { Icon } from "./Icon";
 import { ShopMark } from "./ShopMark";
 import { ShopWindow } from "./ShopWindow";
-import { clockLabel, lastOrderLabel } from "./format";
+import { clockLabel, kindLabel, lastOrderLabel } from "./format";
 import styles from "./ShopRow.module.css";
 
 export function ShopList({
@@ -37,16 +38,18 @@ export function ShopRow({
   return (
     <m.li layout className={styles.item}>
       <button
+        {...cueMark(`shop-${item.id}`)}
         type="button"
         className={`${styles.row} ${leaving ? styles.dying : ""}`}
         onClick={onSelect}
       >
         <ShopMark shopId={item.id} kind={item.kind} lit labelled={false} className={styles.lamp} />
         <span className={styles.main}>
-          <b>
-            {item.name}
+          <b>{item.name}</b>
+          <span className={styles.kind}>
+            {kindLabel(item.kind)}
             {item.dalbit_voucher ? <span className={styles.gift}>상품권</span> : null}
-          </b>
+          </span>
           {item.perk}
         </span>
         <span className={styles.end}>
@@ -77,7 +80,7 @@ export function ClosedRow({
         <ShopWindow kind={kind} lit={false} labelled={false} />
         <span className={styles.main}>
           <b>{name}</b>
-          {note}
+          {`${kindLabel(kind)} · ${note}`}
         </span>
         <span className={styles.end}>
           <b>{status}</b>

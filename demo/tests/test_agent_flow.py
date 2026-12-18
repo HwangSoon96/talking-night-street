@@ -125,7 +125,7 @@ def test_A_03(demo, monkeypatch):
     assert len([i for i in reminders if "30분" in i["text"]]) == 1
     messages = call("agent/messages", headers=guest)["data"]
     card, = [i for i in messages["items"] if i["actions"]]
-    assert "국수집" in card["text"]
+    assert "밤골국수" in card["text"]
     body = write(message_id=card["message_id"], action="show_alternative")
     result = call("agent/respond", body, guest)["data"]
     assert result["fallback"]

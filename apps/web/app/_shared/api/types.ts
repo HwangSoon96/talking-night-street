@@ -57,6 +57,7 @@ export type ErrorCode =
   | "UNAUTHORIZED"
   | "INVALID_INVITE"
   | "INVALID_SHOP"
+  | "INVALID_SPACE"
   | "INVALID_TOKEN"
   | "DEVICE_IN_USE"
   | "ACTION_UNAVAILABLE"

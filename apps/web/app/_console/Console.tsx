@@ -76,13 +76,7 @@ export function Console({
 
   if (view === TOGETHER) {
     return snapshot && isHost ? (
-      <Together
-        snapshot={snapshot}
-        now={now}
-        creatingSpace={creatingSpace}
-        onNewSpace={onNewSpace}
-        onDoor={() => void setView(null)}
-      />
+      <Together snapshot={snapshot} now={now} onDoor={() => void setView(null)} />
     ) : (
       <main className={styles.waiting} aria-label="시연 조작판">
         {isHost ? (
@@ -93,11 +87,6 @@ export function Console({
       </main>
     );
   }
-
-  const openTogether = () => {
-    void setView(TOGETHER);
-    if (!isHost && !creatingSpace) onStart();
-  };
 
   if (!desktop) {
     return (
@@ -110,9 +99,6 @@ export function Console({
 
   return (
     <div className={styles.door}>
-      <button type="button" className={styles.panelToggle} onClick={openTogether}>
-        한 번에 보기
-      </button>
       {phone}
       <DoorJoin />
     </div>

@@ -103,7 +103,7 @@ async function pledge() {
 
 async function act(action: SceneAction, epoch: number): Promise<number> {
   const step = (name: Step) => send("host", "POST", "/demo/step", { epoch, step: name });
-  const link = (name: "select" | "route", shopId: string) =>
+  const link = (name: "select" | "route" | "arrive", shopId: string) =>
     send("guest", "POST", "/link", { epoch, step: name, from: GUEST_FROM, to_shop: shopId });
   switch (action) {
     case "reset": {
@@ -127,7 +127,14 @@ async function act(action: SceneAction, epoch: number): Promise<number> {
     case "guestGoesElsewhere":
       await link("select", ALTERNATIVE_SHOP);
       return (await link("route", ALTERNATIVE_SHOP)).epoch;
+    case "guestArrives":
+      return (await link("arrive", ALTERNATIVE_SHOP)).epoch;
   }
+}
+
+export async function arriveAfterWalking(): Promise<Envelope<Snapshot>> {
+  await changeShop("open");
+  return send<Snapshot>("host", "GET", "/demo/state");
 }
 
 export async function playScene(id: SceneId): Promise<Envelope<Snapshot>> {

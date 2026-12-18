@@ -2830,6 +2830,19 @@
           "shop": {
             "$ref": "#/components/schemas/Shop"
           },
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night"
+          },
+          "candidate_nights": {
+            "items": {
+              "type": "string",
+              "format": "date"
+            },
+            "type": "array",
+            "title": "Candidate Nights"
+          },
           "cost": {
             "$ref": "#/components/schemas/Cost"
           },
@@ -2913,6 +2926,8 @@
         "type": "object",
         "required": [
           "shop",
+          "night",
+          "candidate_nights",
           "cost",
           "candidate",
           "pledge",

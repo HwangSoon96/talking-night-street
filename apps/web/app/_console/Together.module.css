@@ -42,7 +42,7 @@
   background: #fff;
 }
 
-.track > :is(button, a) {
+.track > button {
   display: grid;
   place-items: center;
   min-height: 48px;
@@ -76,6 +76,17 @@
   text-align: center;
 }
 
+.turn {
+  display: inline-block;
+  margin-right: 10px;
+  padding: 3px 13px;
+  border-radius: 18px;
+  background: #111217;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 650;
+}
+
 .tabs {
   display: none;
 }
@@ -90,12 +101,24 @@
   margin-top: 10px;
 }
 
+.stage[data-office] {
+  grid-template-columns: minmax(0, 1066px);
+}
+
 .stage[data-tablet] {
   grid-template-columns: auto auto;
   align-items: center;
 }
 
 .stage[data-tablet] .mid {
+  display: none;
+}
+
+.stage[data-tablet][data-counter] .mid {
+  display: block;
+}
+
+.stage[data-tablet][data-counter] .owner {
   display: none;
 }
 
@@ -154,59 +177,8 @@
   }
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 40;
-  background: rgb(10 16 50 / 0.55);
-}
-
-.dialog {
-  --ink: #111217;
-  --cardInk: #111217;
-  --btn: #111217;
-  --btnInk: #fff;
-  --rim: rgb(17 18 23 / 0.35);
-  --glass: #fff;
-  position: fixed;
-  z-index: 41;
-  top: 50%;
-  left: 50%;
-  width: min(560px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  padding: 28px;
-  overflow-y: auto;
-  border-radius: 32px;
-  background: #fff;
-  color: #111217;
-  translate: -50% -50%;
-}
-
-.dialogTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
-
-.dialogTitle {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
-}
-
-.close {
-  min-width: 68px;
-  min-height: 48px;
-  border-radius: 24px;
-  box-shadow: inset 0 0 0 1.5px currentColor;
-  font-size: 16px;
-  font-weight: 650;
-  text-align: center;
-}
-
 @media (max-width: 1000px) {
-  .track > :is(button, a) {
+  .track > button {
     padding: 6px 13px;
   }
 }

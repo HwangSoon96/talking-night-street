@@ -1,13 +1,16 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import type { Item } from "@/app/_shared/api/types";
 import { routeMeters, walkLink } from "@/app/_shared/map/walk-link";
+import { openedByConsole } from "@/app/_shared/map/walkWindow";
 import {
   AlleySays,
   Button,
   ButtonLink,
   ButtonRow,
   clockLabel,
+  cueMark,
   josa,
   ShopMark,
 } from "@/app/_shared/ui";
@@ -24,6 +27,7 @@ export function WayDock({
   reopenedText,
   routeFailed,
   routeClosed,
+  routed,
   onBack,
   onRoute,
   onRetryRoute,
@@ -35,10 +39,17 @@ export function WayDock({
   reopenedText: string | null;
   routeFailed: boolean;
   routeClosed: boolean;
+  routed: boolean;
   onBack: () => void;
   onRoute: () => void;
   onRetryRoute: () => void;
 }) {
+  const href = walkLink(from, item.id);
+  const startWalking = (event: MouseEvent) => {
+    const opensBehind = event.metaKey || event.ctrlKey;
+    if (!opensBehind && openedByConsole({ href, shopId: item.id })) event.preventDefault();
+    onRoute();
+  };
   return (
     <div className={styles.routeCard}>
       <div className={styles.hd}>
@@ -58,7 +69,7 @@ export function WayDock({
       />
       {item.perk ? (
         <p data-speak>
-          도착하시면 {josa(item.perk, "을", "를")} 드려요.
+          가게 계산대의 QR을 찍으면 {josa(item.perk, "을", "를")} 드려요.
           {item.dalbit_voucher ? " 달빛상품권도 쓸 수 있어요." : ""}
         </p>
       ) : null}
@@ -81,10 +92,11 @@ export function WayDock({
             </Button>
           ) : (
             <ButtonLink
-              href={walkLink(from, item.id)}
+              {...cueMark(routed ? "routed" : "route")}
+              href={href}
               target="_blank"
               rel="noopener"
-              onClick={onRoute}
+              onClick={startWalking}
             >
               길 찾기
             </ButtonLink>

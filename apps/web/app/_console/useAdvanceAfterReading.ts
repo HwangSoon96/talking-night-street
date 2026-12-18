@@ -1,30 +1,32 @@
-import { useEffect, useEffectEvent, type RefObject } from "react";
-import { SAVED_PLEDGE_SELECTOR } from "@/app/owner/_pledge/savedPledgeMark";
+import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 
-export const READING_MS = 10_000;
 const CHECK_MS = 250;
-const OWNER_FRAME_SELECTOR = '[data-beam="owner"] iframe';
 const DIALOG_SELECTOR = '[role="dialog"]';
 const TOUCHES = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
 
-function isReadingSavedPledge(ownerPage: Document | null): boolean {
+function isReading(page: Document | null, selector: string): boolean {
   return (
     !document.hidden &&
     !document.querySelector(DIALOG_SELECTOR) &&
-    Boolean(ownerPage?.querySelector(SAVED_PLEDGE_SELECTOR)) &&
-    !ownerPage?.querySelector(DIALOG_SELECTOR)
+    Boolean(page?.querySelector(selector)) &&
+    !page?.querySelector(DIALOG_SELECTOR)
   );
 }
 
 export function useAdvanceAfterReading({
   stage,
   enabled,
+  selector,
+  readingMs,
   onAdvance,
 }: {
   stage: RefObject<HTMLElement | null>;
   enabled: boolean;
+  selector: string;
+  readingMs: number;
   onAdvance: () => void;
-}) {
+}): number | null {
+  const [progress, setProgress] = useState<number | null>(null);
   const advance = useEffectEvent(onAdvance);
 
   useEffect(() => {
@@ -43,17 +45,26 @@ export function useAdvanceAfterReading({
       restart();
     };
     const timer = window.setInterval(() => {
-      const frame = stage.current?.querySelector<HTMLIFrameElement>(OWNER_FRAME_SELECTOR);
-      const ownerPage = frame?.contentDocument ?? null;
-      if (ownerPage !== watched) watch(ownerPage);
-      if (!isReadingSavedPledge(ownerPage)) restart();
-      if (Date.now() - readingSince < READING_MS) return;
+      const frame = stage.current?.querySelector<HTMLIFrameElement>(`[data-beam="owner"] iframe`);
+      const phonePage = frame?.contentDocument ?? null;
+      if (phonePage !== watched) watch(phonePage);
+      if (!isReading(phonePage, selector)) {
+        restart();
+        setProgress(null);
+        return;
+      }
+      const passed = Math.min(1, (Date.now() - readingSince) / readingMs);
+      setProgress(passed);
+      if (passed < 1) return;
       window.clearInterval(timer);
       advance();
     }, CHECK_MS);
     return () => {
       window.clearInterval(timer);
       watch(null);
+      setProgress(null);
     };
-  }, [stage, enabled]);
+  }, [stage, enabled, selector, readingMs]);
+
+  return progress;
 }

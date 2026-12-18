@@ -10,6 +10,7 @@ import {
   Small,
   Subhead,
   clockLabel,
+  cueMark,
   josa,
   wonLabel,
   type FactRow,
@@ -126,7 +127,13 @@ export function LookDock({
       <Button onClick={onBack} disabled={saving}>
         고치기
       </Button>
-      <Button variant="main" pending={saving} pendingLabel="저장하고 있어요" onClick={onSave}>
+      <Button
+        {...cueMark("save")}
+        variant="main"
+        pending={saving}
+        pendingLabel="저장하고 있어요"
+        onClick={onSave}
+      >
         저장할게요
       </Button>
     </ButtonRow>

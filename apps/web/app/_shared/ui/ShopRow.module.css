@@ -92,6 +92,10 @@
   line-height: 1.4;
 }
 
+.kind {
+  display: block;
+}
+
 .end {
   text-align: right;
 }
@@ -153,7 +157,7 @@
 }
 
 .dying .lamp {
-  animation: die 1.1s steps(1) both;
+  animation: die 0.65s steps(1) both;
 }
 
 @keyframes die {

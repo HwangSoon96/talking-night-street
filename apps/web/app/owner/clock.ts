@@ -16,6 +16,10 @@ export function minutesUntilLastOrder(now: string, lastOrder: string): number {
   return Math.max(0, hour * 60 + minute - seoulParts(now).minuteOfDay);
 }
 
+export function dateOf(now: string): string {
+  return seoulParts(now).date;
+}
+
 export function nightOf(now: string): string {
   const { shifted, date } = seoulParts(now);
   if (shifted.getUTCHours() >= NIGHT_STARTS_AT_HOUR) return date;

@@ -36,7 +36,7 @@ describe("openShopCounts: 시간대별 주문 가능한 가게 수", () => {
 });
 
 describe("shopOpenWindows: 가게별로 켜진 칸", () => {
-  it("국수집은 10시부터 11시 30분 칸까지 켜져 있다", () => {
+  it("밤골국수는 10시부터 11시 30분 칸까지 켜져 있다", () => {
     const night = shopOpenWindows(NIGHT_TIMELINE).find((row) => row.id === "N");
     expect(night?.windows.filter(Boolean)).toHaveLength(10);
     expect(night?.windows.slice(-2)).toEqual([false, false]);

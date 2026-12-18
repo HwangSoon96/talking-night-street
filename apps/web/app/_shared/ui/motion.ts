@@ -21,7 +21,7 @@ export function soft(progress: number): number {
 }
 
 export const TEXT_SWAP_VT_SECONDS = 0.22;
-export const SKY_SWAP_VT_SECONDS = 0.6;
+export const SKY_SWAP_VT_SECONDS = 0.35;
 
 export const SWAP_EXIT = { duration: 0.1, ease: "easeOut" } as const;
 

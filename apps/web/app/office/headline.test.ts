@@ -9,12 +9,12 @@ function withArrivalAt(at: string) {
 
 describe("alleySays: 골목의 한마디", () => {
   it("놓친 손님을 다른 가게가 이어받았으면 그대로 말한다", () => {
-    expect(alleySays(reportOf()).title).toBe("한식집이 놓친 손님을 국수집이 이어받았어요");
+    expect(alleySays(reportOf()).title).toBe("달밤한식당이 놓친 손님을 밤골국수가 이어받았어요");
   });
 
   it("놓친 지 1분이 안 되어 도착했으면 0분 뒤라고 적지 않는다", () => {
     const says = alleySays(reportOf({ timeline: withArrivalAt("2026-12-25T22:41:20+09:00") }));
-    expect(says.sub).toMatch(/^그 손님은 1분 안에 국수집에 도착했어요/);
+    expect(says.sub).toMatch(/^그 손님은 1분 안에 밤골국수에 도착했어요/);
   });
 
   it("놓친 손님이 여러 팀이면 누가 어디로 갔는지 짝짓지 않고 합계로 말한다", () => {

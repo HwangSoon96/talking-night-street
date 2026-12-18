@@ -23,6 +23,21 @@ export function guideStatus(state: MockState): GuideStatus {
   return "active";
 }
 
+function likeness(shop: ShopRecord, lost: ShopRecord | undefined) {
+  if (!lost) return { sameKind: 0, sharedTags: 0 };
+  return {
+    sameKind: Number(shop.kind === lost.kind),
+    sharedTags: shop.tags.filter((tag) => lost.tags.includes(tag)).length,
+  };
+}
+
+export function recommendationFacts(shop: ShopRecord, lost: ShopRecord): string[] {
+  if (shop.kind === lost.kind) return [`${shop.id}.same_kind`];
+  const shared = lost.tags.filter((tag) => shop.tags.includes(tag));
+  if (shared.length === 0) return [`${shop.id}.most_time`];
+  return shared.map((tag) => `${shop.id}.shared_${tag}`);
+}
+
 export function matchesKind(shop: ShopRecord, kind: string): boolean {
   return kind === "any" || kind === shop.kind || shop.tags.includes(kind);
 }
@@ -58,7 +73,17 @@ export function buildGuide(state: MockState, query: GuideQuery): Guide {
           )
           .map((shop) => toItem(state, shop, walk))
       : [];
-  items.sort((a, b) => b.margin_min - a.margin_min || a.id.localeCompare(b.id));
+  const lost = shopList(state).find((shop) => shop.id === query.excludeId);
+  const likenessOf = (item: Item) => likeness(state.shops[item.id], lost);
+  items.sort((a, b) => {
+    const [left, right] = [likenessOf(a), likenessOf(b)];
+    return (
+      right.sameKind - left.sameKind ||
+      right.sharedTags - left.sharedTags ||
+      b.margin_min - a.margin_min ||
+      a.id.localeCompare(b.id)
+    );
+  });
   return {
     status,
     from: query.from,

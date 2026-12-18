@@ -1,6 +1,7 @@
 export { AlleyIcon, AlleyMark, type MarkSize, type Speaking } from "./AlleyIcon";
 export { AlleySays } from "./AlleySays";
 export { Button, ButtonLink, ButtonRow, type ButtonProps, type ButtonVariant } from "./Button";
+export { CUE_ATTRIBUTE, cueMark, type Cue } from "./cue";
 export { ConfirmSheet } from "./ConfirmSheet";
 export { Facts, type FactRow } from "./Facts";
 export { FoodChips, type FoodOption } from "./FoodChips";
@@ -32,5 +33,14 @@ export { SHARED_ELEMENT, soft, type Entrance } from "./motion";
 export { useScreenKind, type ScreenKind } from "./useScreenLayout";
 export { Why, type WhyRow } from "./Why";
 export { useCopy } from "./useCopy";
-export { clockLabel, josa, kindLabel, lastOrderLabel, SHOP_NAMES, wonLabel } from "./format";
+export {
+  clockLabel,
+  josa,
+  kindLabel,
+  lastOrderLabel,
+  OPEN_ENDED_WON,
+  SHOP_NAMES,
+  wonLabel,
+  wonRangeLabel,
+} from "./format";
 export { contrast, skyColors, skyTimeOf, skyVars, type SkyTime, type Weather } from "./sky";

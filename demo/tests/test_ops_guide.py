@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from api.ops.guide import ShopInfo, ShopState, build_guide, search_result, unmet_kind_after_change
+from api.ops.guide import (ShopInfo, ShopState, build_guide, recommendation_facts, search_result,
+                           unmet_kind_after_change)
 from core import schemas
 from core.samples import NIGHT, CASES, FakeNight
 from core.ports import Ctx
@@ -102,3 +103,29 @@ def test_full_noodle_with_open_same_kind_is_not_unmet():
 
 def test_reopening_is_never_unmet():
     assert unmet_kind_after_change("H", "open", shops=SHOPS, guide_args=guide_args(states())) is None
+
+
+def alternatives_to(shop_id, shops, last_orders):
+    return [i["id"] for i in guide(
+        shops=shops, states={sid: ShopState("open", NOW) for sid in shops},
+        night=dict(OPERATING, confirmed_ids=list(shops)), exclude_id=shop_id,
+        pledges=[dict(shop_id=sid, last_order=at, perk=None) for sid, at in last_orders.items()],
+    )["items"]]
+
+
+def test_alternative_prefers_same_kind_then_shared_tags_then_margin():
+    shops = dict(SHOPS, K=ShopInfo("K", "한식집2", "korean", (), False))
+    last_orders = {"H": "23:30", "K": "23:00", "N": "23:10", "C": "23:50", "S": "23:40"}
+    assert alternatives_to("H", shops, last_orders) == ["K", "N", "C", "S"]
+
+
+def test_list_without_a_lost_shop_stays_sorted_by_margin():
+    late_cafe = [dict(p, last_order="23:50") if p["shop_id"] == "C" else p for p in pledges()]
+    assert guide(pledges=late_cafe)["items"][0]["id"] == "C"
+
+
+def test_recommendation_facts_name_the_rule_that_ranked_the_shop():
+    other_korean = ShopInfo("K", "한식집2", "korean", ("해장",), False)
+    assert recommendation_facts(other_korean, SHOPS["H"]) == ["K.same_kind"]
+    assert recommendation_facts(SHOPS["N"], SHOPS["H"]) == ["N.shared_따뜻한 국물", "N.shared_해장"]
+    assert recommendation_facts(SHOPS["C"], SHOPS["H"]) == ["C.most_time"]

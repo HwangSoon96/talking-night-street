@@ -6,6 +6,7 @@ import {
   AlleySays,
   Button,
   ButtonRow,
+  cueMark,
   josa,
   RetryNotice,
   ShopMark,
@@ -89,6 +90,11 @@ export function GoneDock({
           <AlleySays title={card.title} sub={card.sub} focusOnChange />
         </div>
       </div>
+      {card.why ? (
+        <p className={styles.why} data-speak>
+          <b>추천한 이유</b> {card.why}
+        </p>
+      ) : null}
       {card.suggested && !dismissed ? (
         <Tiles
           walkMin={walkMin}
@@ -108,6 +114,7 @@ export function GoneDock({
           )}
           {card.showLabel ? (
             <Button
+              {...cueMark("alternative")}
               variant="main"
               pending={showing}
               pendingLabel="불러오는 중이에요"

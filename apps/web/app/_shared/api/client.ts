@@ -18,13 +18,13 @@ export class ApiError extends Error {
   }
 }
 
-const rejectedTokens = new WeakMap<ApiError, string>();
-
-export function rejectedTokenOf(error: ApiError): string | undefined {
-  return rejectedTokens.get(error);
-}
-
 export type Credentials = { spaceId: string; deviceId: string; token: string };
+
+const rejectedCredentials = new WeakMap<ApiError, Credentials>();
+
+export function rejectedCredentialsOf(error: ApiError): Credentials | undefined {
+  return rejectedCredentials.get(error);
+}
 
 type RequestOptions = { body?: unknown; credentials?: Credentials; signal?: AbortSignal };
 
@@ -104,7 +104,7 @@ export async function request<T>(
     });
     if (!response.ok) {
       const error = await toApiError(response);
-      if (options.credentials) rejectedTokens.set(error, options.credentials.token);
+      if (options.credentials) rejectedCredentials.set(error, options.credentials);
       throw error;
     }
     return await readEnvelope<T>(response);

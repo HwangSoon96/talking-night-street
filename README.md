@@ -154,7 +154,7 @@ Remove-Item Env:RUN_CLAUDE_TEST
 수집 명령과 실제 적재 기록은 [`demo/data/manifest.json`](demo/data/manifest.json)과 [B 연결 안내](docs/ops-integration.md#5-서버-적재-기록-2026-12-18-b) 5장에 있습니다.
 
 지도: © OpenStreetMap contributors · 실시간 도시데이터: 서울특별시·KT
-시연 점포(국수집·분식집·카페·한식집)는 가상 점포이며 실제 점포와 무관합니다.
+시연 점포(밤골국수·골목분식점·늦은밤카페·달밤한식당)는 가상 점포이며 실제 점포와 무관합니다.
 
 ## 개발 기록
 

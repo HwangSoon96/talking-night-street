@@ -40,6 +40,27 @@
   border-radius: 34px;
 }
 
+.inviting {
+  outline: 4px solid currentColor;
+  outline-offset: 4px;
+  animation: invite 1.2s ease-out 3;
+}
+
+@keyframes invite {
+  from {
+    box-shadow: 0 0 0 4px currentColor;
+  }
+  to {
+    box-shadow: 0 0 0 20px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inviting {
+    animation: none;
+  }
+}
+
 .more {
   font-size: 17px;
   font-weight: 600;

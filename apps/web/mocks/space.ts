@@ -6,6 +6,7 @@ import {
   invalidInput,
   invalidInvite,
   invalidShop,
+  invalidSpace,
   invalidToken,
   unauthorized,
 } from "./errors";
@@ -62,7 +63,8 @@ export function authenticate(state: MockState, headers: Headers): Auth {
   const known: Token | undefined = state.tokens[token];
   const spaceId = headers.get("x-space-id");
   if (!token) throw unauthorized();
-  if (!known || (spaceId && state.space && spaceId !== state.space)) throw invalidToken();
+  if (spaceId && spaceId !== state.space) throw invalidSpace();
+  if (!known) throw invalidToken();
   return {
     token,
     role: known.role,
@@ -90,8 +92,9 @@ export function joinSpace(
   const shopId = body.shop_id === undefined || body.shop_id === null ? null : String(body.shop_id);
   if ((role === "owner") !== (shopId !== null)) throw invalidShop();
   if (shopId !== null && !SHOP_ORDER.includes(shopId)) throw invalidShop();
+  if (!state.space || String(body.invite).split(".")[0] !== state.space) throw invalidSpace();
   const expected = expectedInvite(state, role, shopId);
-  if (!state.space || !expected || body.invite !== expected) throw invalidInvite();
+  if (!expected || body.invite !== expected) throw invalidInvite();
   const deviceKey = `${device}|${role}`;
   if (deviceKey in state.devices && state.devices[deviceKey] !== shopId) throw deviceInUse();
   state.devices[deviceKey] = shopId;

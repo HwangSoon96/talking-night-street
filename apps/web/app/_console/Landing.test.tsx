@@ -107,7 +107,6 @@ describe("넓은 화면의 첫 화면", () => {
       await screen.findByRole("complementary", { name: "휴대폰으로 함께 보기" }),
     ).toBeVisible();
     expect(screen.getByRole("img", { name: "휴대폰으로 함께 보기 QR" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "한 번에 보기" })).toBeInTheDocument();
     expect(screen.queryByText("시연 조작판 열기")).not.toBeInTheDocument();
   });
 
@@ -118,6 +117,29 @@ describe("넓은 화면의 첫 화면", () => {
     const aside = await screen.findByRole("complementary", { name: "휴대폰으로 함께 보기" });
     expect(within(aside).getByText(/손님 화면이 열려요/)).toBeInTheDocument();
   });
+});
+
+describe("넓은 화면의 대답", () => {
+  const replies = () =>
+    within(screen.getByRole("list", { name: "대답 고르기" }))
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+
+  it("같은 화면으로 가는 손님과 사장님을 하나로 묻고, 되물을 때도 그대로다", async () => {
+    setScreenWidth(1440);
+    const { user } = renderApp(<Landing />);
+    await screen.findByRole("heading", { name: /화양사거리 골목이에요/ });
+    expect(replies()).toEqual([
+      "오늘 밤 골목을 보여 주세요",
+      "상인회 기록만 볼게요",
+      "골목이 말을 해요?",
+    ]);
+    expect(screen.queryByRole("button", { name: "한 번에 보기" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "골목이 말을 해요?" }));
+    await screen.findByRole("heading", { name: /알려 준 것만 말해요/ }, TALK_WAIT);
+    expect(replies()).toEqual(["오늘 밤 골목을 보여 주세요", "상인회 기록만 볼게요"]);
+  }, 15_000);
 });
 
 describe("골목과 나누는 첫 대화", () => {
@@ -206,6 +228,49 @@ describe("골목과 나누는 첫 대화", () => {
     await user.click(within(alert).getByRole("button", { name: "다시 보내기" }));
     await waitFor(() => expect(window.location.pathname).toBe("/office"), TALK_WAIT);
   }, 15_000);
+});
+
+describe("서버에서 사라진 공간이 브라우저에 남아 있을 때", () => {
+  const closedSpace = {
+    spaceId: "gone",
+    guestInvite: "gone.guest",
+    ownerInvites: { N: "gone.N", S: "gone.S", C: "gone.C", H: "gone.H" },
+    officeInvite: "gone.office",
+    sessions: { host: { token: "gone-host", shopId: null } },
+  };
+
+  it("상인회를 고르면 새 공간을 만들어 상인회로 들어간다", async () => {
+    setScreenWidth(1440);
+    const { user } = renderApp(<Landing />, { session: closedSpace });
+    await user.click(await screen.findByRole("button", { name: "상인회 기록만 볼게요" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/office"), TALK_WAIT);
+    expect(mockState().space).not.toBeNull();
+    expect(useSession.getState().spaceId).toBe(mockState().space);
+    expect(useSession.getState().officeInvite).toBe(mockState().officeInvite);
+  }, 15_000);
+
+  it("골목을 보여 달라고 하면 새 공간을 만들어 한 번에 보기로 들어간다", async () => {
+    setScreenWidth(1440);
+    const { user } = renderApp(<Landing />, { session: closedSpace });
+    await user.click(await screen.findByRole("button", { name: "오늘 밤 골목을 보여 주세요" }));
+    await waitFor(() => expect(window.location.search).toBe("?view=together"), TALK_WAIT);
+    expect(mockState().space).not.toBeNull();
+    expect(useSession.getState().spaceId).toBe(mockState().space);
+    expect(screen.queryByText("밤의 상태를 불러오지 못했어요.")).not.toBeInTheDocument();
+  }, 15_000);
+
+  it("서버가 잠시 고장 난 것이면 공간을 버리지 않는다", async () => {
+    setScreenWidth(400);
+    server.use(
+      http.get(`${API}/demo/state`, () =>
+        HttpResponse.json({ code: "HTTP_ERROR", message: "x" }, { status: 503 }),
+      ),
+    );
+    const { user } = renderApp(<Landing />, { session: closedSpace });
+    await user.click(await screen.findByText("시연 조작판 열기"));
+    expect(await screen.findByText("밤의 상태를 불러오지 못했어요.")).toBeInTheDocument();
+    expect(useSession.getState().spaceId).toBe("gone");
+  });
 });
 
 describe("시연 조작판", () => {
@@ -429,7 +494,7 @@ describe("참여 QR", () => {
     expect(first).toContain(`space=${spaceId}`);
     expect(first).toContain(`invite=${ownerInvites?.N}`);
     expect(first).not.toContain(`invite=${guestInvite}`);
-    await user.click(screen.getByRole("radio", { name: /분식집/ }));
+    await user.click(screen.getByRole("radio", { name: /골목분식점/ }));
     const second = screen.getByTestId("join-address").textContent ?? "";
     expect(second).toContain("/owner?shop=S");
     expect(second).toContain(`invite=${ownerInvites?.S}`);
@@ -458,7 +523,7 @@ describe("참여 QR", () => {
     expect(screen.getByTestId("join-address").textContent).toContain("/owner?");
     await user.click(screen.getByRole("tab", { name: "도착용" }));
     expect(screen.getByTestId("join-address").textContent).toContain("/v/qr-N?");
-    await user.click(screen.getByRole("radio", { name: /분식집/ }));
+    await user.click(screen.getByRole("radio", { name: /골목분식점/ }));
     expect(screen.getByTestId("join-address").textContent).toContain("/v/qr-S?");
   });
 

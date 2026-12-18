@@ -7,10 +7,12 @@ import styles from "./GuideStand.module.css";
 
 export function GuideStand({
   arriving,
+  inviting,
   phoneOff,
   onScan,
 }: {
   arriving: boolean;
+  inviting: boolean;
   phoneOff: boolean;
   onScan: (address: string) => void;
 }) {
@@ -29,7 +31,7 @@ export function GuideStand({
     : guestJoinAddress(spaceId, invite);
   return (
     <section className={styles.column}>
-      <h2 className={styles.name}>{arriving ? `${shopName} 문 앞 QR` : "야장 식당의 안내 QR"}</h2>
+      <h2 className={styles.name}>{arriving ? `${shopName} 계산대 QR` : "야장 식당의 안내 QR"}</h2>
       <div className={styles.stand} style={skyVars("night", "sun")}>
         <p className={styles.lead}>
           {arriving ? (
@@ -48,7 +50,7 @@ export function GuideStand({
         </p>
         <button
           type="button"
-          className={styles.scan}
+          className={`${styles.scan} ${inviting ? styles.inviting : ""}`}
           data-beam="stand"
           disabled={phoneOff}
           aria-label="QR을 찍은 것처럼 손님 화면 열기"
@@ -58,7 +60,7 @@ export function GuideStand({
         </button>
         <p className={styles.more}>
           {arriving ? (
-            "사장님께 화면을 보여 주세요."
+            "찍은 화면을 사장님께 보여 주세요."
           ) : (
             <>
               지금 주문할 수 있는
