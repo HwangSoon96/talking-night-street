@@ -15,6 +15,7 @@ export const unauthorized = (message = "unknown token") =>
   new MockError(401, "UNAUTHORIZED", message);
 export const invalidInvite = () => new MockError(403, "INVALID_INVITE", "INVALID_INVITE");
 export const invalidShop = () => new MockError(400, "INVALID_SHOP", "INVALID_SHOP");
+export const invalidSpace = () => new MockError(403, "INVALID_SPACE", "INVALID_SPACE");
 export const invalidToken = () => new MockError(403, "INVALID_TOKEN", "INVALID_TOKEN");
 export const deviceInUse = () => new MockError(409, "DEVICE_IN_USE", "DEVICE_IN_USE");
 export const forbidden = (role: string) =>

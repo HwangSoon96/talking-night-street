@@ -230,6 +230,49 @@ describe("골목과 나누는 첫 대화", () => {
   }, 15_000);
 });
 
+describe("서버에서 사라진 공간이 브라우저에 남아 있을 때", () => {
+  const closedSpace = {
+    spaceId: "gone",
+    guestInvite: "gone.guest",
+    ownerInvites: { N: "gone.N", S: "gone.S", C: "gone.C", H: "gone.H" },
+    officeInvite: "gone.office",
+    sessions: { host: { token: "gone-host", shopId: null } },
+  };
+
+  it("상인회를 고르면 새 공간을 만들어 상인회로 들어간다", async () => {
+    setScreenWidth(1440);
+    const { user } = renderApp(<Landing />, { session: closedSpace });
+    await user.click(await screen.findByRole("button", { name: "상인회 기록만 볼게요" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/office"), TALK_WAIT);
+    expect(mockState().space).not.toBeNull();
+    expect(useSession.getState().spaceId).toBe(mockState().space);
+    expect(useSession.getState().officeInvite).toBe(mockState().officeInvite);
+  }, 15_000);
+
+  it("골목을 보여 달라고 하면 새 공간을 만들어 한 번에 보기로 들어간다", async () => {
+    setScreenWidth(1440);
+    const { user } = renderApp(<Landing />, { session: closedSpace });
+    await user.click(await screen.findByRole("button", { name: "오늘 밤 골목을 보여 주세요" }));
+    await waitFor(() => expect(window.location.search).toBe("?view=together"), TALK_WAIT);
+    expect(mockState().space).not.toBeNull();
+    expect(useSession.getState().spaceId).toBe(mockState().space);
+    expect(screen.queryByText("밤의 상태를 불러오지 못했어요.")).not.toBeInTheDocument();
+  }, 15_000);
+
+  it("서버가 잠시 고장 난 것이면 공간을 버리지 않는다", async () => {
+    setScreenWidth(400);
+    server.use(
+      http.get(`${API}/demo/state`, () =>
+        HttpResponse.json({ code: "HTTP_ERROR", message: "x" }, { status: 503 }),
+      ),
+    );
+    const { user } = renderApp(<Landing />, { session: closedSpace });
+    await user.click(await screen.findByText("시연 조작판 열기"));
+    expect(await screen.findByText("밤의 상태를 불러오지 못했어요.")).toBeInTheDocument();
+    expect(useSession.getState().spaceId).toBe("gone");
+  });
+});
+
 describe("시연 조작판", () => {
   it("단계 띠에서 지금 단계를 알리고 그 단계에 맞는 버튼만 보인다", async () => {
     const { user } = await openConsole();

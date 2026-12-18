@@ -341,7 +341,10 @@ describe("참여(join) 규칙", () => {
     expect(join(h, { invite: ownerInvites.N, role: "owner", shop_id: "H" })).toMatchObject(denied);
     expect(join(h, { invite: guestInvite, role: "office" })).toMatchObject(denied);
     expect(join(h, { invite: officeInvite, role: "guest" })).toMatchObject(denied);
-    expect(join(h, { invite: "wrong", role: "guest" })).toMatchObject(denied);
+    expect(join(h, { invite: "gone.guest", role: "guest" })).toMatchObject({
+      status: 403,
+      body: { code: "INVALID_SPACE" },
+    });
   });
 
   it("역할에 맞는 초대 코드면 참여하고 같은 기기가 같은 가게로 다시 들어와도 된다", () => {

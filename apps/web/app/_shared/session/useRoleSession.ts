@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ApiError, request } from "@/app/_shared/api/client";
 import { observeEpoch } from "@/app/_shared/api/epochGuard";
 import type { Joined, Role } from "@/app/_shared/api/types";
-import { joinOneAtATime, readSharedSession } from "./sharedSession";
+import { forgetClosedSpace, joinOneAtATime, readSharedSession } from "./sharedSession";
 import { DEMO_OWNER_SHOP, inviteFor, useSession, type InviteBook, type RoleSession } from "./store";
 
 type Status = "joining" | "ready" | "missing" | "failed";
@@ -136,7 +136,10 @@ export function useRoleSession(
     if (decision === "ready" || decision === "missing") return;
     join(queryClient, decision).then(
       () => window.history.replaceState(window.history.state, "", withoutJoinParams()),
-      (error: unknown) => setFailure({ runKey, expired: isRejectedInvite(error) }),
+      (error: unknown) => {
+        forgetClosedSpace(error);
+        setFailure({ runKey, expired: isRejectedInvite(error) });
+      },
     );
   }, [queryClient, decision, runKey]);
 
