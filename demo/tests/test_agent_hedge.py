@@ -58,3 +58,23 @@ def test_meta_talk_about_evidence_is_rejected():
     bad = '"걸어서 8분 거리"라는 정보는 확인된 내용이라 그대로 전해드릴게요. 국수집 주문 가능 여부는 말씀드릴 수 없어요.'
     assert validation(bad, source)["reason"] == "meta_talk"
     assert validation("걸어서 8분 거리 국수집에서 주문하실 수 있어요.", source)["reason"] == "accepted"
+
+
+def test_early_failure_returns_without_extra_call():
+    class Flaky(Model):
+        async def ainvoke(self, messages):
+            self.calls += 1
+            raise RuntimeError("529")
+    model = Flaky([])
+    with pytest.raises(RuntimeError):
+        run(hedged(model, [], 1, delay=0.5))
+    assert model.calls == 1
+
+
+def test_both_failing_raise():
+    class Broken(Model):
+        async def ainvoke(self, messages):
+            self.calls += 1
+            raise RuntimeError("down")
+    with pytest.raises(RuntimeError):
+        run(hedged(Broken([]), [], 1, delay=0.5))

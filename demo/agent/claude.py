@@ -41,24 +41,35 @@ def briefer():
 
 
 async def hedged(model, messages, total, delay=HEDGE_SECONDS):
-    tasks = {asyncio.create_task(model.ainvoke(messages))}
+    tasks, failure = set(), None
+
+    def launch():
+        tasks.add(asyncio.create_task(model.ainvoke(messages)))
+
+    launch()
+    spare = total > delay
     try:
         async with asyncio.timeout(total):
-            done, _ = await asyncio.wait(tasks, timeout=min(delay, total))
-            if not done:
-                event("hedge", after_ms=int(delay * 1000))
-                tasks.add(asyncio.create_task(model.ainvoke(messages)))
-            failure = None
             while tasks:
-                done, tasks = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
-                for task in done:
-                    if task.exception() is None:
-                        return task.result()
-                    failure = task.exception()
+                done, _ = await asyncio.wait(tasks, timeout=delay if spare else None,
+                                             return_when=asyncio.FIRST_COMPLETED)
+                if not done:
+                    event("hedge", after_ms=int(delay * 1000))
+                    spare = False
+                    launch()
+                    continue
+                tasks.difference_update(done)
+                finished = [t for t in done if t.exception() is None]
+                failure = next((t.exception() for t in done if t.exception() is not None), failure)
+                if finished:
+                    return finished[0].result()
+                if spare:
+                    raise failure
             raise failure
     finally:
         for task in tasks:
             task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 async def warm():
