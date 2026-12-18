@@ -1,0 +1,18 @@
+.speaking .windows {
+  animation: voice 0.2s ease-in-out var(--blink-delay, 0.25s) var(--blinks, 6) alternate;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .speaking .windows {
+    animation: none;
+  }
+}
+
+@keyframes voice {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}

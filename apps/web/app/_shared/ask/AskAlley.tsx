@@ -3,7 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { useState } from "react";
 import type { Owner } from "@/app/_shared/api/types";
-import { Icon, skyVars } from "@/app/_shared/ui";
+import { AlleyIcon, skyVars } from "@/app/_shared/ui";
 import { ChatLog } from "./ChatLog";
 import { Composer } from "./Composer";
 import type { PledgeSuggestion } from "./intent";
@@ -39,7 +39,7 @@ export function AskAlley({ owner, onApplyPledge, onMarkFull }: AskAlleyProps) {
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger className={styles.fab} aria-label="골목에게 묻기">
-        <Icon name="듣기" />
+        <AlleyIcon />
         묻기
       </Dialog.Trigger>
       <Dialog.Portal>

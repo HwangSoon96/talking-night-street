@@ -1,3 +1,4 @@
+export { AlleyIcon, type Speaking } from "./AlleyIcon";
 export { AlleySays } from "./AlleySays";
 export { Button, ButtonRow, type ButtonProps, type ButtonVariant } from "./Button";
 export { ConfirmSheet } from "./ConfirmSheet";

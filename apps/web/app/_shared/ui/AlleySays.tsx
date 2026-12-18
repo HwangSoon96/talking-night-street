@@ -1,8 +1,10 @@
 "use client";
 
 import { Fragment, useEffect, useRef } from "react";
-import { Icon } from "./Icon";
+import { AlleyIcon } from "./AlleyIcon";
 import styles from "./AlleySays.module.css";
+
+const countWords = (text: string | undefined) => (text ? text.split(/\s+/).filter(Boolean).length : 0);
 
 export function AlleySays({
   title,
@@ -27,7 +29,10 @@ export function AlleySays({
     <header className={styles.says}>
       {mark ? (
         <span className={styles.mark} aria-hidden="true">
-          <Icon name="듣기" />
+          <AlleyIcon
+            key={title}
+            speaking={{ delaySeconds: 0.25, words: countWords(title) + countWords(sub) }}
+          />
         </span>
       ) : null}
       <h1 ref={heading} tabIndex={-1} className={styles.title}>
