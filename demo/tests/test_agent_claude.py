@@ -44,10 +44,8 @@ def test_timeout(monkeypatch):
 def test_A_02_tool_call(monkeypatch, answer, fallback):
     model = Mock()
     first = SimpleNamespace(tool_calls=[dict(name="find_available_stores", args={}, id="abc")])
-    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=first)
-    model.ainvoke = AsyncMock(return_value=SimpleNamespace(text=answer))
-    if isinstance(answer, Exception):
-        model.ainvoke.side_effect = answer
+    second = answer if isinstance(answer, Exception) else SimpleNamespace(text=answer)
+    model.bind_tools.return_value.ainvoke = AsyncMock(side_effect=[first, second])
     monkeypatch.setattr(claude, "client", lambda: model)
     reply = Reply(text="국수집까지 8분이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
     evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "여유"}
@@ -55,8 +53,8 @@ def test_A_02_tool_call(monkeypatch, answer, fallback):
     assert result.fallback is fallback
     assert result.text == reply.text
     assert [t["name"] for t in model.bind_tools.call_args.args[0]] == list(evidence)
-    model.bind_tools.return_value.ainvoke.assert_awaited_once()
-    model.ainvoke.assert_awaited_once()
+    assert model.bind_tools.return_value.ainvoke.await_count == 2
+    model.ainvoke.assert_not_called()
     assert model.bind_tools.call_args.kwargs["tool_choice"] == "auto"
 
 
@@ -92,6 +90,7 @@ def test_A_02_sdk_payload(monkeypatch, reject):
     assert result.fallback is reject
     if not reject:
         assert requests[1]["messages"][-1]["content"][0]["tool_use_id"] == "tool_1"
+        assert requests[1]["tools"] == requests[0]["tools"]
 
 
 @pytest.mark.parametrize("alternative", [False, True])
@@ -112,6 +111,34 @@ def test_A_02_one_call(monkeypatch, alternative, answer):
     model.bind_tools.assert_not_called()
 
 
+def test_A_02_rewrite_model_only_for_direct(monkeypatch):
+    main, fast = Mock(), Mock()
+    fast.ainvoke = AsyncMock(return_value=SimpleNamespace(text="국수집까지 8분이에요."))
+    monkeypatch.setattr(claude, "client", lambda: main)
+    monkeypatch.setattr(claude, "build", lambda name: fast if name == "fast-model" else None)
+    monkeypatch.setenv("ANTHROPIC_REWRITE_MODEL", "fast-model")
+    reply = Reply(text="국수집까지 8분이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
+    evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "여유"}
+    assert asyncio.run(claude.render("따뜻한 국물 추천해 줘", reply, evidence)).fallback is False
+    fast.ainvoke.assert_awaited_once()
+    main.ainvoke.assert_not_called()
+    asyncio.run(claude.render("혼잡도와 가게 추천", reply, evidence))
+    main.bind_tools.assert_called_once()
+
+
+def test_A_02_tools_limited_to_asked_topics(monkeypatch):
+    model = Mock()
+    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(tool_calls=[]))
+    monkeypatch.setattr(claude, "client", lambda: model)
+    reply = Reply(text="성사 4곳이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
+    owner_tools = ("calculate_break_even", "simulate_pledge", "get_unmet_demand",
+                   "get_candidate_nights", "get_store_history", "get_weather_forecast")
+    evidence = dict.fromkeys(owner_tools, "x")
+    asyncio.run(claude.render("3곳으로 낮추고 알바 1명 쓰면? 지난번 한식 미충족은?", reply, evidence))
+    names = [t["name"] for t in model.bind_tools.call_args.args[0]]
+    assert names == ["calculate_break_even", "simulate_pledge", "get_unmet_demand"]
+
+
 def test_owner_questions():
     evidence = dict.fromkeys(claude.TOPICS)
     assert claude.needs_tools("3곳으로 낮추고 알바 1명 쓰면? 지난번 한식 미충족은?", evidence)
@@ -124,3 +151,12 @@ def test_live_claude():
     model = claude.client()
     assert model is not None, "Set AGENT_MODE=claude, ANTHROPIC_API_KEY and ANTHROPIC_MODEL"
     assert model.invoke("Reply only OK.").text.strip()
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("성사 4곳이에요. 수익은 보장되지 않아요.", "accepted"),
+    ("성사 4곳이에요. 수익은 보장할 수 없어요.", "accepted"),
+    ("성사 4곳이에요. 수익을 보장해요.", "guarantee"),
+])
+def test_A_02_negated_guarantee(text, reason):
+    assert claude.validation(text, "성사 4곳이에요.")["reason"] == reason

@@ -2,18 +2,37 @@ import asyncio
 import os
 import json
 import re
+from contextlib import suppress
 from functools import lru_cache
 from agent.trace import event
 
 
-@lru_cache(maxsize=1)
-def client():
+@lru_cache(maxsize=2)
+def build(model):
     key = os.getenv("ANTHROPIC_API_KEY", "").strip()
-    model = os.getenv("ANTHROPIC_MODEL", "").strip()
     if not key or not model or os.getenv("AGENT_MODE", "claude") != "claude":
         return None
     from langchain_anthropic import ChatAnthropic
     return ChatAnthropic(model=model, api_key=key, timeout=3, max_retries=0)
+
+
+@lru_cache(maxsize=1)
+def client():
+    return build(os.getenv("ANTHROPIC_MODEL", "").strip())
+
+
+def rewriter():
+    name = os.getenv("ANTHROPIC_REWRITE_MODEL", "").strip()
+    return build(name) if name else client()
+
+
+async def warm():
+    from langchain_core.messages import HumanMessage
+    models = {id(m): m for m in (client(), rewriter()) if m is not None}
+    for model in models.values():
+        with suppress(Exception):
+            async with asyncio.timeout(10):
+                await model.ainvoke([HumanMessage(content="OK")], max_tokens=1)
 
 
 async def generate(prompt: str, template: str, *, alternative=False) -> tuple[str, bool]:
@@ -33,7 +52,7 @@ async def generate(prompt: str, template: str, *, alternative=False) -> tuple[st
 def validation(text, source):
     if not text:
         return {"reason": "empty"}
-    if re.search(r"보장|무조건|반드시|확실히|틀림없이|100%|수익 확정|돈을 벌|이익이 나|흑자", text):
+    if re.search(r"보장(?!되지 않|되진 않|되지는 않|하지 않|하진 않|할 수 없|하기 어렵)|무조건|반드시|확실히|틀림없이|100%|수익 확정|돈을 벌|이익이 나|흑자", text):
         return {"reason": "guarantee"}
     if len(re.split(r"[!?]+|\.(?!\d)", text.rstrip(".!?"))) > 3:
         return {"reason": "sentence_limit"}
@@ -60,9 +79,12 @@ TOPICS = {
 }
 
 
+def asked_topics(question, evidence):
+    return [key for key, pattern in TOPICS.items() if key in evidence and re.search(pattern, question)]
+
+
 def needs_tools(question, evidence):
-    return sum(bool(re.search(pattern, question)) for key, pattern in TOPICS.items()
-               if key in evidence) >= 2
+    return len(asked_topics(question, evidence)) >= 2
 
 
 async def compose(model, question, template, evidence, alternative):
@@ -78,6 +100,7 @@ async def compose(model, question, template, evidence, alternative):
             text = (await model.ainvoke(messages)).text.strip()
             event("model_response", step="direct", text=text)
             return text
+    evidence = {k: evidence[k] for k in asked_topics(question, evidence)}
     tools = [dict(name=k, description=k, input_schema={"type": "object", "properties": {},
              "additionalProperties": False}) for k in evidence]
     messages = [SystemMessage(content="먼저 질문에 필요한 조회 도구를 인자 없이 호출하세요. "
@@ -86,7 +109,8 @@ async def compose(model, question, template, evidence, alternative):
     event("model_request", step="select_tools", system=messages[0].content,
           input="input.question", tools=list(evidence))
     async with asyncio.timeout(3):
-        first = await model.bind_tools(tools, tool_choice="auto").ainvoke(messages)
+        with_tools = model.bind_tools(tools, tool_choice="auto")
+        first = await with_tools.ainvoke(messages)
         event("tool_selection", tools=[call["name"] if call["name"] in evidence else "unknown"
                                       for call in first.tool_calls],
               text=getattr(first, "text", ""))
@@ -104,22 +128,23 @@ async def compose(model, question, template, evidence, alternative):
         messages.append(HumanMessage(content="검증된 요약을 바탕으로 답하세요. " + template))
         event("model_request", step="answer", input=messages[-1].content,
               tool_results=[call["name"] for call in first.tool_calls])
-        text = (await model.ainvoke(messages)).text.strip()
+        text = (await with_tools.ainvoke(messages)).text.strip()
         event("model_response", step="answer", text=text)
         return text
 
 
 async def render(question, reply, evidence, alternative=False):
+    direct = alternative or not needs_tools(question, evidence)
     event("prepared", template=reply.text, evidence=evidence, alternative=alternative,
-          mode=os.getenv("AGENT_MODE", "claude"),
-          route="tools" if not alternative and needs_tools(question, evidence) else "direct",
-          topics=[k for k, pattern in TOPICS.items() if k in evidence and re.search(pattern, question)],
-          model=os.getenv("ANTHROPIC_MODEL"), timeout_seconds=2.5 if alternative else 3)
+          mode=os.getenv("AGENT_MODE", "claude"), route="direct" if direct else "tools",
+          topics=asked_topics(question, evidence),
+          model=os.getenv("ANTHROPIC_REWRITE_MODEL") or os.getenv("ANTHROPIC_MODEL") if direct
+          else os.getenv("ANTHROPIC_MODEL"), timeout_seconds=2.5 if alternative else 3)
     if "실제 메뉴 정보" in reply.text:
         event("skip", reason="unverified_menu")
         return reply
     try:
-        model = client()
+        model = rewriter() if direct else client()
         if model:
             text = await compose(model, question, reply.text, evidence, alternative)
             verdict = validation(text, reply.text)
