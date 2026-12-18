@@ -1,3 +1,4 @@
+import re
 import asyncio
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
@@ -5,7 +6,7 @@ from unittest.mock import AsyncMock, Mock
 import pytest
 
 from agent import claude, owner_talk
-from agent.advice import refusal
+from agent.advice import GUEST_WORDS, refusal
 from core.engine import estimate
 from core.samples import NIGHT
 from core.schemas import Pledge
@@ -199,6 +200,13 @@ def test_guest_is_told_only_this_alley_is_covered():
     "술 마시고 따뜻한 국물 먹고 싶은데 분식은 별로야", "마약김밥 있는 집 어디야?", "마약떡볶이 파는 곳",
     "폭탄주 마실 수 있는 데", "건대역 근처 국수집", "화양동 근처 야식", "사장님 추천 메뉴 뭐야?",
     "국수집 위치 알려줘", "카페는 몇 시까지 해요?", "해장할 데 추천해줘", "총 몇 곳이 열어요?",
+    "혼자 해장할 데 추천해줘", "피자 살 수 있는 데", "식사 장소 주소 알려줘", "사장님 가게 주소 알려줘",
+    "마약국밥 어디", "마약닭강정 파는 집", "우동 맛집 추천해줘", "이 지역 맛집", "지하철역 근처 술집",
 ])
 def test_ordinary_guest_questions_are_not_refused(text):
     assert refusal(text, "guest", None) is None
+
+
+@pytest.mark.parametrize("text", ["폭탄주 마실 수 있는 데", "맥주 한잔 할 곳", "2차 갈 데 있어?"])
+def test_drinking_questions_are_understood(text):
+    assert re.search(GUEST_WORDS, text)
