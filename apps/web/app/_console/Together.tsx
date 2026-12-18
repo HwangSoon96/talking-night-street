@@ -149,10 +149,12 @@ export function Together({
   snapshot,
   now,
   onDoor,
+  showTools = false,
 }: {
   snapshot: Snapshot;
   now: string;
   onDoor: () => void;
+  showTools?: boolean;
 }) {
   const step = useStep();
   const queryClient = useQueryClient();
@@ -271,68 +273,70 @@ export function Together({
     <main className={styles.page} aria-label="시연 조작판">
       <header className={styles.header}>
         <h1 className={styles.title}>사장님과 손님, 한 번에 보기</h1>
-        <div className={styles.tools} role="group" aria-label="시연 조작">
-          <div className={styles.track}>
-            <Tool onClick={onDoor}>첫 화면</Tool>
-          </div>
-          {tabletScreen ? (
+        {showTools ? (
+          <div className={styles.tools} role="group" aria-label="시연 조작">
             <div className={styles.track}>
-              <Tool pressed={device === "phone"} onClick={() => setDevice("phone")}>
-                휴대폰
+              <Tool onClick={onDoor}>첫 화면</Tool>
+            </div>
+            {tabletScreen ? (
+              <div className={styles.track}>
+                <Tool pressed={device === "phone"} onClick={() => setDevice("phone")}>
+                  휴대폰
+                </Tool>
+                <Tool pressed={device === "owner"} onClick={() => setDevice("owner")}>
+                  사장님 태블릿
+                </Tool>
+                <Tool pressed={device === "guest"} onClick={() => setDevice("guest")}>
+                  손님 태블릿
+                </Tool>
+                {device === "phone" ? null : (
+                  <Tool pressed={tall} onClick={() => setTall(!tall)}>
+                    세로로
+                  </Tool>
+                )}
+              </div>
+            ) : null}
+            <div className={styles.track}>
+              <Tool pressed={look === "gray"} onClick={() => setLook(lookOf("gray"))}>
+                흑백
               </Tool>
-              <Tool pressed={device === "owner"} onClick={() => setDevice("owner")}>
-                사장님 태블릿
+              <Tool pressed={look === "dim"} onClick={() => setLook(lookOf("dim"))}>
+                침침한 눈
               </Tool>
-              <Tool pressed={device === "guest"} onClick={() => setDevice("guest")}>
-                손님 태블릿
+              <Tool pressed={light} onClick={switchLight}>
+                밤 화면 밝게
               </Tool>
-              {device === "phone" ? null : (
-                <Tool pressed={tall} onClick={() => setTall(!tall)}>
-                  세로로
+              <Tool pressed={still} onClick={() => setStill(!still)}>
+                배경 멈춤
+              </Tool>
+            </div>
+            <div className={styles.track}>
+              <Tool pressed={crowded} disabled={step.isPending} onClick={() => send("crowd")}>
+                야장 붐빔
+              </Tool>
+              {atOffice ? null : (
+                <Tool pressed={autoAdvance} onClick={() => setAutoAdvance(!autoAdvance)}>
+                  자동 넘김
                 </Tool>
               )}
-            </div>
-          ) : null}
-          <div className={styles.track}>
-            <Tool pressed={look === "gray"} onClick={() => setLook(lookOf("gray"))}>
-              흑백
-            </Tool>
-            <Tool pressed={look === "dim"} onClick={() => setLook(lookOf("dim"))}>
-              침침한 눈
-            </Tool>
-            <Tool pressed={light} onClick={switchLight}>
-              밤 화면 밝게
-            </Tool>
-            <Tool pressed={still} onClick={() => setStill(!still)}>
-              배경 멈춤
-            </Tool>
-          </div>
-          <div className={styles.track}>
-            <Tool pressed={crowded} disabled={step.isPending} onClick={() => send("crowd")}>
-              야장 붐빔
-            </Tool>
-            {atOffice ? null : (
-              <Tool pressed={autoAdvance} onClick={() => setAutoAdvance(!autoAdvance)}>
-                자동 넘김
-              </Tool>
-            )}
-            {snapshot.phase === "operating" ? (
+              {snapshot.phase === "operating" ? (
+                <Tool
+                  disabled={step.isPending || !canWait(snapshot.phase, now)}
+                  onClick={() => send("wait")}
+                >
+                  30분 뒤로
+                </Tool>
+              ) : null}
               <Tool
-                disabled={step.isPending || !canWait(snapshot.phase, now)}
-                onClick={() => send("wait")}
+                pressed={snapshot.stopped}
+                disabled={step.isPending || snapshot.stopped}
+                onClick={() => send("stop")}
               >
-                30분 뒤로
+                안내 멈춤
               </Tool>
-            ) : null}
-            <Tool
-              pressed={snapshot.stopped}
-              disabled={step.isPending || snapshot.stopped}
-              onClick={() => send("stop")}
-            >
-              안내 멈춤
-            </Tool>
+            </div>
           </div>
-        </div>
+        ) : null}
       </header>
 
       <SceneRibbon

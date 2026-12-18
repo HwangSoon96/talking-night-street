@@ -1,10 +1,12 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useDemoState } from "@/app/_shared/api/queries";
 import { useSession } from "@/app/_shared/session/store";
 import { drivePledge, mockState } from "@/mocks/drive";
 import { renderApp, signInAs } from "@/tests/render";
 import { Landing } from "./Landing";
 import { SCENES } from "./scenes";
+import { Together } from "./Together";
 
 const realMatchMedia = window.matchMedia;
 
@@ -30,11 +32,27 @@ async function openTogether() {
   return view;
 }
 
+const leave = vi.fn<() => void>();
+
+function TogetherWithTools() {
+  const state = useDemoState();
+  return state.data ? (
+    <Together snapshot={state.data.data} now={state.data.now} onDoor={leave} showTools />
+  ) : null;
+}
+
+async function openWithTools() {
+  await signInAs("host");
+  const view = renderApp(<TogetherWithTools />);
+  await screen.findByRole("navigation", { name: "때 고르기" });
+  return view;
+}
+
 const times = () => within(screen.getByRole("navigation", { name: "때 고르기" }));
 const time = (name: string) => times().getByRole("button", { name });
 
 describe("사장님과 손님, 한 번에 보기", () => {
-  it("첫 화면에서 열면 공간을 만들고, 시연에 쓰는 버튼만 보인다", async () => {
+  it("첫 화면에서 열면 공간을 만들고, 조작 버튼은 보이지 않는다", async () => {
     const { user } = renderApp(<Landing />);
     await user.click(await screen.findByRole("button", { name: "오늘 밤 골목을 보여 주세요" }));
     expect(
@@ -45,21 +63,7 @@ describe("사장님과 손님, 한 번에 보기", () => {
       ),
     ).toBeInTheDocument();
     expect(useSession.getState().spaceId).not.toBeNull();
-    const tools = within(screen.getByRole("group", { name: "시연 조작" }));
-    expect(tools.queryByRole("link")).not.toBeInTheDocument();
-    expect(tools.getAllByRole("button").map((button) => button.textContent)).toEqual([
-      "첫 화면",
-      "휴대폰",
-      "사장님 태블릿",
-      "손님 태블릿",
-      "흑백",
-      "침침한 눈",
-      "밤 화면 밝게",
-      "배경 멈춤",
-      "야장 붐빔",
-      "자동 넘김",
-      "안내 멈춤",
-    ]);
+    expect(screen.queryByRole("group", { name: "시연 조작" })).not.toBeInTheDocument();
   }, 15_000);
 
   it("두 휴대폰에 실제 화면을 띄우고 때를 순서대로 늘어놓는다", async () => {
@@ -131,7 +135,7 @@ describe("사장님과 손님, 한 번에 보기", () => {
   });
 
   it("야장 붐빔과 안내 멈춤은 실제 밤의 상태를 바꾼다", async () => {
-    const { user } = await openTogether();
+    const { user } = await openWithTools();
     const tools = within(screen.getByRole("group", { name: "시연 조작" }));
     const crowd = tools.getByRole("button", { name: "야장 붐빔" });
     expect(crowd).toHaveAttribute("aria-pressed", "false");
@@ -147,7 +151,7 @@ describe("사장님과 손님, 한 번에 보기", () => {
   });
 
   it("흑백, 침침한 눈은 하나만 켜지고 태블릿을 고르면 세로로가 나타난다", async () => {
-    const { user } = await openTogether();
+    const { user } = await openWithTools();
     const tools = within(screen.getByRole("group", { name: "시연 조작" }));
     await user.click(tools.getByRole("button", { name: "흑백" }));
     expect(tools.getByRole("button", { name: "흑백" })).toHaveAttribute("aria-pressed", "true");
@@ -166,18 +170,18 @@ describe("사장님과 손님, 한 번에 보기", () => {
   });
 
   it("밤 화면 밝게는 이 기기의 밝기를 바꾸고 첫 화면은 조작판에서 나간다", async () => {
-    const { user } = await openTogether();
+    const { user } = await openWithTools();
     const light = screen.getByRole("button", { name: "밤 화면 밝게" });
     await user.click(light);
     expect(light).toHaveAttribute("aria-pressed", "true");
     expect(useSession.getState().light).toBe(true);
     useSession.setState({ light: false });
     await user.click(screen.getByRole("button", { name: "첫 화면" }));
-    await waitFor(() => expect(window.location.search).not.toContain("together"));
+    expect(leave).toHaveBeenCalledOnce();
   });
 
   it("안내를 멈춘 밤도 첫마디를 누르면 물어본 뒤 새로 시작한다", async () => {
-    const { user } = await openTogether();
+    const { user } = await openWithTools();
     await user.click(time("손님 받는 중"));
     await waitFor(() => expect(time("손님 받는 중")).toHaveAttribute("aria-pressed", "true"));
     await user.click(screen.getByRole("button", { name: "안내 멈춤" }));
