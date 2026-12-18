@@ -1,0 +1,404 @@
+import { http, HttpResponse } from "msw";
+import { act, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { driveShopState, drivePledge, driveStep, mockState } from "@/mocks/drive";
+import { server } from "@/mocks/node";
+import { BASE } from "@/tests/fixtures";
+import { renderApp, signInAs } from "@/tests/render";
+import GuestScreen from "./GuestScreen";
+
+const EXAMPLE = "술 마시고 따뜻한 국물 먹고 싶은데 분식은 별로야";
+
+async function startNight() {
+  await signInAs("guest");
+  drivePledge("H", 3);
+  driveStep("settle");
+  driveStep("open");
+  driveShopState("H", "open");
+}
+
+async function pollOnce() {
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange", { bubbles: true }));
+  });
+}
+
+function countPosts(path: string) {
+  let count = 0;
+  server.events.on("request:start", ({ request }) => {
+    if (request.method === "POST" && new URL(request.url).pathname.endsWith(path)) count += 1;
+  });
+  return () => count;
+}
+
+function shopButton(name: string) {
+  return screen.getByRole("button", { name: new RegExp(name) });
+}
+
+afterEach(() => {
+  server.events.removeAllListeners();
+});
+
+describe("손님 화면 목록", () => {
+  it("열린 집을 목록으로 보이고 가상 자료임을 알린다", async () => {
+    await startNight();
+    renderApp(<GuestScreen />);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/);
+    expect(shopButton("국수집")).toBeInTheDocument();
+    expect(shopButton("한식집")).toBeInTheDocument();
+    expect(screen.getByText(/시연용 가상 자료/)).toBeInTheDocument();
+  });
+
+  it("업종 칩은 누를 때 한 번만 찾고 5초 조회마다 다시 찾지 않는다", async () => {
+    await startNight();
+    const searches = countPosts("/search");
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+
+    await user.click(screen.getByRole("button", { name: "국수" }));
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/국수집 한 곳/);
+    await pollOnce();
+    await pollOnce();
+    expect(searches()).toBe(1);
+    expect(screen.getByRole("button", { name: "국수" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("지금 주문할 수 있는 업종이 없으면 없다고 말하고 다른 집을 보인다", async () => {
+    await startNight();
+    driveShopState("H", "closed");
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+
+    await user.click(screen.getByRole("button", { name: "한식" }));
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      /주문할 수 있는\s*한식집이 없어요/,
+    );
+    expect(shopButton("국수집")).toBeInTheDocument();
+  });
+});
+
+describe("혼잡 배너", () => {
+  it("야장에서 오는 손님에게 혼잡해지면 알린다", async () => {
+    await startNight();
+    renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/사람이 많아요/)).not.toBeInTheDocument();
+
+    driveStep("crowd");
+    await pollOnce();
+
+    const banner = await screen.findByText(/야장 쪽에 사람이 많아요/);
+    expect(banner.closest("[role=status]")).toHaveTextContent(
+      "걸어서 8분, 화양사거리 4곳이 열려 있어요",
+    );
+  });
+
+  it("출발지가 야장이 아니면 알리지 않는다", async () => {
+    await startNight();
+    driveStep("crowd");
+    renderApp(<GuestScreen />, { url: "/guest?from=A01" });
+    await screen.findByRole("heading", { level: 1 });
+
+    expect(screen.queryByText(/사람이 많아요/)).not.toBeInTheDocument();
+  });
+});
+
+describe("자연어 찾기", () => {
+  it("말을 적으면 알아들은 말을 지울 수 있는 칩으로 보이고 분식을 뺀 목록을 보인다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+
+    await user.click(screen.getByRole("button", { name: new RegExp(EXAMPLE) }));
+
+    expect(await screen.findByText("분식 빼고")).toBeInTheDocument();
+    expect(screen.getAllByText(EXAMPLE).length).toBeGreaterThan(0);
+    expect(shopButton("국수집")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /분식집/ })).not.toBeInTheDocument();
+  });
+
+  it("칩을 지우면 남은 말로 다시 찾는다", async () => {
+    await startNight();
+    const chats = countPosts("/agent/chat");
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+    await user.click(screen.getByRole("button", { name: new RegExp(EXAMPLE) }));
+    await screen.findByText("분식 빼고");
+
+    await user.click(screen.getByRole("button", { name: "분식 빼고 지우기" }));
+
+    await waitFor(() => expect(chats()).toBe(2));
+    expect(screen.queryByText("분식 빼고")).not.toBeInTheDocument();
+  });
+
+  it("알아듣지 못하면 답 글을 조용히 보인다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+
+    await user.type(screen.getByLabelText("먹고 싶은 것을 말로 적기"), "흠흠");
+    await user.click(screen.getByRole("button", { name: "찾기" }));
+
+    expect(await screen.findByText(/잘 못 알아들었어요/)).toBeInTheDocument();
+  });
+
+  it("보내기가 실패하면 입력을 지우지 않고 다시 보내기를 보인다", async () => {
+    await startNight();
+    server.use(
+      http.post(`${BASE}/agent/chat`, () =>
+        HttpResponse.json({ code: "HTTP_ERROR", message: "x" }, { status: 500 }),
+      ),
+    );
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+    await user.type(screen.getByLabelText("먹고 싶은 것을 말로 적기"), "국수 먹고 싶어요");
+
+    await user.click(screen.getByRole("button", { name: "찾기" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByLabelText("먹고 싶은 것을 말로 적기")).toHaveValue("국수 먹고 싶어요");
+  });
+});
+
+describe("길 화면", () => {
+  it("가게를 누르면 서버에 기록한 뒤 길 화면으로 가고 정보를 보인다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+
+    await user.click(shopButton("한식집"));
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "한식집으로 안내할게요",
+    );
+    expect(window.location.search).toContain("shop=H");
+    expect(mockState().links.map((link) => `${link.step}:${link.to_shop}`)).toEqual(["select:H"]);
+    expect(screen.getByText("8분")).toBeInTheDocument();
+    expect(screen.getByText("10:38")).toBeInTheDocument();
+    expect(screen.getByText(/마지막 주문은 11시 30분/)).toBeInTheDocument();
+    expect(screen.getByText(/시연용 가상 자료/)).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: /가는 길 지도/ })).toBeInTheDocument();
+  });
+
+  it("기록이 실패하면 길 화면으로 가지 않고 다시 보내기를 보인다", async () => {
+    await startNight();
+    server.use(
+      http.post(`${BASE}/link`, () =>
+        HttpResponse.json({ code: "HTTP_ERROR", message: "x" }, { status: 500 }),
+      ),
+    );
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+
+    await user.click(shopButton("한식집"));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/);
+    expect(window.location.search).not.toContain("shop");
+  });
+
+  it("뒤로 가기를 누르면 목록으로 돌아온다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+    await user.click(shopButton("국수집"));
+    await screen.findByText(/으로 안내할게요|로 안내할게요/);
+
+    act(() => window.history.back());
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/);
+  });
+
+  it("길 찾기는 새 탭 링크이고 누르면 경로를 기록한다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />, { url: "/guest?shop=N" });
+
+    const link = await screen.findByRole("link", { name: "길 찾기" });
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", expect.stringContaining("noopener"));
+    await user.click(link);
+
+    await waitFor(() =>
+      expect(mockState().links.map((row) => `${row.step}:${row.to_shop}`)).toContain("route:N"),
+    );
+  });
+
+  it("다른 집을 누르면 목록으로 돌아온다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />, { url: "/guest?shop=N" });
+    await screen.findByRole("link", { name: "길 찾기" });
+
+    await user.click(screen.getByRole("button", { name: "다른 집" }));
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/);
+  });
+});
+
+describe("주민 중단과 안내 시간", () => {
+  it("주민 중단은 길 화면보다 우선하고 길 찾기가 사라진다", async () => {
+    await startNight();
+    renderApp(<GuestScreen />, { url: "/guest?shop=N" });
+    await screen.findByRole("link", { name: "길 찾기" });
+
+    driveStep("stop");
+    await pollOnce();
+
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        /오늘 밤 안내를\s*멈췄어요/,
+      ),
+    );
+    expect(screen.queryByRole("link", { name: "길 찾기" })).not.toBeInTheDocument();
+  });
+
+  it("밤이 시작되기 전에는 아직 안내 전이라고 알린다", async () => {
+    await signInAs("guest");
+    renderApp(<GuestScreen />);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/아직 안내 전/);
+  });
+
+  it("자정이 넘어 밤이 끝나면 오늘 안내는 끝났다고 알린다", async () => {
+    await startNight();
+    driveStep("finish");
+    renderApp(<GuestScreen />);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      /오늘 안내는\s*끝났어요/,
+    );
+  });
+
+  it("문을 연 집이 없으면 그렇게 알린다", async () => {
+    await startNight();
+    for (const id of ["N", "S", "C", "H"]) driveShopState(id, "closed");
+    renderApp(<GuestScreen />);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      /아직 문을 연\s*집이 없어요/,
+    );
+  });
+});
+
+describe("만석", () => {
+  async function chooseKoreanThenFill(user: ReturnType<typeof renderApp>["user"]) {
+    await screen.findByRole("heading", { level: 1 });
+    await user.click(shopButton("한식집"));
+    await screen.findByText(/한식집으로 안내할게요/);
+    driveShopState("H", "full");
+    await pollOnce();
+  }
+
+  it("A-03 만석이면 대안 카드의 보기로 재검색 없이 분식을 뺀 목록을 그린다", async () => {
+    await startNight();
+    const searches = countPosts("/search");
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+    await user.click(screen.getByRole("button", { name: new RegExp(EXAMPLE) }));
+    await screen.findByText("분식 빼고");
+    await user.click(shopButton("한식집"));
+    await screen.findByText(/한식집으로 안내할게요/);
+    driveShopState("H", "full");
+    await pollOnce();
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("국수집도 볼까요?");
+    expect(screen.queryByRole("link", { name: "길 찾기" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "국수집 보기" }));
+
+    await waitFor(() => expect(shopButton("국수집")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: /분식집/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /한식집/ })).not.toBeInTheDocument();
+    expect(searches()).toBe(0);
+    await waitFor(() => expect(window.location.search).not.toContain("shop=H"));
+  });
+
+  it("대안 카드는 한 번만 보이고 5초 조회가 와도 다시 나타나지 않는다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />);
+    await chooseKoreanThenFill(user);
+    await screen.findByText("국수집도 볼까요?");
+
+    await pollOnce();
+    await pollOnce();
+
+    expect(screen.getAllByText("국수집도 볼까요?")).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "괜찮아요" })).toHaveLength(1);
+  });
+
+  it("괜찮아요를 누르면 자리가 나면 알려 드린다고 하고 길 찾기는 막힌 채 남는다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />);
+    await chooseKoreanThenFill(user);
+    await screen.findByText("국수집도 볼까요?");
+
+    await user.click(screen.getByRole("button", { name: "괜찮아요" }));
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      /자리가 나면\s*여기서 알려 드릴게요/,
+    );
+    expect(screen.getByRole("button", { name: /한식집 .*만석/ })).toBeDisabled();
+  });
+
+  it("다시 열리면 다시 손님을 받는다고 알리고 길 찾기가 돌아온다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />);
+    await chooseKoreanThenFill(user);
+    await screen.findByText("국수집도 볼까요?");
+    await user.click(screen.getByRole("button", { name: "괜찮아요" }));
+    await screen.findByText(/자리가 나면/);
+
+    driveShopState("H", "open");
+    await pollOnce();
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      /한식집이 다시\s*손님을 받아요/,
+    );
+    expect(screen.getByRole("link", { name: "길 찾기" })).toBeInTheDocument();
+  });
+
+  it("메시지가 아직 오지 않았으면 못 받는다는 글과 막힌 버튼만 보인다", async () => {
+    await startNight();
+    server.use(
+      http.get(`${BASE}/agent/messages`, () =>
+        HttpResponse.json({
+          epoch: 1,
+          version: 1,
+          now: "2026-12-25T22:40:00+09:00",
+          data: { items: [], next_seq: 0 },
+        }),
+      ),
+    );
+    const { user } = renderApp(<GuestScreen />);
+    await chooseKoreanThenFill(user);
+
+    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
+      "한식집이 지금 손님을 못 받아요",
+    );
+    expect(screen.getByRole("button", { name: /길 찾기/ })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /보기$/ })).not.toBeInTheDocument();
+  });
+
+  it("대안 메시지가 없는 동안에도 다른 집을 눌러 목록으로 돌아올 수 있다", async () => {
+    await startNight();
+    server.use(
+      http.get(`${BASE}/agent/messages`, () =>
+        HttpResponse.json({
+          epoch: 1,
+          version: 1,
+          now: "2026-12-25T22:40:00+09:00",
+          data: { items: [], next_seq: 0 },
+        }),
+      ),
+    );
+    const { user } = renderApp(<GuestScreen />);
+    await chooseKoreanThenFill(user);
+    await screen.findByText("한식집이 지금 손님을 못 받아요");
+
+    await user.click(screen.getByRole("button", { name: "다른 집" }));
+
+    await waitFor(() => expect(shopButton("국수집")).toBeInTheDocument());
+    await waitFor(() => expect(window.location.search).not.toContain("shop=H"));
+  });
+});
