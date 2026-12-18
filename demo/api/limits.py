@@ -18,6 +18,10 @@ total: dict[str, deque] = {}
 
 
 def client_ip(request):
+    # Railway 엣지가 실제 접속 IP를 X-Real-IP로 넣는다 (docs.railway.com 공개 네트워킹 명세).
+    real = request.headers.get("x-real-ip", "").strip()
+    if real:
+        return real
     forwarded = [part.strip() for part in request.headers.get("x-forwarded-for", "").split(",") if part.strip()]
     return forwarded[-1] if forwarded else (request.client.host if request.client else "")
 

@@ -49,3 +49,5 @@ def test_ip_is_last_forwarded_hop():
     from types import SimpleNamespace
     request = SimpleNamespace(headers={"x-forwarded-for": "6.6.6.6, 203.0.113.9"}, client=SimpleNamespace(host="10.0.0.1"))
     assert limits.client_ip(request) == "203.0.113.9"
+    request.headers["x-real-ip"] = "198.51.100.7"
+    assert limits.client_ip(request) == "198.51.100.7"
