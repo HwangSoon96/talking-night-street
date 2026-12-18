@@ -222,7 +222,8 @@ def test_ordinary_guest_questions_are_not_refused(text):
     assert refusal(text, "guest", None) is None
 
 
-@pytest.mark.parametrize("text", ["폭탄주 마실 수 있는 데", "맥주 한잔 할 곳", "2차 갈 데 있어?"])
+@pytest.mark.parametrize("text", ["폭탄주 마실 수 있는 데", "맥주 한잔 할 곳", "2차 갈 데 있어?",
+                                  "이 골목 매장들 몇 시까지 해요?", "마감 언제야?"])
 def test_drinking_questions_are_understood(text):
     assert re.search(GUEST_WORDS, text)
 
