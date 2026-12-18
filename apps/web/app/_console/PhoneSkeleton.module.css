@@ -1,0 +1,82 @@
+.skeleton {
+  position: absolute;
+  z-index: 1;
+  inset: 36px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 26px 20px 20px;
+  background: var(--bloom);
+  mask-image: linear-gradient(transparent, #000 16px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 0.3s ease-out,
+    visibility 0s 0.3s;
+}
+
+.skeleton[data-shown] {
+  opacity: 1;
+  visibility: visible;
+  transition: none;
+}
+
+.skeleton i {
+  flex: none;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--ink) 12%, transparent);
+}
+
+.skeleton[data-shown] i {
+  animation: skeleton-breathes 0.9s ease-in-out infinite alternate;
+}
+
+.skeleton .weather {
+  width: 84px;
+  height: 28px;
+}
+
+.skeleton .mark {
+  width: 64px;
+  height: 64px;
+  margin-top: 20px;
+  border-radius: 20px;
+}
+
+.skeleton .title {
+  width: 78%;
+  height: 30px;
+}
+
+.skeleton .short {
+  width: 58%;
+}
+
+.skeleton .card {
+  flex: 1 1 0;
+  max-height: 250px;
+  margin-top: auto;
+  border-radius: 28px;
+}
+
+.skeleton .dock {
+  height: 56px;
+  border-radius: 28px;
+}
+
+@keyframes skeleton-breathes {
+  to {
+    opacity: 0.5;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    transition-duration: 0.15s;
+  }
+
+  .skeleton[data-shown] i {
+    animation: none;
+  }
+}

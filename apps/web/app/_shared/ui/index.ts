@@ -1,7 +1,7 @@
 export { AlleyIcon, AlleyMark, type MarkSize, type Speaking } from "./AlleyIcon";
 export { AlleySays } from "./AlleySays";
 export { Button, ButtonLink, ButtonRow, type ButtonProps, type ButtonVariant } from "./Button";
-export { CUE_ATTRIBUTE, cueMark, type Cue } from "./cue";
+export { CUE_ATTRIBUTE, FOUND_ATTRIBUTE, LOADING_ATTRIBUTE, cueMark, type Cue } from "./cue";
 export { ConfirmSheet } from "./ConfirmSheet";
 export { Facts, type FactRow } from "./Facts";
 export { FoodChips, type FoodOption } from "./FoodChips";
@@ -15,7 +15,6 @@ export { Pending } from "./Pending";
 export { Pill, type PillProps } from "./Pill";
 export { PhoneScreen, type DockTone, type PhoneScreenProps, type ScreenRole } from "./PhoneScreen";
 export { Small, Subhead } from "./Prose";
-export { SpeakPill } from "./SpeakPill";
 export { QrBox, QrCode } from "./QrCode";
 export { QuickReplies, QuickReply } from "./QuickReply";
 export { RetryNotice } from "./RetryNotice";

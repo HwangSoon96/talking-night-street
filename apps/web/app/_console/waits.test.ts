@@ -16,10 +16,11 @@ it("약속을 저장하면 결정으로, 결정되면 문 열기 전으로 넘�
   expect(await nextOf("before")).toBeNull();
 });
 
-it("밤이 끝나면 상인회의 아침으로 넘어가고, 함께 열지 않은 가게면 넘어가지 않는다", async () => {
+it("밤이 끝나면 매출 결과를 8초 보인 뒤 상인회의 아침으로 넘어가고, 함께 열지 않은 가게면 넘어가지 않는다", async () => {
   await signInAs("host");
   const ended = (await playScene("end")).data;
   expect(waitOf(ended)?.to).toBe("morning");
+  expect(waitOf(ended)?.readingMs).toBe(8_000);
   expect(waitOf({ ...ended, confirmed_ids: [] })).toBeNull();
 });
 
@@ -29,7 +30,7 @@ it("우리 가게가 함께 열지 않기로 정해지면 저절로 넘어가지
   expect(waitOf({ ...decided, confirmed_ids: [] })).toBeNull();
 });
 
-it("만석 뒤 손님이 권한 집의 길 찾기를 누른 다음에만 계산대 QR을 찍을 차례가 된다", () => {
+it("만석 뒤 손님이 권한 집의 길 찾기를 누른 다음에만 도착한 것으로 본다", () => {
   const spot = { top: 0, left: 0, width: 1, height: 1, radius: "0px", uncovered: true };
   const guestAt = (shop: string, cue: "route" | "routed"): PageView => ({
     path: "/guest",

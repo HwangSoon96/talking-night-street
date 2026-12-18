@@ -83,21 +83,19 @@ afterEach(() => {
 });
 
 describe("WalkMap 약도", () => {
-  it("키가 없으면 같은 좌표의 약도와 까닭, 가상 표시, 출처, 거리 글을 보인다", () => {
+  it("키가 없으면 같은 좌표의 약도와 까닭, 출처, 거리 글을 보인다", () => {
     renderApp(<WalkMap {...baseProps} />);
     const region = screen.getByRole("region", { name: "밤골국수까지 가는 길 지도" });
     expect(region).toHaveTextContent("카카오맵 키가 없어 약도로 보여요");
-    expect(region).toHaveTextContent("가게 위치는 가상이에요");
     expect(region).toHaveTextContent("© OpenStreetMap contributors");
     expect(region).toHaveTextContent("야장에서 약 630m");
     expect(sdkScript()).toBeNull();
   });
 
-  it("까닭과 가상 표시, 출처를 길과 겹치지 않는 한 자리에 모은다", () => {
+  it("까닭과 출처를 길과 겹치지 않는 한 자리에 모은다", () => {
     renderApp(<WalkMap {...baseProps} />);
     const notes = screen.getByText("카카오맵 키가 없어 약도로 보여요").closest("[data-notes]");
     expect(notes).not.toBeNull();
-    expect(notes).toHaveTextContent("가게 위치는 가상이에요");
     expect(notes).toHaveTextContent("© OpenStreetMap contributors");
     expect(notes?.querySelector("svg")).toBeNull();
   });
@@ -135,7 +133,6 @@ describe("WalkMap 카카오맵", () => {
       sdkScript()?.dispatchEvent(new Event("error"));
     });
     expect(await screen.findByText("카카오맵에 연결하지 못해 약도로 보여요")).toBeInTheDocument();
-    expect(screen.getByText("가게 위치는 가상이에요")).toBeInTheDocument();
   });
 
   it("8초 안에 불러오지 못하면 약도로 바뀐다", async () => {

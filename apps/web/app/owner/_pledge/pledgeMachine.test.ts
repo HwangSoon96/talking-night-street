@@ -4,6 +4,8 @@ import { transition, type PledgeEvent, type PledgeStatus } from "./pledgeMachine
 const TABLE: [PledgeStatus, PledgeEvent, PledgeStatus][] = [
   ["briefing", "accept", "editing"],
   ["briefing", "rest", "resting"],
+  ["editing", "rest", "resting"],
+  ["reviewing", "rest", "resting"],
   ["resting", "reconsider", "briefing"],
   ["editing", "previewed", "reviewing"],
   ["reviewing", "edit", "editing"],
@@ -18,6 +20,7 @@ const TABLE: [PledgeStatus, PledgeEvent, PledgeStatus][] = [
 ];
 
 const REFUSED: [PledgeStatus, PledgeEvent][] = [
+  ["resting", "previewed"],
   ["editing", "save"],
   ["saving", "save"],
   ["saving", "edit"],

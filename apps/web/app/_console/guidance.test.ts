@@ -52,6 +52,16 @@ describe("지금 누를 곳", () => {
     expect(targetOf("save").hint).toContain("저장할게요");
   });
 
+  it("사장님이 쉬기로 하면 다시 생각해 볼 버튼을 가리켜 시연이 이어지게 한다", async () => {
+    const night = await nightAt("hello");
+    const guidance = guidanceOf(night, "hello", {
+      owner: page("/owner", null, "reconsider"),
+      guest: null,
+    });
+    expect(guidance).toMatchObject({ turn: "owner", target: "reconsider" });
+    expect(guidance.hint).toContain("다시 생각해 볼게요");
+  });
+
   it("손님이 달밤한식당을 고르면 길 찾기를, 길 찾기를 누르면 사장님 차례를 안내하고, 만석을 누르면 손님 차례로 돌아온다", async () => {
     const open = await nightAt("open");
     expect(guidanceOf(open, "open", guestAt(null))).toMatchObject({
@@ -80,7 +90,35 @@ describe("지금 누를 곳", () => {
     });
   });
 
-  it("밤골국수 보기를 누른 뒤에는 밤골국수를, 고른 뒤에는 길 찾기와 계산대 QR을 차례로 안내한다", async () => {
+  it("검색으로 찾은 집이 있으면 그 집을 안내하고, 고르면 길 찾기를 안내한다", async () => {
+    const open = await nightAt("open");
+    const searched = (found: Cue) => ({
+      owner: null,
+      guest: { ...page("/guest", null), found },
+    });
+    const toSnack = guidanceOf(open, "open", searched("shop-S"));
+    expect(toSnack).toMatchObject({ turn: "guest", target: "shop-S" });
+    expect(toSnack.hint).toContain("방금 찾은 골목분식점을");
+    expect(guidanceOf(open, "open", searched("shop-H")).target).toBe("shop-H");
+    expect(guidanceOf(open, "open", guestAt("S", "route"))).toMatchObject({ target: "route" });
+
+    const full = await nightAt("full");
+    expect(guidanceOf(full, "full", searched("shop-C")).target).toBe("shop-C");
+  });
+
+  it.each(["N", "S", "C"])(
+    "손님 받는 중에 다른 집(%s)의 길 찾기를 눌러도 사장님이 만석을 누를 차례로 넘어간다",
+    async (shop) => {
+      const open = await nightAt("open");
+      const scene = currentScene(open, "open", guestAt(shop).guest);
+      expect(scene).toBe("open");
+      const next = guidanceOf(open, scene, guestAt(shop, "routed"));
+      expect(next).toMatchObject({ turn: "owner", target: "full" });
+      expect(next.hint).toContain("만석이에요");
+    },
+  );
+
+  it("밤골국수 보기를 누른 뒤에는 밤골국수를, 고른 뒤에는 길 찾기를 안내한다", async () => {
     const night = await nightAt("gone");
     const listed = currentScene(night, "gone", guestAt(null).guest);
     expect(listed).toBe("gone");
@@ -92,26 +130,21 @@ describe("지금 누를 곳", () => {
       turn: "guest",
       target: "route",
     });
-    const going = guidanceOf(night, listed, guestAt("N", "routed"));
-    expect(going).toMatchObject({ turn: "guest", target: null });
-    expect(going.hint).toContain("계산대 QR을 눌러");
     const elsewhere = guidanceOf(night, listed, guestAt("C", "routed"));
-    expect(elsewhere.turn).toBeNull();
+    expect(elsewhere.turn).toBe("guest");
+    expect(elsewhere.hint).toContain("밤골국수를 골라 보세요");
   });
 
   it("손님이 목록으로 돌아오거나 도착하면 장면도 따라간다", async () => {
     const open = await nightAt("open");
     expect(currentScene(open, "way", guestAt(null).guest)).toBe("open");
-    const full = await nightAt("full");
-    expect(currentScene(full, "gone", page("/v/N", null))).toBe("arrive");
     const arrived = await nightAt("arrive");
-    expect(arrived.shops.find((entry) => entry.id === "H")?.state).toBe("open");
-    const atDoor = { owner: page("/owner", null), guest: page("/v/N", null, "receive") };
+    const atDoor = guestAt("N");
     expect(currentScene(arrived, "arrive", atDoor.guest)).toBe("arrive");
-    expect(guidanceOf(arrived, "arrive", atDoor)).toMatchObject({
-      turn: "guest",
-      target: "receive",
-    });
+    expect(guidanceOf(arrived, "arrive", atDoor)).toMatchObject({ turn: "guest", target: null });
+    expect(guidanceOf(arrived, "arrive", atDoor).hint).toContain("QR을 누르면");
+    driveShopState("H", "open");
+    expect(currentScene(await snapshot(), "arrive", atDoor.guest)).toBe("arrive");
   });
 
   it("휴대폰 화면을 아직 읽지 못했으면 고른 장면의 안내를 그대로 쓴다", async () => {

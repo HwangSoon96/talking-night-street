@@ -2,7 +2,6 @@
 
 import { useState, type CSSProperties } from "react";
 import type { Reply } from "@/app/_shared/api/types";
-import { FALLBACK_NOTICE } from "./fallbackNotice";
 import { factLabels } from "./facts";
 import { parsePledgeIntent, type PledgeSuggestion } from "./intent";
 import { Spoken } from "./Spoken";
@@ -31,6 +30,16 @@ export function ReplyBlock({
   return (
     <div className={`${styles.it} ${fresh ? styles.fresh : ""}`} style={style}>
       <p>{fresh ? <Spoken text={reply.text} /> : reply.text}</p>
+      {reply.sections?.map((section) => (
+        <section key={section.title} className={styles.part}>
+          <h3>{section.title}</h3>
+          <ul>
+            {section.lines.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+        </section>
+      ))}
       {labels.length > 0 ? (
         <details className={styles.evidence}>
           <summary>근거 보기</summary>
@@ -44,12 +53,12 @@ export function ReplyBlock({
       {intent && onApplyPledge ? (
         <div className={`${styles.prop} ${styles.draft}`}>
           {declined ? null : <span className={styles.mark}>아직 저장 전</span>}
-          <h3>이렇게 알아들었어요</h3>
+          <h3>{reply.sections ? "이 조건으로 계산해 볼까요?" : "이렇게 알아들었어요"}</h3>
           <dl>
             {intent.need !== undefined ? (
               <div>
                 <dt>함께 열 곳</dt>
-                <dd>우리 가게까지 {intent.need}곳</dd>
+                <dd>우리 가게 말고 {intent.need}곳 이상</dd>
               </div>
             ) : null}
             {intent.staff !== undefined ? (
@@ -71,7 +80,7 @@ export function ReplyBlock({
                 className={`${styles.bt} ${styles.main}`}
                 onClick={() => onApplyPledge(intent)}
               >
-                맞아요, 계산해 볼게요
+                {reply.sections ? "네, 계산해 볼게요" : "맞아요, 계산해 볼게요"}
               </button>
             </div>
           )}
@@ -84,7 +93,6 @@ export function ReplyBlock({
           </button>
         </div>
       ) : null}
-      {reply.fallback ? <small className={styles.fallback}>{FALLBACK_NOTICE}</small> : null}
     </div>
   );
 }

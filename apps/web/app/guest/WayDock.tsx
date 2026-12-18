@@ -68,12 +68,12 @@ export function WayDock({
         arrival={arrivalClock(now, walkMin)}
       />
       {item.perk ? (
-        <p data-speak>
+        <p>
           가게 계산대의 QR을 찍으면 {josa(item.perk, "을", "를")} 드려요.
           {item.dalbit_voucher ? " 달빛상품권도 쓸 수 있어요." : ""}
         </p>
       ) : null}
-      <p>가게와 길은 시연용 가상 자료예요. 길 찾기는 카카오맵 도보 길로 열려요.</p>
+      <p>길 찾기는 카카오맵 도보 길로 열려요.</p>
       {routeClosed ? <p role="alert">{SHOP_UNAVAILABLE_COPY.title}</p> : null}
       {routeFailed ? (
         <p role="alert">

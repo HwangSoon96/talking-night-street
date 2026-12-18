@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "motion/react";
+import type { Phase } from "@/app/_shared/api/types";
 import { AlleyIcon } from "@/app/_shared/ui";
+import { AbilityList } from "./AbilityList";
 import type { PledgeSuggestion } from "./intent";
 import { ReplyBlock } from "./ReplyBlock";
 import { Spoken } from "./Spoken";
@@ -46,6 +48,7 @@ function Waiting() {
 }
 
 export function ChatLog({
+  phase,
   entries,
   greeting,
   greetingFresh,
@@ -53,6 +56,7 @@ export function ChatLog({
   onApplyPledge,
   onMarkFull,
 }: {
+  phase: Phase;
   entries: Entry[];
   greeting: string;
   greetingFresh: boolean;
@@ -82,6 +86,7 @@ export function ChatLog({
   return (
     <div role="log" aria-label="대화" tabIndex={-1} className={styles.log} ref={log}>
       <Greeting text={greeting} fresh={freshGreeting} />
+      <AbilityList phase={phase} />
       {entries.map((entry) => (
         <EntryView
           key={entry.id}

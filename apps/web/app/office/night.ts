@@ -6,9 +6,13 @@ export const NIGHT = "2026-12-25";
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
 const PAST_REPORT = /^(\d{4}-\d{2}-\d{2})\.([1-9]\d*)$/;
 
+export function weekdayOf(night: string): string {
+  return WEEKDAYS[new Date(`${night}T00:00:00Z`).getUTCDay()];
+}
+
 export function nightLabel(night: string): string {
   const date = new Date(`${night}T00:00:00Z`);
-  return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 ${WEEKDAYS[date.getUTCDay()]}요일 밤`;
+  return `${date.getUTCMonth() + 1}월 ${date.getUTCDate()}일 ${weekdayOf(night)}요일 밤`;
 }
 
 export function reportLabel({ night, epoch }: FinishedNight): string {

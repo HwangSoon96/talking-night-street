@@ -1,0 +1,175 @@
+.alley {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 100vw;
+  color: #111217;
+  letter-spacing: -0.02em;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.scenery {
+  position: absolute;
+  inset: auto 0 0;
+  height: 280px;
+  mask-image: linear-gradient(
+    to top,
+    #000 34%,
+    rgb(0 0 0 / 0.72) 52%,
+    rgb(0 0 0 / 0.28) 74%,
+    transparent
+  );
+}
+
+.sky,
+.scenery svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.stars {
+  fill: #fff;
+}
+
+.moon {
+  fill: #f2f0e4;
+  filter: blur(0.6px);
+}
+
+.sunset,
+.sunrise {
+  fill: #ffd9ac;
+  filter: blur(1.2px);
+}
+
+.ridge {
+  fill: rgb(24 34 88 / 0.6);
+  filter: blur(4px);
+}
+
+.town {
+  fill: rgb(12 21 62 / 0.62);
+  filter: blur(2px);
+}
+
+.roofs {
+  fill: #0a123c;
+  filter: blur(0.6px);
+}
+
+.panes {
+  fill: rgb(190 205 255 / 0.2);
+  filter: blur(0.6px);
+}
+
+.ground {
+  fill: #060c2c;
+}
+
+.path {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  mask-image: linear-gradient(transparent 12%, #000 32%);
+}
+
+.road,
+.walked {
+  fill: none;
+  stroke: #a3aed6;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.walked {
+  stroke: #ffb84d;
+}
+
+.post {
+  position: absolute;
+  top: -12px;
+  left: -24px;
+  width: 48px;
+  height: 24px;
+  color: inherit;
+}
+
+.window {
+  position: absolute;
+  top: 50%;
+  left: 24px;
+  width: 36px;
+  height: 36px;
+  margin: -18px;
+  border-radius: 12px;
+  opacity: var(--clear);
+  scale: var(--size);
+}
+
+.window::before,
+.window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.window::before {
+  background: color-mix(in oklab, #f5cf8a calc(var(--walked) * 100%), #2a3972);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.5);
+}
+
+.window::after {
+  background: radial-gradient(110% 100% at 50% 108%, #ffc04d, #ffd98a 80%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 240 205 / 0.9),
+    0 0 26px rgb(255 170 50 / 0.65);
+  opacity: var(--near);
+}
+
+.sign {
+  position: absolute;
+  top: 50%;
+  left: 56px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 28px;
+  white-space: nowrap;
+  opacity: var(--legible);
+  filter: blur(var(--soft));
+  scale: var(--shrink);
+  transform-origin: 0 50%;
+  translate: 0 -50%;
+}
+
+.day {
+  position: absolute;
+  top: calc(50% - 33px);
+  color: #3f414c;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.alley[data-busy] .post[aria-current="step"] .window {
+  animation: breathe 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alley[data-busy] .post[aria-current="step"] .window {
+    animation: none;
+  }
+}

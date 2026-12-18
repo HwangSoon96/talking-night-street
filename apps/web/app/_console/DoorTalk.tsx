@@ -10,7 +10,6 @@ import {
   QuickReplies,
   QuickReply,
   ShopLane,
-  Small,
   SpokenText,
   wordCount,
   type SkyTime,
@@ -174,12 +173,7 @@ export function DoorTalk({
         weather={weather}
         now={now}
         label="말하는 밤골목 첫 화면"
-        lead={
-          <>
-            <ShopLane shops={laneSignsOf(night)} />
-            <Small>가게와 숫자는 시연용 가상 자료예요.</Small>
-          </>
-        }
+        lead={<ShopLane shops={laneSignsOf(night)} />}
         dock={
           <QuickReplies
             hidden={answered}

@@ -55,6 +55,10 @@ function metricRow(name: string): HTMLElement {
   return row;
 }
 
+function keyNumber(key: string): HTMLElement {
+  return screen.getByTestId(`key-${key}`);
+}
+
 describe("OfficeScreen: 상인회 보고서", () => {
   it("T7: 한 밤을 끝내면 길 찾기, 도착, 한식 미충족, 1팀 중 1팀을 보여 준다", async () => {
     await playNightToFinish();
@@ -72,20 +76,21 @@ describe("OfficeScreen: 상인회 보고서", () => {
     );
     expect(within(metricRow("길 찾기")).getByText("1건")).toBeInTheDocument();
     expect(within(metricRow("도착")).getByText("1건")).toBeInTheDocument();
-    const unmet = metricRow("못 찾은 손님");
+    const unmet = keyNumber("unmet");
     expect(within(unmet).getByText("1건")).toBeInTheDocument();
     expect(within(unmet).getByText("한식 1건")).toBeInTheDocument();
-    expect(within(metricRow("이어진 손님")).getByText("1팀 중 1팀")).toBeInTheDocument();
-    expect(within(metricRow("이행률")).getByText("4곳 중 4곳")).toBeInTheDocument();
+    expect(within(keyNumber("alternative")).getByText("1팀 중 1팀")).toBeInTheDocument();
+    expect(within(keyNumber("fulfillment")).getByText("4곳 중 4곳")).toBeInTheDocument();
   });
 
   it("T7: 골목 매출 합계와 그 밤의 혼잡을 보여 주고 가게별 매출은 어디에도 없다", async () => {
     await playNightToFinish();
     show();
 
-    await screen.findByRole("rowheader", { name: "골목 매출 합계" });
-    expect(within(metricRow("골목 매출 합계")).getByText(/약 18만 원/)).toBeInTheDocument();
-    expect(within(metricRow("그 밤의 혼잡")).getByText("야장 보통")).toBeInTheDocument();
+    await screen.findByRole("heading", { name: "골목 매출 합계" });
+    expect(within(keyNumber("sales")).getByText(/약 18만 원/)).toBeInTheDocument();
+    expect(screen.getByText("야장 보통")).toBeInTheDocument();
+    expect(screen.getByText("1.25배")).toBeInTheDocument();
     expect(screen.queryByText(/가게별 매출은 보여 드리지 않아요/)).toBeInTheDocument();
   });
 
@@ -134,7 +139,7 @@ describe("OfficeScreen: 상인회 보고서", () => {
     await screen.findByRole("rowheader", { name: "도착" });
     expect(within(metricRow("도착")).getByText("0건")).toBeInTheDocument();
     expect(within(metricRow("골목 매출 합계")).getByText("3곳부터 보여요")).toBeInTheDocument();
-    expect(within(metricRow("이행률")).getByText("자료 없음")).toBeInTheDocument();
+    expect(within(metricRow("약속을 지킨 가게")).getByText("자료 없음")).toBeInTheDocument();
     expect(within(metricRow("그 밤의 혼잡")).getByText("자료 없음")).toBeInTheDocument();
   });
 
@@ -233,7 +238,7 @@ describe("OfficeScreen: 상인회 보고서", () => {
     expect(within(table).getByRole("rowheader", { name: "밤골국수" })).toBeInTheDocument();
   });
 
-  it("어젯밤 기록에서 읽을 것에 못 찾은 음식, 놓친 손님의 길, 시간대별 가게 수, 약속 이행을 보여 준다", async () => {
+  it("어젯밤 기록에서 읽을 것에 못 찾은 음식, 놓친 손님의 길을 보여 준다", async () => {
     await playNightToFinish();
     show();
     await screen.findByRole("heading", { level: 2, name: "어젯밤 기록에서 읽을 것" });
@@ -243,9 +248,7 @@ describe("OfficeScreen: 상인회 보고서", () => {
     if (!korean) throw new Error("한식 행이 없어요");
     expect(within(korean).getByText("1건")).toBeInTheDocument();
     expect(within(korean).getByText("만석")).toBeInTheDocument();
-    const noodle = within(unmet).getByRole("rowheader", { name: "국수" }).closest("tr");
-    if (!noodle) throw new Error("국수 행이 없어요");
-    expect(within(noodle).getByText("없었어요")).toBeInTheDocument();
+    expect(screen.getByText("국수, 분식, 카페는 0건이에요")).toBeInTheDocument();
 
     const chain = (
       await screen.findByRole("heading", { name: "놓친 손님은 어디로 갔나요" })
@@ -255,22 +258,16 @@ describe("OfficeScreen: 상인회 보고서", () => {
     expect(within(chain).getByText("만석이 됐어요")).toBeInTheDocument();
     expect(within(chain).getByText("밤골국수 길 찾기")).toBeInTheDocument();
     expect(within(chain).getByText("도착했어요")).toBeInTheDocument();
-
-    const hours = screen.getByRole("table", { name: "30분마다 주문할 수 있던 가게 수" });
-    expect(within(hours).getAllByRole("columnheader")).toHaveLength(5);
-
-    const kept = (await screen.findByRole("heading", { name: "약속을 지켰나요" })).closest("li");
-    if (!kept) throw new Error("약속 줄이 없어요");
-    expect(within(kept).getByText("4곳 중 4곳")).toBeInTheDocument();
   });
 
-  it("세는 법과 가상 자료 꼬리표를 적는다", async () => {
+  it("세는 법, 공공데이터 꼬리표, 가상 자료라는 안내를 적는다", async () => {
     await playNightToFinish();
     show();
     await screen.findByRole("heading", { level: 1 });
 
     expect(screen.getByText("이렇게 세었어요")).toBeInTheDocument();
-    expect(screen.getAllByText("가상").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("공공데이터").length).toBeGreaterThan(0);
+    expect(screen.getByText(/시연용 가상 자료예요/)).toBeInTheDocument();
   });
 
   it("불러오지 못하면 다시 보내기 버튼을 보여 준다", async () => {
@@ -282,6 +279,30 @@ describe("OfficeScreen: 상인회 보고서", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: "다시 보내기" })).toBeInTheDocument(),
     );
+  });
+
+  it("끝난 밤은 먼저 볼 숫자마다 다음에 할 일을 시간표보다 앞에 적는다", async () => {
+    await playNightToFinish();
+    show();
+    const title = await screen.findByRole("heading", { name: "먼저 볼 숫자와 다음에 할 일" });
+    const schedule = screen.getByRole("heading", { level: 2, name: "12월 25일 금요일 밤" });
+
+    expect(title.compareDocumentPosition(schedule)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    for (const key of ["alternative", "unmet", "fulfillment", "sales"])
+      expect(within(keyNumber(key)).getByText("다음에 할 일")).toBeInTheDocument();
+    expect(keyNumber("unmet")).toHaveTextContent("다음 밤에는 한식 가게를 한 곳 더 모아요");
+  });
+
+  it("확정된 밤은 손님에게 알릴 링크를 명단과 시간표보다 먼저 보여 준다", async () => {
+    await signInAs("host");
+    drivePledge("H", 3);
+    driveStep("settle");
+    await signInAs("office");
+    show();
+    const share = await screen.findByRole("heading", { name: "손님에게 이 링크를 알려 주세요" });
+    const roster = screen.getByRole("heading", { name: "함께 열기로 한 가게" });
+
+    expect(share.compareDocumentPosition(roster)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it("조회가 끊기면 마지막으로 본 보고서 위에 끊겼다는 알림을 보인다", async () => {

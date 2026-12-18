@@ -1,11 +1,13 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode, type Ref } from "react";
 import type { Item } from "@/app/_shared/api/types";
 import { AlleySays, ClosedRow, MyWords, ShopList, ShopRow, Small, Subhead } from "@/app/_shared/ui";
 import { EXAMPLE_WISH } from "./copy";
-import type { ListingView, WishChip } from "./listingView";
+import type { Listing, ListingView, WishChip } from "./listingView";
 import styles from "./guest.module.css";
+
+const INSTEAD_NOTE = "대신 여기는 어떠세요?";
 
 function CutIcon() {
   return (
@@ -45,10 +47,16 @@ function WishChips({ chips, onDrop }: { chips: WishChip[]; onDrop: (chip: WishCh
 function Shops({
   items,
   leaving,
+  focusId,
+  insteadId,
+  foundRow,
   onSelect,
 }: {
   items: Item[];
   leaving: Record<string, string>;
+  focusId?: string | null;
+  insteadId?: string | null;
+  foundRow: Ref<HTMLButtonElement>;
   onSelect: (shopId: string) => void;
 }) {
   if (items.length === 0) return null;
@@ -59,6 +67,9 @@ function Shops({
           key={item.id}
           item={item}
           leaving={leaving[item.id]}
+          found={item.id === focusId}
+          rowRef={item.id === focusId ? foundRow : undefined}
+          note={item.id === insteadId ? INSTEAD_NOTE : undefined}
           onSelect={() => onSelect(item.id)}
         />
       ))}
@@ -71,13 +82,22 @@ export function ListLead({ view, notices }: { view: ListingView; notices: ReactN
     <>
       {notices}
       {view.me ? <MyWords>{view.me}</MyWords> : null}
-      <AlleySays mark title={view.title} sub={view.sub ?? undefined} focusOnChange />
+      <AlleySays
+        mark
+        title={view.title}
+        sub={view.sub ?? undefined}
+        focusOnChange={!view.focusId}
+      />
+      <p role="status" className={styles.visuallyHidden}>
+        {view.focusId ? view.title : ""}
+      </p>
     </>
   );
 }
 
 export function ListMain({
   view,
+  listing,
   leaving,
   showExample,
   onSelect,
@@ -85,18 +105,34 @@ export function ListMain({
   onExample,
 }: {
   view: ListingView;
+  listing: Listing;
   leaving: Record<string, string>;
   showExample: boolean;
   onSelect: (shopId: string) => void;
   onDropChip: (chip: WishChip) => void;
   onExample: () => void;
 }) {
+  const foundRow = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (listing.source !== "wish" || !foundRow.current) return;
+    foundRow.current.focus({ preventScroll: true });
+    foundRow.current.scrollIntoView({ block: "nearest" });
+  }, [listing]);
+
+  const rowProps = {
+    leaving,
+    focusId: view.focusId,
+    insteadId: view.insteadId,
+    foundRow,
+    onSelect,
+  };
   return (
     <>
       <WishChips chips={view.chips} onDrop={onDropChip} />
-      <Shops items={view.hits} leaving={leaving} onSelect={onSelect} />
+      <Shops items={view.hits} {...rowProps} />
       {view.restHeading ? <Subhead>{view.restHeading}</Subhead> : null}
-      <Shops items={view.rest} leaving={leaving} onSelect={onSelect} />
+      <Shops items={view.rest} {...rowProps} />
       {view.closed ? (
         <ShopList tone="shut">
           <ClosedRow
@@ -113,9 +149,7 @@ export function ListMain({
           “{EXAMPLE_WISH}”<small>이렇게 말씀하셔도 돼요</small>
         </button>
       ) : null}
-      <Small>
-        상품권은 달빛상품권을 쓸 수 있는 집이에요. 가게와 혼잡도는 시연용 가상 자료예요.
-      </Small>
+      <Small>상품권은 달빛상품권을 쓸 수 있는 집이에요.</Small>
     </>
   );
 }

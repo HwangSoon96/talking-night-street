@@ -79,8 +79,10 @@ export function AskAlley({ ref, owner, onApplyPledge, onMarkFull }: AskAlleyProp
   }));
 
   const asked = conversation.entries.map((entry) => entry.question);
-  const suggestions = conversation.busy ? [] : suggestionsFor(owner.phase, owner.shop.state, asked);
   const last = conversation.entries.at(-1);
+  const suggestions = conversation.busy
+    ? []
+    : suggestionsFor(owner.phase, owner.shop.state, asked, last?.reply?.suggestions ?? []);
   const spokenWords =
     last === undefined
       ? wordCount(GREETING)
@@ -130,6 +132,7 @@ export function AskAlley({ ref, owner, onApplyPledge, onMarkFull }: AskAlleyProp
             <Dialog.Close className={styles.close}>닫기</Dialog.Close>
           </header>
           <ChatLog
+            phase={owner.phase}
             entries={conversation.entries}
             greeting={GREETING}
             greetingFresh={!greeted}

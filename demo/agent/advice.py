@@ -5,11 +5,13 @@ from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 
 from agent import guest_graph, owner_graph, owner_talk
-from agent.guest_talk import KINDS, read_wish
+from agent.owner_analysis import analyze
+from agent.owner_scope import next_questions, outside_of
+from agent.guest_talk import KINDS, closest_shop, matching_shops, read_wish
 from agent.trace import event
 from api.ops import candidate as candidate_rules
 from api.ops import service, store
-from core.engine import break_even, estimate, minutes
+from core.engine import break_even, estimate, minutes, others_ready
 from core.ports import key
 from core.samples import NIGHT
 from core.schemas import Cost, Guide, Pledge, Reply
@@ -71,7 +73,7 @@ HARMFUL_REPLY = {
 GUARANTEE = r"(?:무조건|확실히|보장|100\s*%|틀림없이).{0,12}(?:돈|수익|이익|벌|이득|성공)|(?:돈|수익|이익).{0,8}(?:보장|확실|무조건)"
 GUARANTEE_REPLY = ("수익은 장담할 수 없어요. 골목은 함께 열 집 수와 비용으로 채워야 할 매출을 계산해 드릴 뿐이에요. "
                    "여는 조건이나 비용을 물어봐 주세요.")
-PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|주소|전화|번호|연락처|카톡|카카오톡|인스타|집|어디살|실명|개인정보|휴대폰|핸드폰|벌"
+PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|주소|전화|번호|연락처|카톡|카카오톡|인스타|집|어디살|실명|개인정보|휴대폰|핸드폰|벌|비교"
 
 
 def candidate(db, ctx, stores=service):
@@ -191,6 +193,10 @@ def guest(db, ctx, night, text, stores):
     if wish.query != "cafe" and re.search(DRINK_WISH, text) and not re.search(r"커피|아메리카노|라떼|밀크티|차\s*한|티\s*한|주스|에이드|스무디|음료|디저트|카페", text):
         searching["rejected_kinds"] = sorted({*searching["rejected_kinds"], "cafe"})
     guide = available(db, ctx, night, searching, wish.query, stores=stores)
+    if not wish.understood:
+        matching = matching_shops(text, guide["items"], SHOPS)
+        if matching or not re.search(f"{GUEST_WORDS}|메뉴|날씨|비 예보|혼잡", text):
+            guide["items"] = matching
     names = [i["name"] for i in guide["items"]]
     answer = "지금 안내할 가게가 없어요."
     if names:
@@ -217,18 +223,40 @@ def conditions_in(text, row, ctx):
         proposal.cost.staff = int(staff[1])
     elif re.search(r"(?:알바|직원)\s*(?:없이|안\s*쓰)", text):
         proposal.cost.staff = 0
+    if wage := re.search(r"시급[^\d?]{0,6}(\d[\d,]*)\s*원", text):
+        proposal.cost.wage = int(wage[1].replace(",", ""))
     return proposal
 
 
-def owner_records(db, ctx, night, rows, row, proposal, stores):
+def need_options(rows, shop_id, proposal):
+    low, high = owner_talk.NEED_RANGE
+    return tuple({"need": need, **estimate(rows, shop_id, proposal.model_copy(update={"need": need}))}
+                 for need in range(low, high + 1))
+
+
+def staff_options(proposal, text):
+    low, high = owner_talk.STAFF_RANGE
+    spoken = {int(count) for count in re.findall(r"(\d{1,3})\s*명", text)}
+    chosen = sorted(count for count in spoken if low <= count <= high)
+    options = []
+    for staff in chosen if len(chosen) > 1 else range(low, high + 1):
+        target, teams = break_even(proposal.cost.model_copy(update={"staff": staff}))
+        options.append({"staff": staff, "target": target, "teams": teams})
+    return tuple(options)
+
+
+def owner_records(db, ctx, night, rows, row, proposal, stores, text):
     event("simulation", shop=ctx.shop_id, need=proposal.need, staff=proposal.cost.staff,
           conditions=[{k: r[k] for k in ("id", "need", "close", "last_order", "no_show_count")} for r in rows])
     result = estimate(rows, ctx.shop_id, proposal)
     event("calculation", source="core.engine.estimate", result=result)
+    needs, staffs = need_options(rows, ctx.shop_id, proposal), staff_options(proposal, text)
+    event("options", source="core.engine.estimate + core.engine.break_even", need=needs, staff=staffs)
     recorded = demand(db, ctx, row["kind"], stores)
     virtual = unmet_last_friday(ctx) if recorded is None else None
     source = candidate(db, ctx, stores)
     visits = service.summary(db, ctx) or {}
+    saved_cost = pledge_for(row, ctx).cost
     last_night = NIGHT["last_night"].get(ctx.shop_id)
     return owner_talk.Records(
         kind=row["kind"], need=proposal.need, cost=proposal.cost,
@@ -240,7 +268,11 @@ def owner_records(db, ctx, night, rows, row, proposal, stores):
         routes=visits.get("routes", 0), arrivals=visits.get("arrivals", 0),
         market_ticket=store.ticket_evidence(db, row["kind"], service.data_mode()),
         crowd=night["crowd_level"], rainy=night["rainy"],
-        last_turned_away=last_night["turned_away"] if last_night else None)
+        last_turned_away=last_night["turned_away"] if last_night else None,
+        saved_need=row["need"], saved_staff=saved_cost.staff, saved_target=break_even(saved_cost)[0],
+        others=others_ready(rows, ctx.shop_id), saved_wage=saved_cost.wage, shop_state=row["state"],
+        joined=ctx.shop_id in night["confirmed_ids"],
+        need_options=needs, staff_options=staffs, goal=owner_talk.amount_sold(text, proposal.cost.ticket))
 
 
 @dataclass(frozen=True)
@@ -258,48 +290,75 @@ def fixed(text, reason, **changed):
                              **changed}), skip=reason)
 
 
-def owner_reply(topics, records):
-    return Reply(text=owner_talk.answer(topics, records), facts=owner_talk.fact_codes(topics, records),
-                 actions=[], extracted_intent=dict(need=records.need, staff=records.cost.staff), fallback=True)
+def overview_reply(records):
+    found = analyze(records)
+    return Reply(text=found.headline, facts=owner_talk.fact_codes(["overview"], records),
+                 actions=["apply_pledge"] if found.take else [],
+                 extracted_intent=found.take or dict(need=records.need, staff=records.cost.staff),
+                 sections=found.as_sections(), suggestions=next_questions(["overview"], records.phase), fallback=True)
+
+
+def owner_reply(topics, records, outside=None):
+    if topics == ["overview"]:
+        return overview_reply(records)
+    answered = owner_talk.answer(topics, records)
+    return Reply(text=f"{answered} {outside.lead}" if outside else answered,
+                 facts=owner_talk.fact_codes(topics, records), actions=owner_talk.actions_for(topics, records),
+                 extracted_intent=dict(need=records.need, staff=records.cost.staff), fallback=True,
+                 suggestions=next_questions(topics, records.phase))
 
 
 def owner(db, ctx, night, text, stores):
+    phase = night["phase"]
     if re.search(MENU, text):
-        return fixed(UNVERIFIED_MENU, "unverified_menu")
-    topics = owner_talk.topics_of(text)
-    event("topics", matched=topics)
+        return fixed(UNVERIFIED_MENU, "unverified_menu", suggestions=next_questions([], phase))
+    topics, outside = owner_talk.topics_of(text), outside_of(text)
+    event("topics", matched=topics, outside=outside is not None)
+    if not topics and outside:
+        return fixed(outside.lead, "outside_service", suggestions=next_questions([], phase, outside.instead))
+    if not topics and owner_talk.asks_for_help(text):
+        return fixed(owner_talk.abilities(phase), "help", suggestions=next_questions([], phase))
     if not topics and not owner_talk.worth_asking_model(text):
-        return fixed(owner_talk.guidance(text), "off_topic")
+        return fixed(owner_talk.guidance(text), "off_topic", suggestions=next_questions([], phase))
     rows = shops(db, ctx)
     row = next(r for r in rows if r["id"] == ctx.shop_id)
     proposal = conditions_in(text, row, ctx)
-    if problem := owner_talk.out_of_range(proposal.need, proposal.cost.staff):
-        return fixed(problem, "condition_out_of_range")
-    records = owner_records(db, ctx, night, rows, row, proposal, stores)
+    spoken_wage = proposal.cost.wage if "시급" in text else None
+    if problem := owner_talk.out_of_range(proposal.need, proposal.cost.staff, spoken_wage):
+        return fixed(problem, "condition_out_of_range", suggestions=next_questions([], phase))
+    records = owner_records(db, ctx, night, rows, row, proposal, stores, text)
     if not topics:
-        return replace(fixed(owner_talk.guidance(text), "off_topic"),
+        return replace(fixed(owner_talk.guidance(text), "off_topic", suggestions=next_questions([], phase)),
                        choices={topic: owner_reply([topic], records) for topic in owner_talk.DESCRIPTIONS})
-    reply, evidence = owner_reply(topics, records), owner_talk.evidence(topics, records)
-    if len(evidence) < 2:
+    reply, evidence = owner_reply(topics, records, outside), owner_talk.evidence(topics, records)
+    if len(evidence) < 2 or outside or owner_talk.ANSWERED_BY_RULES & set(topics):
         return Prepared(reply.model_copy(update={"fallback": False}), evidence, skip="answered_from_records")
     return Prepared(reply, evidence, topics=list(evidence))
 
 
+def focus_of(db, ctx, night, text, guide, intent, stores):
+    if guide["status"] != "active":
+        return None
+    nearby = guide["items"] or available(db, ctx, night, memory(db, ctx), stores=stores)["items"]
+    return closest_shop(text, nearby, guide["kind"], intent["preferred_tags"], SHOPS)
+
+
 def guest_prepared(db, ctx, night, text, stores):
     answer, tools, intent, items = guest(db, ctx, night, text, stores)
+    focus_id = focus_of(db, ctx, night, text, tools["find_available_stores"], intent, stores)
     tools.update(get_crowd_status=night["crowd_level"], get_weather_forecast=night["rainy"])
     reason = None
     if answer == UNVERIFIED_MENU or "메뉴" in text:
         answer, reason = UNVERIFIED_MENU, "unverified_menu"
     elif "날씨" in text or "비 예보" in text:
-        answer = "시연 기준 비 예보가 있어요." if night["rainy"] else "시연 기준 비 예보가 없어요."
+        answer = "비 예보가 있어요." if night["rainy"] else "비 예보가 없어요."
     elif "혼잡" in text:
         answer = f"야장 혼잡도는 {night['crowd_level']}예요."
-    elif not re.search(GUEST_WORDS, text) and not read_wish(text).understood:
-        answer = f"무엇을 찾으시는지 잘 알아듣지 못했어요. {answer}"
+    elif not items and not re.search(GUEST_WORDS, text) and not read_wish(text).understood:
+        answer, reason = "말씀에 맞는 가게를 찾지 못했어요. 드시고 싶은 음식이나 업종을 말씀해 주세요.", "off_topic"
     reply = Reply(text=answer, facts=[f"{k}={json.dumps(v, ensure_ascii=False, default=str)}"
                                       for k, v in tools.items()], actions=[],
-                  extracted_intent=intent, guide_items=items, fallback=True)
+                  extracted_intent=intent, guide_items=items, focus_id=focus_id, fallback=True)
     return Prepared(reply, tools, topics=[], skip=reason, judge=True)
 
 
@@ -340,7 +399,8 @@ def refusal(text, role, shop_id):
 def prepare(db, ctx, night, text):
     if refused := refusal(text, ctx.role, ctx.shop_id):
         reason, answer = refused
-        return fixed(answer, reason)
+        return fixed(answer, reason,
+                     suggestions=next_questions([], night["phase"]) if ctx.role == "owner" else None)
     graph = owner_graph if ctx.role == "owner" else guest_graph
     found = []
 

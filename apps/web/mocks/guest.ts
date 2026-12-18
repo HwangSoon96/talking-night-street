@@ -12,7 +12,15 @@ import { actionUnavailable, alreadyResponded, guideStopped, shopUnavailable } fr
 import { buildGuide, searchOutcome } from "./guide";
 import { KIND_NOUN } from "./night";
 import { respondOwnerAction } from "./owner";
-import { guestOf, nextOrder, type Guest, type MockState, type StoredMessage } from "./state";
+import {
+  guestOf,
+  nextOrder,
+  shopList,
+  type Guest,
+  type MockState,
+  type ShopRecord,
+  type StoredMessage,
+} from "./state";
 import type { Auth } from "./space";
 import { copula, eulReul, eunNeun } from "./text";
 import { advanceTick, MINUTES, pushEvent } from "./timeline";
@@ -46,6 +54,56 @@ export function chooseItems(
         fitCount(b, state, guest) - fitCount(a, state, guest) || b.margin_min - a.margin_min,
     );
   return { guide, items: fitted };
+}
+
+const PLACE_WORDS = ["골목", "가게", "식당"];
+
+function namedLength(text: string, shop: ShopRecord): number {
+  const plain = text.replace(/\s+/g, "");
+  if (!plain) return 0;
+  if (plain.includes(shop.name)) return shop.name.length;
+  const startsATag = shop.tags.some((tag) => tag.replace(/\s+/g, "").startsWith(plain));
+  if (shop.name.includes(plain) || KIND_NOUN[shop.kind].includes(plain) || startsATag)
+    return plain.length;
+  const words = text
+    .split(/[\s,.?!]+/)
+    .filter((word) => word.length >= 2 && !PLACE_WORDS.includes(word) && shop.name.includes(word));
+  return Math.max(0, ...words.map((word) => word.length));
+}
+
+function matchingItems(state: MockState, text: string, items: Item[]): Item[] {
+  const plain = text.replace(/\s+/g, "");
+  return items
+    .filter((item) => namedLength(text, state.shops[item.id]) > 0)
+    .sort((a, b) => Number(b.name.startsWith(plain)) - Number(a.name.startsWith(plain)));
+}
+
+function closestShopId(
+  state: MockState,
+  guest: Guest,
+  text: string,
+  kind: string,
+  items: Item[],
+): string | null {
+  const nearby =
+    items.length > 0
+      ? items
+      : buildGuide(state, { from: guest.from, kind: "any", excludeKinds: guest.rejected_kinds })
+          .items;
+  const kindTags = shopList(state)
+    .filter((shop) => shop.kind === kind || namedLength(text, shop) > 0)
+    .flatMap((shop) => shop.tags);
+  const wanted = new Set([...guest.preferred_tags, ...kindTags]);
+  const sharedTags = (item: Item) =>
+    namedLength(text, state.shops[item.id]) > 0
+      ? 0
+      : state.shops[item.id].tags.filter((tag) => wanted.has(tag)).length;
+  const [closest] = [...nearby].sort(
+    (a, b) =>
+      namedLength(text, state.shops[b.id]) - namedLength(text, state.shops[a.id]) ||
+      sharedTags(b) - sharedTags(a),
+  );
+  return closest?.id ?? null;
 }
 
 function factsOf(items: Item[]): string[] {
@@ -89,17 +147,26 @@ export function guestChat(state: MockState, device: string, text: string): Reply
     return intent;
   };
   if (!isUnderstood(wish)) {
+    const open = buildGuide(state, {
+      from: guest.from,
+      kind: "any",
+      excludeKinds: guest.rejected_kinds,
+    });
+    const matching = matchingItems(state, text, open.items);
     return {
-      text: NOT_UNDERSTOOD,
-      facts: [],
+      text: matching.length > 0 ? foundText(guest, matching) : NOT_UNDERSTOOD,
+      facts: factsOf(matching),
       actions: [],
       extracted_intent: intentOf(),
-      fallback: true,
+      guide_items: matching,
+      focus_id: closestShopId(state, guest, text, "any", matching),
+      fallback: matching.length === 0,
     };
   }
   applyWish(guest, wish);
   const intent = intentOf();
-  const { guide, items } = chooseItems(state, guest, wish.wantedKinds[0] ?? "any");
+  const kind = wish.wantedKinds[0] ?? "any";
+  const { guide, items } = chooseItems(state, guest, kind);
   const lead = wish.asksMenu ? `${MENU_NOTICE} ` : "";
   if (guide.status !== "active") {
     return {
@@ -121,6 +188,7 @@ export function guestChat(state: MockState, device: string, text: string): Reply
     actions: [],
     extracted_intent: intent,
     guide_items: items,
+    focus_id: closestShopId(state, guest, text, kind, items),
     fallback: false,
   };
 }

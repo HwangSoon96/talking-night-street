@@ -21,12 +21,12 @@ describe("가는 길 계산", () => {
     expect(routeMeters("N", "N")).toBe(10);
   });
 
-  it("카카오 도보 길 찾기 링크에 출발과 도착 이름, 좌표를 담고 가상이라 적는다", () => {
+  it("카카오 도보 길 찾기 링크에 출발과 도착 이름, 좌표를 담는다", () => {
     const link = walkLink("Y01", "N");
     expect(link).toMatch(
       /^https:\/\/map\.kakao\.com\/link\/by\/walk\/[^/]+,37\.\d{6},127\.\d{6}\/[^/]+,37\.\d{6},127\.\d{6}$/,
     );
     expect(decodeURIComponent(link)).toContain("건대 야장,37.541571,127.068386");
-    expect(decodeURIComponent(link)).toContain("밤골국수(가상),37.545860,127.071459");
+    expect(decodeURIComponent(link)).toContain("밤골국수,37.545860,127.071459");
   });
 });

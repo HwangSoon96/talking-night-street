@@ -7,7 +7,7 @@ import pytest
 
 from agent import claude, owner_talk
 from agent.advice import GUEST_WORDS, refusal
-from core.engine import estimate
+from core.engine import break_even, estimate, others_ready
 from core.samples import NIGHT
 from core.schemas import Pledge
 
@@ -52,7 +52,7 @@ def test_A_02_compound_question_states_the_conditions_it_calculated():
                        need=3)
     assert topics == ["settle", "cost", "unmet"]
     assert "3곳 조건이면 지금 4곳" in text and "직원 1명" in text and "36,088원" in text
-    assert "2팀" in text and "가상" in text
+    assert "2팀" in text
     assert claude.grounded(text, text)
 
 
@@ -302,6 +302,71 @@ def test_estimate_asked_from_alley_message_fits_every_phase():
     topics, text = say("영업 조건과 비용을 계산해 주세요", phase="confirmed", confirmed=4)
     assert topics == ["settle", "cost"]
     assert "이미 4곳이 함께 열기로" in text and "36,088원" in text and claude.grounded(text, text)
+
+
+def why(question, need=4, staff=1, shop="H", **changed):
+    saved = dict(saved_need=next(r["need"] for r in SHOPS if r["id"] == shop), saved_staff=1,
+                 saved_target=break_even(records().cost)[0], others=others_ready(SHOPS, shop),
+                 last_turned_away=4)
+    topics = owner_talk.topics_of(question)
+    return topics, owner_talk.answer(topics, records(need=need, staff=staff, **{**saved, **changed}))
+
+
+def test_A_02_why_lower_explains_what_the_card_does_not_say():
+    topics, text = why("왜 3곳으로 낮추는 게 좋아요?", need=3)
+    assert topics == ["recommendation"]
+    assert "4곳 조건은 우리 가게 말고 4곳이 더 모여야" in text
+    assert "다른 가게는 3곳" in text and "우리까지 4곳" in text and "확정은 아니에요" in text
+    assert "4팀" in text and "결제 1건" in text and "36,088원" in text
+    assert claude.grounded(text, text)
+    assert list(owner_talk.evidence(topics, records(need=3))) == ["simulate_pledge"]
+    assert owner_talk.fact_codes(topics, records(need=3)) == ["settle.count_4", "break_even.36088"]
+
+
+def test_why_lower_does_not_blame_the_number_of_shops_when_enough_are_ready():
+    text = why("왜 3곳으로 낮추는 게 좋아요?", need=3, others=5)[1]
+    assert "다른 가게는" not in text and "4곳 조건으로는" in text and "모자라" in text
+
+
+def test_why_keep_says_lowering_is_not_needed():
+    text = why("왜 3곳 조건 그대로가 좋아요?", need=3, saved_need=3)[1]
+    assert "우리 가게 말고 3곳" in text and "더 낮추지 않아도" in text
+
+
+def test_why_fewer_staff_uses_the_last_two_nights():
+    history = [h for h in NIGHT["history"] if h["shop"] == "C"]
+    text = why("왜 직원 0명으로 줄이는 게 좋아요?", staff=0, history=history)[1]
+    assert "12월 11일" in text and "12월 18일" in text and "20,000원" in text and "30,000원" in text
+    assert "36,088원에서 0원으로" in text and "사장님 노동" in text
+    assert claude.grounded(text, text)
+
+
+@pytest.mark.parametrize("changed", [dict(last_turned_away=None), dict(last_turned_away=0)])
+def test_why_lower_without_turned_away_guests_does_not_invent_them(changed):
+    text = why("왜 3곳으로 낮추는 게 좋아요?", need=3, **changed)[1]
+    assert "팀" not in text and "결제 1건" in text
+
+
+def test_why_after_the_decision_tells_the_decision():
+    assert "이미 4곳이" in why("왜 3곳으로 낮추는 게 좋아요?", need=3, phase="confirmed", confirmed=4)[1]
+
+
+def test_why_a_condition_that_still_falls_short_is_not_recommended():
+    text = why("왜 4곳 조건 그대로가 좋아요?")[1]
+    assert "모자라" in text and "우리까지" not in text
+
+
+def test_shops_left_out_of_the_count_are_not_ready():
+    absent = [dict(r, no_show_count=2) if r["id"] == "N" else r for r in SHOPS]
+    assert (others_ready(SHOPS, "H"), others_ready(absent, "H")) == (3, 2)
+
+
+@pytest.mark.parametrize("question, topics", [
+    ("왜 이번 금요일이 후보예요?", ["friday"]), ("3곳으로 낮추면 해볼 만해?", ["settle"]),
+    ("왜 금요일이에요?", ["friday"]),
+])
+def test_other_questions_keep_their_topic(question, topics):
+    assert owner_talk.topics_of(question) == topics
 
 
 @pytest.mark.parametrize("text, reason", [

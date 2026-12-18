@@ -1,14 +1,10 @@
-import type { Report } from "@/app/_shared/api/types";
-import { metricRows } from "./metrics";
+import type { MetricRow } from "./metrics";
 import styles from "./office.module.css";
-import { Tag } from "./Tag";
 
-export function MetricsTable({ report }: { report: Report }) {
+export function MetricsTable({ title, rows }: { title: string; rows: MetricRow[] }) {
   return (
     <section className={styles.sec} aria-labelledby="metrics-title">
-      <h2 id="metrics-title">
-        숫자와 다음에 할 일 <Tag kind="fake" />
-      </h2>
+      <h2 id="metrics-title">{title}</h2>
       <table className={styles.metrics}>
         <thead>
           <tr>
@@ -18,7 +14,7 @@ export function MetricsTable({ report }: { report: Report }) {
           </tr>
         </thead>
         <tbody>
-          {metricRows(report).map((row) => (
+          {rows.map((row) => (
             <tr key={row.key}>
               <th scope="row">{row.label}</th>
               <td>

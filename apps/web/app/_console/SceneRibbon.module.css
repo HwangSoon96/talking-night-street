@@ -36,7 +36,9 @@
   white-space: nowrap;
 }
 
-.ribbon button {
+.ribbon .scene {
+  display: grid;
+  place-items: center;
   grid-row: 2;
   z-index: 1;
   min-height: 56px;
@@ -52,7 +54,7 @@
 .ribbon .dusk,
 .ribbon .day,
 .ribbon .reached,
-.ribbon [aria-pressed="true"] {
+.ribbon [data-current="true"] {
   color: #10192b;
 }
 
@@ -112,7 +114,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ribbon i,
-  .ribbon button,
+  .ribbon .scene,
   .ribbon[data-travelling] i,
   .covered {
     transition: none;

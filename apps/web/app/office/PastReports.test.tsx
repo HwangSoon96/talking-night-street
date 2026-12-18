@@ -46,8 +46,7 @@ describe("OfficeScreen: 지난 보고서", () => {
     await screen.findByRole("option", { name: "12월 25일 금요일 밤, 1회차" });
     await user.selectOptions(await picker(), "12월 25일 금요일 밤, 1회차");
 
-    const row = (await screen.findByRole("rowheader", { name: "이행률" })).closest("tr");
-    if (!row) throw new Error("이행률 행이 없어요");
+    const row = await screen.findByTestId("key-fulfillment");
     expect(within(row).getByText("4곳 중 3곳")).toBeInTheDocument();
     expect(screen.getByTestId("report-period")).toHaveTextContent("12월 25일 금요일 밤, 1회차");
     expect(window.location.search).toContain("past=2026-12-25.1");
@@ -57,7 +56,7 @@ describe("OfficeScreen: 지난 보고서", () => {
   it("지난 보고서에는 단계 탭과 공유 링크가 없다", async () => {
     await finishThenReset();
     show(`${PAST_URL}&tab=live`);
-    await screen.findByRole("rowheader", { name: "이행률" });
+    await screen.findByRole("heading", { name: "약속을 지킨 가게" });
     expect(screen.queryByRole("group", { name: "볼 화면 고르기" })).not.toBeInTheDocument();
     expect(screen.queryByText("손님에게 이 링크를 알려 주세요")).not.toBeInTheDocument();
   });
@@ -65,7 +64,7 @@ describe("OfficeScreen: 지난 보고서", () => {
   it("지금 회차로 돌아오면 주소에서 지난 회차를 지운다", async () => {
     await finishThenReset();
     const { user } = show(PAST_URL);
-    await screen.findByRole("rowheader", { name: "이행률" });
+    await screen.findByRole("heading", { name: "약속을 지킨 가게" });
     await user.selectOptions(await picker(), "지금 회차");
     await screen.findByRole("heading", { level: 1, name: "아직 함께 열 가게를 모으고 있어요" });
     expect(window.location.search).not.toContain("past=");
@@ -106,7 +105,7 @@ describe("OfficeScreen: PDF로 저장", () => {
     const print = vi.spyOn(window, "print").mockImplementation(() => {});
     await finishThenReset();
     const { user } = show(PAST_URL);
-    await screen.findByRole("rowheader", { name: "이행률" });
+    await screen.findByRole("heading", { name: "약속을 지킨 가게" });
     await user.click(screen.getByRole("button", { name: "PDF로 저장" }));
     expect(print).toHaveBeenCalledOnce();
   });

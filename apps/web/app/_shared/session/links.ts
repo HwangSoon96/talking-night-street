@@ -1,6 +1,6 @@
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
-export function originForOtherDevices(): string {
+function originForOtherDevices(): string {
   const { protocol, hostname, port, origin } = window.location;
   const lanHost = process.env.NEXT_PUBLIC_LAN_HOST;
   if (!lanHost || !LOCAL_HOSTS.has(hostname)) return origin;

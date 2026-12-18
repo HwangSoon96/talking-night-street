@@ -36,6 +36,7 @@ export const GUEST_HOME = `/guest?from=${GUEST_FROM}`;
 export const OWNER_HOME = "/owner";
 export const ARRIVAL_PATH = `/v/${ALTERNATIVE_SHOP}`;
 const GUEST_ON_THE_WAY = `${GUEST_HOME}&shop=${DEMO_OWNER_SHOP}`;
+const GUEST_AT_ALTERNATIVE = `${GUEST_HOME}&shop=${ALTERNATIVE_SHOP}`;
 
 type Scene = { id: SceneId; label: string; when: string; sky: SkyTime; phase: Phase; hint: string };
 
@@ -46,7 +47,7 @@ export const SCENES: readonly Scene[] = [
     when: "화요일 저녁",
     sky: "dusk",
     phase: "collecting",
-    hint: "골목이 먼저 말을 걸었어요. 사장님 화면에서 골목의 추천을 눌러 보세요.",
+    hint: "골목이 사장님께 먼저 말을 걸었어요. 사장님 화면에서 이번 금요일에 열 조건을 계산해 보세요.",
   },
   {
     id: "saved",
@@ -54,7 +55,7 @@ export const SCENES: readonly Scene[] = [
     when: "화요일 저녁",
     sky: "dusk",
     phase: "collecting",
-    hint: "달밤한식당이 3집 이상이면 열기로 했어요. 다음은 “함께 열지 결정”이에요.",
+    hint: "달밤한식당은 3집 이상 모이면 열어요. 누르지 않고 기다리면 수요일 밤 결과로 넘어가요.",
   },
   {
     id: "decided",
@@ -62,7 +63,7 @@ export const SCENES: readonly Scene[] = [
     when: "수요일 밤",
     sky: "night",
     phase: "confirmed",
-    hint: "조건이 맞은 집들이 정해졌어요. 다음은 “문 열기 전”이에요.",
+    hint: "금요일에 함께 열 집들이 정해졌어요. 사장님 화면에서 결과를 확인해 보세요.",
   },
   {
     id: "before",
@@ -70,7 +71,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "사장님 화면에서 “열었어요”를 눌러 보세요. 손님 휴대폰이 켜져요.",
+    hint: "금요일 밤이에요. 가게 문을 열었다고 알리려면 사장님 화면에서 “열었어요”를 눌러 보세요.",
   },
   {
     id: "open",
@@ -78,7 +79,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "손님 화면에 먹고 싶은 것을 적거나, 달밤한식당을 골라 보세요.",
+    hint: "손님이 되어 갈 집을 고를 차례예요. 손님 화면 목록에서 달밤한식당을 눌러 보세요.",
   },
   {
     id: "full",
@@ -86,7 +87,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "달밤한식당이 손님 화면에서도 빠졌어요. 손님 화면에서 밤골국수를 골라 보세요.",
+    hint: "달밤한식당은 만석이라 목록에서 빠졌어요. 손님 화면 목록에서 밤골국수를 눌러 보세요.",
   },
   {
     id: "way",
@@ -94,7 +95,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "손님이 오는 사이 달밤한식당 자리가 다 찼어요. 헛걸음하지 않게 사장님 화면에서 “만석이에요”를 눌러 알려 주세요.",
+    hint: "손님이 오는 사이 달밤한식당 자리가 다 찼어요. 헛걸음하지 않게 사장님 화면에서 “만석이에요”를 눌러 보세요.",
   },
   {
     id: "gone",
@@ -102,7 +103,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "골목이 다른 집을 한 번만 권해요. 손님 화면에서 “밤골국수 보기”를 눌러 보세요.",
+    hint: "가던 집이 만석이라 골목이 다른 집을 권했어요. 손님 화면에서 “밤골국수 보기”를 눌러 보세요.",
   },
   {
     id: "arrive",
@@ -110,7 +111,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "한 팀이 밤골국수로 이어졌어요. 다음은 위쪽의 “밤 끝, 매출”이에요.",
+    hint: "손님이 밤골국수에 도착했어요. 손님 화면의 QR을 누르면 도착을 알리고 다음 날로 넘어가요.",
   },
   {
     id: "end",
@@ -118,7 +119,7 @@ export const SCENES: readonly Scene[] = [
     when: "자정 뒤",
     sky: "night",
     phase: "finished",
-    hint: "안내가 끝났어요. 사장님 화면에서 매출을 골라 보세요.",
+    hint: "영업이 끝났어요. 사장님 화면에서 어젯밤 매출에 가까운 금액을 하나 눌러 보세요.",
   },
   {
     id: "morning",
@@ -175,7 +176,7 @@ function isSceneReachable(snapshot: Snapshot, target: Scene): boolean {
   return target.id !== "before" || state === "unknown";
 }
 
-function crowdUp(snapshot: Snapshot | undefined): SceneAction[] {
+export function crowdUp(snapshot: Snapshot | undefined): SceneAction[] {
   return snapshot?.crowd_level === CROWD_BUSY ? [] : ["crowd"];
 }
 
@@ -188,8 +189,7 @@ function stepsDuringOperating(id: SceneId, snapshot: Snapshot | undefined): Scen
   if (id === "full") return [...opened, "shopFull"];
   if (id === "way") return [...opened, "guestSelects"];
   if (id === "gone") return [...opened, "guestSelects", "shopFull"];
-  if (id === "arrive")
-    return [...opened, "guestSelects", "shopFull", "guestGoesElsewhere", "shopOpen"];
+  if (id === "arrive") return [...opened, "guestSelects", "shopFull", "guestGoesElsewhere"];
   return opened;
 }
 
@@ -230,10 +230,10 @@ function sceneFromSnapshot(snapshot: Snapshot): SceneId {
 export function hintOf(snapshot: Snapshot, id: SceneId): string {
   if (id === "saved") {
     const need = demoShop(snapshot)?.need ?? PLEDGED_NEED;
-    return `달밤한식당이 ${need}집 이상이면 열기로 했어요. 다음은 “함께 열지 결정”이에요.`;
+    return `달밤한식당은 ${need}집 이상 모이면 열어요. 누르지 않고 기다리면 수요일 밤 결과로 넘어가요.`;
   }
   if (id === "decided" && !snapshot.confirmed_ids.includes(DEMO_OWNER_SHOP)) {
-    return "조건이 모자라 달밤한식당은 함께 열지 않아요. 위쪽의 “첫마디”를 누르면 다시 약속할 수 있어요.";
+    return "조건이 모자라 달밤한식당은 함께 열지 않아요. “처음부터 다시”를 누르면 다시 약속할 수 있어요.";
   }
   return sceneOf(id).hint;
 }
@@ -241,18 +241,20 @@ export function hintOf(snapshot: Snapshot, id: SceneId): string {
 const SCENES_SEEN_AS: Partial<Record<SceneId, SceneId>> = {
   way: "open",
   gone: "full",
-  arrive: "open",
+  arrive: "full",
   morning: "end",
 };
 
-export type GuestPlace = { path: string; shop: string | null };
+export type GuestPlace = { shop: string | null };
 
-function sceneFromGuest(seen: SceneId, guest: GuestPlace): SceneId | null {
+function sceneFromGuest(seen: SceneId, chosen: SceneId | null, guest: GuestPlace): SceneId | null {
+  const atAlternative = chosen === "arrive" && guest.shop === ALTERNATIVE_SHOP;
+  if (atAlternative && (seen === "open" || seen === "full")) return "arrive";
   const choseDemoShop = guest.shop === DEMO_OWNER_SHOP;
-  if (guest.path === ARRIVAL_PATH && (seen === "open" || seen === "full")) return "arrive";
   if (seen === "open") return choseDemoShop ? "way" : "open";
   if (seen !== "full") return null;
-  return choseDemoShop ? "gone" : null;
+  const leftDoor = chosen === "arrive" && !atAlternative;
+  return choseDemoShop || leftDoor ? "gone" : null;
 }
 
 export function currentScene(
@@ -261,7 +263,7 @@ export function currentScene(
   guest: GuestPlace | null = null,
 ): SceneId {
   const seen = sceneFromSnapshot(snapshot);
-  const followed = guest && sceneFromGuest(seen, guest);
+  const followed = guest && sceneFromGuest(seen, chosen, guest);
   if (followed) return followed;
   if (chosen === "way" && seen === "full") return "gone";
   return chosen && SCENES_SEEN_AS[chosen] === seen ? chosen : seen;
@@ -273,5 +275,5 @@ export function ownerAddress(id: SceneId): string {
 
 export function guestAddress(id: SceneId): string {
   if (id === "way" || id === "gone") return GUEST_ON_THE_WAY;
-  return id === "arrive" ? `${ARRIVAL_PATH}?from=${GUEST_FROM}` : GUEST_HOME;
+  return id === "arrive" ? GUEST_AT_ALTERNATIVE : GUEST_HOME;
 }

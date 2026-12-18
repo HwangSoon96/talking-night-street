@@ -64,6 +64,17 @@
   padding-inline: 0;
 }
 
+.row[data-found] {
+  scroll-margin-block: 24px;
+  background: color-mix(in srgb, var(--cardInk) 12%, transparent);
+}
+
+.item + .item .row[data-found] {
+  width: calc(100% + 28px);
+  margin-inline: -14px;
+  padding-inline: 14px;
+}
+
 .row:active:not(:disabled) {
   transform: scale(0.985);
 }
@@ -214,6 +225,12 @@
 
 :global([data-kind]) .item + .item .row {
   padding-inline: 0;
+}
+
+:global([data-kind]) .item + .item .row[data-found] {
+  width: calc(100% + 40px);
+  margin-inline: -20px;
+  padding-inline: 20px;
 }
 
 :global([data-kind]) .item:first-child .row {

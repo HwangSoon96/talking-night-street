@@ -18,7 +18,8 @@ def answered(text):
 
 
 def reply():
-    return Reply(text=TEMPLATE, fallback=True, extracted_intent={}, facts=[], actions=[], guide_items=[])
+    return Reply(text=TEMPLATE, fallback=True, extracted_intent={}, facts=[], actions=[], guide_items=[],
+                 focus_id="N")
 
 
 def render_with(monkeypatch, label, text=TEMPLATE, judge=True, fail=False):
@@ -37,7 +38,7 @@ def render_with(monkeypatch, label, text=TEMPLATE, judge=True, fail=False):
 ])
 def test_model_label_becomes_fixed_reply(monkeypatch, label, expected):
     result, _ = render_with(monkeypatch, label)
-    assert result.text == expected and result.guide_items == []
+    assert result.text == expected and result.guide_items == [] and result.focus_id is None
 
 
 def test_label_wins_even_if_rewrite_times_out(monkeypatch):

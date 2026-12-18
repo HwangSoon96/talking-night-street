@@ -174,22 +174,180 @@ function complexReply(state: MockState, shop: ShopRecord, parsed: Parsed): Reply
   };
 }
 
+function whyLowerReply(state: MockState, shop: ShopRecord, need: number): Reply {
+  const draft: PledgeDraft = { need, last_order: shop.last_order, cost: costOf(shop) };
+  const result = estimate(state, shop, draft, false);
+  const others = shopList(state).filter(
+    (row) => row.id !== shop.id && !row.resting && row.no_show_count < 2,
+  ).length;
+  const shortage =
+    others < shop.need
+      ? `${shop.need}곳 조건은 우리 가게 말고 ${shop.need}곳이 더 모여야 하는데, 지금 함께 열 수 있는 다른 가게는 ${others}곳이라 다 모여도 모자라요.`
+      : `${shop.need}곳 조건으로는 지금 조건이 맞는 곳이 모자라요.`;
+  return plain(
+    `${shortage} ${need}곳으로 낮추면 우리까지 ${result.count}곳이 함께 열 수 있고, 아직 확정은 아니에요.`,
+    [`settle.count_${result.count}`, `break_even.${result.target}`],
+  );
+}
+
 function plain(text: string, facts: string[] = [], actions: string[] = []): Reply {
   return { text, facts, actions, extracted_intent: {}, fallback: false };
 }
 
+const OUTSIDE_SERVICE =
+  /세금|대출|임대료|배달|배민|리뷰|홍보|예약|쿠폰|레시피|재고|주식|비트코인|축구|야구|영화|게임/;
+const OUTSIDE_QUESTIONS = [
+  "우리 가게 상황을 분석해 주세요",
+  "직원 수별로 비용을 비교해 주세요",
+  "비용은 어떻게 계산했어요?",
+];
+const COMPARED_NEEDS = [2, 3, 4];
+const COMPARED_STAFF = [1, 2, 3];
+
+function salesNeeded(cost: Cost): string {
+  const target = breakEvenTarget(cost);
+  const teams = teamsFor(target, cost.ticket);
+  return teams === null ? won(target) : `${won(target)}(결제 ${teams}건)`;
+}
+
+function compareStaffReply(cost: Cost): Reply {
+  const options = COMPARED_STAFF.map(
+    (staff) => `${staff}명이면 ${salesNeeded({ ...cost, staff })}`,
+  );
+  return plain(
+    `직원을 더 쓰지 않으면 추가 인건비가 없어요. 직원 ${options.join(", ")}을 더 파셔야 추가 인건비와 재료비가 채워져요. 수수료·공과금·사장님 노동은 뺀 계산이에요.`,
+    [`break_even.${breakEvenTarget(cost)}`],
+  );
+}
+
+function needSentence(state: MockState, shop: ShopRecord): string {
+  const options = COMPARED_NEEDS.map((need) => ({
+    need,
+    ...estimate(state, shop, { need, last_order: shop.last_order, cost: costOf(shop) }, false),
+  }));
+  const ready = options
+    .filter((option) => option.eligible)
+    .map((option) => `${option.need}곳 조건이면 우리까지 ${option.count}곳`);
+  const short = options.filter((option) => !option.eligible).map((option) => `${option.need}곳`);
+  const able = ready.length > 0 ? `${ready.join(", ")}이 함께 열 수 있어요.` : "";
+  const lacking = short.length > 0 ? `${short.join(", ")} 조건은 아직 모자라요.` : "";
+  return [able, lacking].filter(Boolean).join(" ");
+}
+
+function nextStep(state: MockState, shop: ShopRecord, need: number | undefined): string {
+  if (state.phase === "collecting") {
+    if (need === undefined) return "조건을 저장해 두고 함께 열 가게를 기다려 보세요.";
+    return need < shop.need
+      ? `함께 열 곳을 ${shop.need}곳에서 ${need}곳으로 낮추세요.`
+      : `${need}곳 조건은 그대로 두세요.`;
+  }
+  if (state.phase === "finished") return "이 화면에서 매출을 골라 주세요.";
+  return "자리가 차면 “만석이에요”를 누르세요. 새 손님 안내가 바로 멈춰요.";
+}
+
+function overviewReply(state: MockState, shop: ShopRecord): Reply {
+  const cost = costOf(shop);
+  const lastNight = LAST_NIGHT[shop.id];
+  const noun = KIND_NOUN[shop.kind] ?? shop.name;
+  const need = [...COMPARED_NEEDS]
+    .reverse()
+    .find(
+      (option) =>
+        option <= shop.need &&
+        estimate(state, shop, { need: option, last_order: shop.last_order, cost }, false).eligible,
+    );
+  const lowers = state.phase === "collecting" && need !== undefined && need < shop.need;
+  const situation = lastNight
+    ? [
+        `지난 금요일에 ${lastNight.turned_away}팀을 돌려보내셨어요.`,
+        `${eulReul(noun)} 찾다 돌아간 손님도 ${lastNight.unmet}팀이었어요.`,
+      ]
+    : ["우리 가게의 손님 기록이 아직 없어요."];
+  return {
+    ...plain(
+      lowers
+        ? `함께 열 곳을 ${need}곳으로 바꿔서 계산해 보시길 권해요.`
+        : "지금 하실 일을 정리해 드릴게요.",
+      [`break_even.${breakEvenTarget(cost)}`],
+      lowers ? ["apply_pledge"] : [],
+    ),
+    extracted_intent: lowers ? { need, staff: cost.staff } : {},
+    sections: [
+      { title: "지금 상황", lines: situation },
+      {
+        title: "따져 보면",
+        lines: [`직원 ${cost.staff}명을 더 쓰면 ${salesNeeded(cost)}을 더 파셔야 해요.`],
+      },
+      { title: "이렇게 해 보세요", lines: [nextStep(state, shop, need)] },
+      {
+        title: "알아 두세요",
+        lines: ["가게 기록은 시연용 가상 자료예요.", "손님이 온다고 장담할 수는 없어요."],
+      },
+    ],
+  };
+}
+
+function salesGoalReply(cost: Cost, sold: number): Reply {
+  const target = breakEvenTarget(cost);
+  const basis = `직원 ${cost.staff}명의 추가 비용 기준 ${won(target)}`;
+  const outcome =
+    sold >= target ? `${basis}이 채워져요` : `${basis}에서 ${won(target - sold)}이 모자라요`;
+  return plain(`${won(sold)}을 더 파시면 ${outcome}. 수수료·공과금·사장님 노동은 뺀 계산이에요.`, [
+    `break_even.${target}`,
+  ]);
+}
+
+function analysisReply(state: MockState, shop: ShopRecord, text: string): Reply | null {
+  const cost = costOf(shop);
+  const sold = /(\d+)\s*만\s*원.*(?:팔|벌)/.exec(text);
+  if (OUTSIDE_SERVICE.test(text)) {
+    return {
+      ...plain("그 이야기는 제가 가진 자료로 답할 수 없어요."),
+      suggestions: OUTSIDE_QUESTIONS,
+      fallback: true,
+    };
+  }
+  if (/(?:직원|알바).*(?:비교|별로|몇\s*명)/.test(text)) return compareStaffReply(cost);
+  if (/몇\s*(?:곳|집).*(?:좋|나아|낫)|조건.*비교/.test(text) && state.phase === "collecting") {
+    return plain(`${needSentence(state, shop)} 아직 확정은 아니에요.`);
+  }
+  if (sold) return salesGoalReply(cost, Number(sold[1]) * 10_000);
+  if (/분석|요약|열까/.test(text)) return overviewReply(state, shop);
+  return null;
+}
+
+function changesPledge(state: MockState, shop: ShopRecord, parsed: Parsed): boolean {
+  if (state.phase !== "collecting") return false;
+  const needChanged = parsed.need !== null && parsed.need !== shop.need;
+  return needChanged || (parsed.staff !== null && parsed.staff !== costOf(shop).staff);
+}
+
 export function ownerChat(state: MockState, shop: ShopRecord, text: string): Reply {
+  const analysis = analysisReply(state, shop, text);
+  if (analysis) return analysis;
   const parsed = parseCondition(text);
-  if (parsed.need !== null || parsed.staff !== null) return complexReply(state, shop, parsed);
+  const actions = changesPledge(state, shop, parsed) ? ["apply_pledge"] : [];
+  if (/왜.*낮추/.test(text) && parsed.need !== null && parsed.need < shop.need) {
+    return {
+      ...whyLowerReply(state, shop, parsed.need),
+      extracted_intent: { need: parsed.need, staff: costOf(shop).staff },
+      actions,
+    };
+  }
+  if (parsed.need !== null || parsed.staff !== null) {
+    return { ...complexReply(state, shop, parsed), actions };
+  }
   const cost = costOf(shop);
   const target = breakEvenTarget(cost);
   if (/다른\s*(집|가게)|옆\s*(집|가게)|이웃/.test(text)) {
     return plain("다른 가게의 조건은 말씀드리지 않아요. 몇 곳이 모이는지만 알려 드려요.");
   }
   if (/다 찼|만석|자리가 없/.test(text)) {
-    return plain("만석으로 바꾸시려면 화면의 만석 버튼을 눌러 주세요.", [
-      `${shop.id}.${shop.state}`,
-    ]);
+    return plain(
+      "만석으로 바꾸시려면 화면의 만석 버튼을 눌러 주세요.",
+      [`${shop.id}.${shop.state}`],
+      state.phase === "operating" && shop.state === "open" ? ["mark_full"] : [],
+    );
   }
   if (/손님.*(올|와|늘|많)|매출.*(늘|오를)|올까/.test(text)) {
     return plain(

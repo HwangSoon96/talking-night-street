@@ -206,6 +206,36 @@
   }
 }
 
+.abilities h3 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.abilities dl {
+  margin: 6px 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--cardInk) 24%, transparent);
+}
+
+.abilities dl div {
+  padding: 8px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--cardInk) 24%, transparent);
+}
+
+.abilities dt {
+  font-weight: 650;
+}
+
+.abilities dd {
+  margin: 0;
+  font-size: 16px;
+}
+
+.abilities > p {
+  margin-top: 8px;
+  font-size: 16px;
+}
+
 .me {
   align-self: flex-end;
   max-width: 86%;
@@ -223,18 +253,31 @@
   letter-spacing: -0.03em;
 }
 
-.evidence,
-.fallback {
+.part {
+  margin-top: 14px;
+}
+
+.part h3 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.part ul {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  list-style: disc;
+}
+
+.part li + li {
+  margin-top: 4px;
+}
+
+.evidence {
   display: block;
   margin-top: 8px;
   font-size: 16px;
   font-weight: 400;
   letter-spacing: -0.02em;
-}
-
-.fallback {
-  color: var(--cardInk);
-  opacity: 0.85;
 }
 
 .evidence summary {
@@ -424,7 +467,7 @@
   }
 }
 
-.fresh > :is(.evidence, .prop, .acts, .fallback) {
+.fresh > :is(.part, .evidence, .prop, .acts) {
   transition:
     opacity 0.3s ease-out,
     translate 0.3s ease-out;

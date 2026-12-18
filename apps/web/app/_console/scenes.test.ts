@@ -114,7 +114,7 @@ describe("장면까지 가는 길", () => {
   it("도착 장면은 달밤한식당이 놓친 손님을 밤골국수가 받은 기록을 남긴다", async () => {
     await signInAs("host");
     await playScene("arrive");
-    expect(guestAddress("arrive")).toBe("/v/N?from=Y01");
+    expect(guestAddress("arrive")).toBe("/guest?from=Y01&shop=N");
     expect(mockState().links.map((link) => `${link.step}:${link.to_shop}`)).toEqual([
       "select:H",
       "select:N",
@@ -155,6 +155,14 @@ describe("장면까지 가는 길", () => {
       expect(currentScene(data, "way")).toBe("way");
     },
   );
+
+  it("도착한 손님이 뒤로 가면 도착 장면에 머물지 않고 다른 집을 고르는 장면으로 돌아간다", async () => {
+    await signInAs("host");
+    const { data } = await playScene("arrive");
+    expect(currentScene(data, "arrive", { shop: "N" })).toBe("arrive");
+    expect(currentScene(data, "arrive", { shop: null })).toBe("gone");
+    expect(currentScene(data, "gone", { shop: "N" })).toBe("gone");
+  });
 
   it("손님이 가던 중 사장님이 만석을 누르면 장면도 따라 바뀐다", async () => {
     await signInAs("host");

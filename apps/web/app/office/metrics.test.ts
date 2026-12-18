@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { metricRows, shopArrivalRows } from "./metrics";
+import { countRows, highlightRows, metricRows, shopArrivalRows } from "./metrics";
 import { reportOf } from "./report.fixture";
 
 function row(key: string, overrides: Parameters<typeof reportOf>[0] = {}) {
@@ -96,10 +96,10 @@ describe("metricRows: 놓친 손님과 이어진 손님", () => {
 });
 
 describe("metricRows: 그 밤의 혼잡과 승차", () => {
-  it("혼잡 단계와 승차 배수, 기준 시각을 적는다", () => {
+  it("혼잡 단계와 승차 배수, 기준 기간을 적는다", () => {
     const crowd = row("crowd");
     expect(crowd.value).toBe("야장 보통");
-    expect(crowd.detail).toBe("지하철 승차는 요일 평균의 1.25배, 12시 1분 기준");
+    expect(crowd.detail).toBe("이 요일 밤 지하철 승차는 하루 평균의 1.25배, 최근 8주 기준");
   });
 
   it("승차 배수가 null이면 아직 없다고 적는다", () => {
@@ -119,6 +119,32 @@ describe("metricRows: 그 밤의 혼잡과 승차", () => {
 
   it("모든 행에 다음에 할 일이 한 줄 있다", () => {
     for (const item of metricRows(reportOf())) expect(item.next.length).toBeGreaterThan(0);
+  });
+});
+
+describe("highlightRows: 먼저 볼 숫자", () => {
+  it("네 숫자를 먼저 보이고 나머지 숫자와 겹치지 않는다", () => {
+    const first = highlightRows(reportOf()).map((item) => item.key);
+    expect(first).toEqual(["alternative", "unmet", "fulfillment", "sales"]);
+    expect(countRows(reportOf()).map((item) => item.key)).toEqual(["routes", "arrivals", "unknown"]);
+  });
+
+  it("네모는 전체 수만큼 두고 지킨 수만 채운다", () => {
+    const kept = highlightRows(reportOf({ fulfillment_rate: 0.75 })).find(
+      (item) => item.key === "fulfillment",
+    );
+    expect(kept?.share).toEqual({ filled: 3, total: 4, tone: "kept" });
+  });
+
+  it("자료가 없으면 네모를 그리지 않는다", () => {
+    const kept = highlightRows(reportOf({ fulfillment_rate: null })).find(
+      (item) => item.key === "fulfillment",
+    );
+    expect(kept?.share).toBeUndefined();
+  });
+
+  it("가장 많이 놓친 업종을 더 모으라고 권한다", () => {
+    expect(row("unmet", { unmet: { korean: 1, cafe: 2 } }).next).toContain("카페 가게를");
   });
 });
 

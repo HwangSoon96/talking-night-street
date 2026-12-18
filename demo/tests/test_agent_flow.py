@@ -114,6 +114,17 @@ def test_A_03(demo, monkeypatch):
     unknown = call("agent/chat", write(text="김밥 가격은 얼마야?"), guest)["data"]
     assert unknown["fallback"] and "확인되지 않아" in unknown["text"]
     assert {i["id"] for i in chat["guide_items"]} == {"N", "H"}
+    assert chat["focus_id"] in {"N", "H"}
+    with session(headers, {"guest"}) as (db, ctx, row):
+        db.execute(f"UPDATE app.shop_states SET state='full' WHERE {SCOPE} AND shop_id='H'", key(ctx))
+    partial = call("agent/chat", write(text="골"), guest)["data"]
+    assert [i["id"] for i in partial["guide_items"]] == ["N"] and partial["focus_id"] == "N"
+    unmatched = call("agent/chat", write(text="치킨"), guest)["data"]
+    assert unmatched["guide_items"] == [] and unmatched["focus_id"] == "N"
+    nothing = call("agent/chat", write(text="한식 먹고 싶어"), guest)["data"]
+    assert nothing["guide_items"] == [] and nothing["focus_id"] == "N"
+    with session(headers, {"guest"}) as (db, ctx, row):
+        db.execute(f"UPDATE app.shop_states SET state='open' WHERE {SCOPE} AND shop_id='H'", key(ctx))
     with session(headers, {"guest"}) as (db, ctx, row):
         emit(db, ctx, "select", {"to_shop": "H"})
         db.execute(f"""UPDATE app.shop_states SET state='full',changed_at=%s::timestamptz-interval '30 minutes'

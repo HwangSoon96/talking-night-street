@@ -21,6 +21,6 @@ const coordinates = ([lng, lat]: LngLat) => `${lat.toFixed(6)},${lng.toFixed(6)}
 export function walkLink(from: string, target: ShopId): string {
   const startName = isShopId(from) ? startLabel(from) : "건대 야장";
   const start = `${encodeURIComponent(startName)},${coordinates(startPoint(from))}`;
-  const end = `${encodeURIComponent(`${shopName(target)}(가상)`)},${coordinates(shopPoint(target))}`;
+  const end = `${encodeURIComponent(shopName(target))},${coordinates(shopPoint(target))}`;
   return `https://map.kakao.com/link/by/walk/${start}/${end}`;
 }

@@ -7,7 +7,8 @@ import { skyTimeOf, type SkyTime, type Weather } from "@/app/_shared/ui";
 import { NEW_SPACE_NOW } from "./doorScript";
 import { PanelBody, StartSpace } from "./PanelBody";
 import { Together } from "./Together";
-import { DoorJoin } from "./DoorJoin";
+import { FreshShow } from "./FreshShow";
+import { useShowOpenedInTab } from "./showInTab";
 import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 import styles from "./Console.module.css";
 
@@ -25,17 +26,24 @@ export function Console({
   creatingSpace,
   startFailed,
   onStart,
+  startingOver,
+  startOverFailed,
+  onStartOver,
   onNewSpace,
 }: {
   door: (scene: DoorScene) => ReactNode;
   creatingSpace: boolean;
   startFailed: boolean;
   onStart: () => void;
+  startingOver: boolean;
+  startOverFailed: boolean;
+  onStartOver: () => void;
   onNewSpace: (done: () => void) => void;
 }) {
   const state = useDemoState();
   const hasSpace = useSession((session) => Boolean(session.spaceId));
   const desktop = useMediaQuery(DESKTOP_QUERY);
+  const openedInTab = useShowOpenedInTab();
   const isHost = useSession((session) => Boolean(session.sessions.host));
   const [view, setView] = useQueryState(
     "view",
@@ -74,6 +82,14 @@ export function Console({
 
   const phone = door({ night: snapshot, time, weather, now });
 
+  if (view === TOGETHER && isHost && !openedInTab) {
+    return (
+      <main className={styles.waiting} aria-label="시연 조작판">
+        <FreshShow failed={startOverFailed} pending={startingOver} onStartOver={onStartOver} />
+      </main>
+    );
+  }
+
   if (view === TOGETHER) {
     return snapshot && isHost ? (
       <Together snapshot={snapshot} now={now} onDoor={() => void setView(null)} />
@@ -97,10 +113,5 @@ export function Console({
     );
   }
 
-  return (
-    <div className={styles.door}>
-      {phone}
-      <DoorJoin />
-    </div>
-  );
+  return <div className={styles.door}>{phone}</div>;
 }

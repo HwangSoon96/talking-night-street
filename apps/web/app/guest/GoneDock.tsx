@@ -91,7 +91,7 @@ export function GoneDock({
         </div>
       </div>
       {card.why ? (
-        <p className={styles.why} data-speak>
+        <p className={styles.why}>
           <b>추천한 이유</b> {card.why}
         </p>
       ) : null}

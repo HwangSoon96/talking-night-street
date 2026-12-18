@@ -70,6 +70,15 @@ describe("골목의 추천", () => {
     const result = await recommend(owner({ opening: "short_twice" }), opensUpTo(4));
     expect(result?.action?.suggestion).toEqual({ staff: 0 });
   });
+
+  it("이유 묻기는 할 만한지가 아니라 왜 권하는지를 묻는다", async () => {
+    const lower = await recommend(owner(), opensUpTo(3));
+    const keep = await recommend(owner(), opensUpTo(4));
+    const fewer = await recommend(owner({ opening: "short_twice" }), opensUpTo(4));
+    expect(lower?.question).toBe("왜 3곳으로 낮추는 게 좋아요?");
+    expect(keep?.question).toBe("왜 4곳 조건 그대로가 좋아요?");
+    expect(fewer?.question).toBe("왜 직원 0명으로 줄이는 게 좋아요?");
+  });
 });
 
 describe("첫마디", () => {

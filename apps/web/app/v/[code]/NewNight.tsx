@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { AlleySays, Button, PhoneScreen, skyTimeOf, SpeakPill } from "@/app/_shared/ui";
+import { AlleySays, Button, PhoneScreen, skyTimeOf } from "@/app/_shared/ui";
 import styles from "./ArrivalScreen.module.css";
 
 export function NewNight({
@@ -19,7 +19,6 @@ export function NewNight({
       weather="sun"
       now={now}
       label="도착 확인"
-      actions={<SpeakPill resetKey="new-night" />}
       dock={
         <Button variant="main" onClick={onArrive}>
           지금 도착했어요

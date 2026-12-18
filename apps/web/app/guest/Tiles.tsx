@@ -11,15 +11,15 @@ export function Tiles({
 }) {
   return (
     <dl className={styles.tiles}>
-      <div data-speak>
+      <div>
         <dt>걷기</dt>
         <dd>{walkMin}분</dd>
       </div>
-      <div data-speak>
+      <div>
         <dt>거리</dt>
         <dd>{meters}m</dd>
       </div>
-      <div data-speak>
+      <div>
         <dt>도착</dt>
         <dd>{arrival}</dd>
       </div>

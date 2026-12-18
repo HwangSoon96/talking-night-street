@@ -1,6 +1,7 @@
 import type { Owner } from "@/app/_shared/api/types";
 import type { PledgeSuggestion } from "@/app/_shared/ask/AskAlley";
 import { AlleySays, Button, ButtonRow, cueMark, GlassCard, Why, kindLabel } from "@/app/_shared/ui";
+import { AskCard } from "./AskCard";
 import { firstWordOf } from "./firstWord";
 import type { Recommendation } from "./recommendation";
 import { useRecommendation } from "./useRecommendation";
@@ -82,6 +83,7 @@ export function BriefingBody({
       {recommendation ? (
         <Recommended recommendation={recommendation} onApply={onApply} onAsk={onAsk} />
       ) : null}
+      {onAsk ? <AskCard phase={owner.phase} onAsk={onAsk} /> : null}
       <Why
         summary="왜 이번 금요일이에요?"
         rows={rows}
@@ -94,11 +96,6 @@ export function BriefingBody({
           </>
         }
       />
-      {lastNight ? (
-        <p className={styles.virtual}>
-          {monthDay(lastNight.night)} 손님 수는 시연용 가상 자료예요.
-        </p>
-      ) : null}
     </>
   );
 }

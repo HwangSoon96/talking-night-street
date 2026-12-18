@@ -1,4 +1,4 @@
-import { clockLabel, kindLabel, wonRangeLabel } from "@/app/_shared/ui";
+import { kindLabel, wonRangeLabel } from "@/app/_shared/ui";
 import type { Report } from "@/app/_shared/api/types";
 
 export const MIN_SHOPS_FOR_SHOP_COUNTS = 3;
@@ -28,6 +28,12 @@ function counted(
   return { key, label, value: `${count}건`, empty: false, next };
 }
 
+function recruitAdvice(entries: [string, number][]): string {
+  const most = Math.max(...entries.map(([, count]) => count));
+  const kinds = entries.filter(([, count]) => count === most).map(([kind]) => kindLabel(kind));
+  return `다음 밤에는 ${kinds.join(", ")} 가게를 한 곳 더 모아요`;
+}
+
 function unmetRow(report: Report): MetricRow {
   const entries = Object.entries(report.unmet).filter(([, count]) => count > 0);
   const total = entries.reduce((sum, [, count]) => sum + count, 0);
@@ -36,7 +42,7 @@ function unmetRow(report: Report): MetricRow {
     "unmet",
     "못 찾은 손님",
     total,
-    total > 0 ? "많이 놓친 업종의 가게를 한 곳 더 모아요" : "지금 가게 구성을 그대로 이어 가요",
+    total > 0 ? recruitAdvice(entries) : "지금 가게 구성을 그대로 이어 가요",
   );
   if (row.empty) return row;
   const detail = entries.map(([kind, count]) => `${kindLabel(kind)} ${count}건`).join(", ");
@@ -68,7 +74,7 @@ function alternativeRow(report: Report): MetricRow {
 }
 
 function fulfillmentRow(report: Report): MetricRow {
-  const label = "이행률";
+  const label = "약속을 지킨 가게";
   if (report.fulfillment_rate === null)
     return {
       key: "fulfillment",
@@ -107,7 +113,7 @@ function salesRow(report: Report): MetricRow {
     key: "sales",
     label,
     value: wonRangeLabel(total),
-    detail: "사장님이 적은 구간과 시연용 가상 매출을 더했어요",
+    detail: "매출 구간을 더했어요",
     empty: false,
     next: "가게별 매출은 보여 드리지 않아요. 합계만 이야기해요",
   };
@@ -128,7 +134,7 @@ function crowdRow(report: Report): MetricRow {
   const ratio =
     crowd.subway_ratio === null
       ? "승차 자료는 아직 없어요"
-      : `지하철 승차는 요일 평균의 ${crowd.subway_ratio}배, ${clockLabel(crowd.as_of)} 기준`;
+      : `이 요일 밤 지하철 승차는 하루 평균의 ${crowd.subway_ratio}배, 최근 8주 기준`;
   return {
     key: "crowd",
     label,
@@ -172,6 +178,39 @@ export function metricRows(report: Report): MetricRow[] {
     salesRow(report),
     crowdRow(report),
   ];
+}
+
+export type Highlight = MetricRow & {
+  share?: { filled: number; total: number; tone: "kept" | "missed" };
+};
+
+const HIGHLIGHTS = ["alternative", "unmet", "fulfillment", "sales"];
+
+function shareOf(report: Report, row: MetricRow): Highlight["share"] {
+  if (row.empty) return undefined;
+  if (row.key === "alternative")
+    return { filled: report.alternative_arrivals, total: report.lost_sessions, tone: "kept" };
+  if (row.key === "unmet") {
+    const total = Object.values(report.unmet).reduce((sum, count) => sum + count, 0);
+    return { filled: total, total, tone: "missed" };
+  }
+  if (row.key === "fulfillment") {
+    const total = report.confirmed_shops.length;
+    return { filled: Math.round((report.fulfillment_rate ?? 0) * total), total, tone: "kept" };
+  }
+  return undefined;
+}
+
+export function highlightRows(report: Report): Highlight[] {
+  const rows = metricRows(report);
+  return HIGHLIGHTS.flatMap((key) => rows.filter((row) => row.key === key)).map((row) => ({
+    ...row,
+    share: shareOf(report, row),
+  }));
+}
+
+export function countRows(report: Report): MetricRow[] {
+  return metricRows(report).filter((row) => row.key !== "crowd" && !HIGHLIGHTS.includes(row.key));
 }
 
 export type ShopArrivalRow = {

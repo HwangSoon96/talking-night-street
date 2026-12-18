@@ -73,7 +73,7 @@ function playOneNight(night: ReturnType<typeof startNight>) {
     }),
   );
   expect(asked.extracted_intent).toMatchObject({ need: 3, staff: 1 });
-  expect(asked.actions).toEqual([]);
+  expect(asked.actions).toEqual(["apply_pledge"]);
   expect(asked.fallback).toBe(false);
 
   const version = h.state.version;
@@ -603,6 +603,9 @@ describe("owner chat", () => {
     const say = (text: string) => dataOf<ChatReply>(h.write("/agent/chat", owner, { text }));
     expect(say("비용이 얼마나 들어?").text).toContain("36,088원");
     expect(say("왜 금요일이야?").text).toContain("1.25배");
+    expect(say("왜 3곳으로 낮추는 게 좋아요?").text).toContain(
+      "다른 가게는 3곳이라 다 모여도 모자라요",
+    );
     expect(say("다른 집 조건은 뭐야?").text).toContain("말씀드리지 않아요");
     expect(say("손님이 올까?").text).toContain("약속드릴 수 없어요");
     expect(say("자리가 다 찼어요").actions).toEqual([]);

@@ -2,7 +2,9 @@ import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 
 const CHECK_MS = 250;
 const DIALOG_SELECTOR = '[role="dialog"]';
-const TOUCHES = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
+const ACTIONS = ["click", "keydown"] as const;
+const SCROLLS = ["pointerdown", "wheel", "touchmove"] as const;
+export const LEFT_AFTER_SCROLL_MS = 1_000;
 
 function isReading(page: Document | null, selector: string): boolean {
   return (
@@ -36,10 +38,17 @@ export function useAdvanceAfterReading({
     const restart = () => {
       readingSince = Date.now();
     };
+    const keepBriefly = () => {
+      readingSince = Math.max(readingSince, Date.now() - readingMs + LEFT_AFTER_SCROLL_MS);
+    };
     const watch = (page: Document | null) => {
-      for (const touch of TOUCHES) {
-        watched?.removeEventListener(touch, restart);
-        page?.addEventListener(touch, restart, { passive: true });
+      for (const action of ACTIONS) {
+        watched?.removeEventListener(action, restart);
+        page?.addEventListener(action, restart, { passive: true });
+      }
+      for (const scroll of SCROLLS) {
+        watched?.removeEventListener(scroll, keepBriefly);
+        page?.addEventListener(scroll, keepBriefly, { passive: true });
       }
       watched = page;
       restart();
