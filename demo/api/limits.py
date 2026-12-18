@@ -4,10 +4,12 @@ from collections import deque
 
 from fastapi.responses import JSONResponse
 
+# 심사장처럼 여러 사람이 한 와이파이(같은 IP)를 쓰는 경우를 고려해 IP당 한도는 넉넉히 두고,
+# 비용은 아래 시간당 전체 한도(TOTALS)와 Anthropic 콘솔 월 한도로 막는다.
 RULES = {
-    "/api/agent/chat": ("ai", 12, 60),
-    "/api/agent/respond": ("ai", 12, 60),
-    "/api/demo/spaces": ("space", 20, 3600),
+    "/api/agent/chat": ("ai", int(os.getenv("AI_PER_IP_PER_MINUTE", "60")), 60),
+    "/api/agent/respond": ("ai", int(os.getenv("AI_PER_IP_PER_MINUTE", "60")), 60),
+    "/api/demo/spaces": ("space", int(os.getenv("SPACES_PER_IP_PER_HOUR", "100")), 3600),
 }
 TOTALS = {"ai": int(os.getenv("AI_REQUESTS_PER_HOUR", "600")), "space": int(os.getenv("SPACES_PER_HOUR", "300"))}
 ENABLED = True
