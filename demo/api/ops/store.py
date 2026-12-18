@@ -20,6 +20,7 @@ from core.ports import Ctx, NightPort
 
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "night.json"
 SEOUL = ZoneInfo("Asia/Seoul")
+VIRTUAL_SALES = "virtual"
 SCOPE = "space_id = %(space)s AND epoch = %(epoch)s AND night = %(night)s"
 
 
@@ -302,6 +303,17 @@ def record_sales(conn, ctx: Ctx, port: NightPort, *, low: int, high: int) -> dic
             "high = EXCLUDED.high, outcome = EXCLUDED.outcome",
             scope(ctx, shop=ctx.shop_id, low=low, high=high, outcome=outcome))
     return {"outcome": outcome}
+
+
+def fill_virtual_sales(conn, ctx: Ctx, confirmed: list[str]) -> None:
+    states = load_states(conn, ctx)
+    for shop_id, sales_range in fixture()["virtual_sales"].items():
+        if shop_id in confirmed and states[shop_id].state in report.FULFILLED_STATES:
+            changed(conn,
+                    "INSERT INTO app.sales_logs (space_id, epoch, night, shop_id, low, high, "
+                    "outcome) VALUES (%(space)s, %(epoch)s, %(night)s, %(shop)s, %(low)s, "
+                    "%(high)s, %(outcome)s) ON CONFLICT DO NOTHING",
+                    scope(ctx, shop=shop_id, outcome=VIRTUAL_SALES, **sales_range))
 
 
 def finished_nights(conn, ctx: Ctx) -> list[dict]:

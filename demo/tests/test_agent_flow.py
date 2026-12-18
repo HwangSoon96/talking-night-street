@@ -246,7 +246,7 @@ def test_ABC_01_two_nights_with_operations(demo):
         assert report["unmet"] == {"korean": 1}
         assert report["routes"] == report["arrivals"] == report["alternative_arrivals"] == 1
         assert report["alternative_rate"] == 1
-        assert report["alley_sales_total"] is None
+        assert report["alley_sales_total"] == {"low": 220000, "high": 290000}
         assert report["fulfillment_rate"] == 1
         assert "1건" in call("owner", headers=owner)["data"]["briefing"]
         assert "by_shop" not in call(summary, headers=owner)["data"]

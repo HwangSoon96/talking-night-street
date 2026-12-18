@@ -100,6 +100,7 @@ def demo_step(body: s.Step, headers: Headers) -> s.Envelope[s.Progress]:
             db.execute(f"""UPDATE app.pledges SET no_show_count=no_show_count+1 WHERE {SCOPE}
                 AND shop_id=ANY(%s) AND shop_id IN (SELECT shop_id FROM app.shop_states
                 WHERE {SCOPE} AND state='unknown')""", (*key(ctx), row["confirmed_ids"], *key(ctx)))
+            service.fill_virtual_sales(db, ctx, row["confirmed_ids"])
         elif step == "crowd":
             row["crowd_level"] = "보통" if row["crowd_level"] == "여유" else "여유"
         elif step == "rain":

@@ -13,5 +13,10 @@
     {"shop":"C","night":"2026-12-11","low":10000,"high":20000,"target":36088},
     {"shop":"C","night":"2026-12-18","low":20000,"high":30000,"target":36088}
   ],
+  "virtual_sales":{
+    "N":{"low":60000,"high":80000},
+    "S":{"low":60000,"high":80000},
+    "C":{"low":60000,"high":80000}
+  },
   "last_night":{"H":{"night":"2026-12-18","turned_away":4,"unmet":2}}
 }

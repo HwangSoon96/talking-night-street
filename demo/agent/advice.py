@@ -51,7 +51,8 @@ def history(db, ctx):
         JOIN app.pledges USING(space_id,epoch,night,shop_id)
         JOIN app.nights USING(space_id,epoch,night)
         WHERE space_id=%s AND epoch=%s AND night<=%s AND shop_id=%s
-        AND phase='finished' AND shop_id=ANY(confirmed_ids)""", (*key(ctx), ctx.shop_id))
+        AND phase='finished' AND shop_id=ANY(confirmed_ids)
+        AND outcome IS DISTINCT FROM 'virtual'""", (*key(ctx), ctx.shop_id))
     for row in rows:
         day = str(row["night"])
         sources[day] = "app.sales_logs + app.pledges"

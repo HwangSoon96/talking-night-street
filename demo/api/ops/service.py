@@ -33,6 +33,10 @@ def summary(conn: Any, ctx: Ctx) -> dict:
                                crowd=store.crowd_summary(conn, ctx, PORT, data_mode()))
 
 
+def fill_virtual_sales(conn: Any, ctx: Ctx, confirmed: list[str]) -> None:
+    store.fill_virtual_sales(conn, ctx, confirmed)
+
+
 def data_mode() -> str:
     return os.getenv("DATA_MODE", "snapshot")
 
