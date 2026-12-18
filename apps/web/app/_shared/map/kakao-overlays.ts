@@ -29,8 +29,8 @@ export function pinContent(label: string): HTMLElement {
   return anchored(pin);
 }
 
-export function gonePinContent(label: string): HTMLElement {
-  const pin = element("div", `${styles.pin} ${styles.gone}`);
+export function gonePinContent(label: string, below = false): HTMLElement {
+  const pin = element("div", `${styles.pin} ${styles.gone} ${below ? styles.below : ""}`);
   pin.append(
     element("span", styles.tag, label),
     element("i", styles.stem),

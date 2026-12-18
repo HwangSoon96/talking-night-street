@@ -154,22 +154,31 @@ export function glowSegments(path: readonly LngLat[]): GlowSegment[] {
 
 export type Projector = (point: LngLat) => { x: number; y: number };
 
+export type Padding = number | { top: number; right: number; bottom: number; left: number };
+
+const insetsOf = (padding: Padding) =>
+  typeof padding === "number"
+    ? { top: padding, right: padding, bottom: padding, left: padding }
+    : padding;
+
 export function projectInto(
   points: readonly LngLat[],
-  box: { width: number; height: number; padding: number },
+  box: { width: number; height: number; padding: Padding },
 ): Projector {
+  const inset = insetsOf(box.padding);
+  const innerWidth = Math.max(box.width - inset.left - inset.right, 1);
+  const innerHeight = Math.max(box.height - inset.top - inset.bottom, 1);
   const xs = points.map((p) => p[0]);
   const ys = points.map((p) => p[1]);
   const spanX = Math.max((Math.max(...xs) - Math.min(...xs)) * LONGITUDE_SQUASH, 0.0004);
   const spanY = Math.max(Math.max(...ys) - Math.min(...ys), 0.0004);
-  const scale = Math.min(
-    (box.width - box.padding * 2) / spanX,
-    (box.height - box.padding * 2) / spanY,
-  );
+  const scale = Math.min(innerWidth / spanX, innerHeight / spanY);
   const centerX = (Math.max(...xs) + Math.min(...xs)) / 2;
   const centerY = (Math.max(...ys) + Math.min(...ys)) / 2;
+  const originX = inset.left + innerWidth / 2;
+  const originY = inset.top + innerHeight / 2;
   return ([lng, lat]) => ({
-    x: box.width / 2 + (lng - centerX) * LONGITUDE_SQUASH * scale,
-    y: box.height / 2 - (lat - centerY) * scale,
+    x: originX + (lng - centerX) * LONGITUDE_SQUASH * scale,
+    y: originY - (lat - centerY) * scale,
   });
 }

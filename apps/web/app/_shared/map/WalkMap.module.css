@@ -21,7 +21,7 @@
 .box {
   position: absolute;
   inset: 0;
-  background: var(--mapc, #1c2b66);
+  background: var(--mapc, #1c2b66) !important;
 }
 
 .box div:has(> img[src*="/tile/"]) {
@@ -154,6 +154,25 @@
   width: 12px;
   height: 2px;
   background: rgb(255 255 255 / 0.55);
+}
+
+.gone.below {
+  grid-auto-flow: row;
+  justify-items: end;
+  transform: translate(calc(-100% + 8px), -7px);
+}
+
+.gone.below .dot {
+  order: 1;
+}
+
+.gone.below .stem {
+  display: none;
+}
+
+.gone.below .tag {
+  order: 2;
+  margin-top: 8px;
 }
 
 .gone .dot {

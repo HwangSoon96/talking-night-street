@@ -3,6 +3,7 @@ import type { ShopId } from "@/app/_shared/api/types";
 import { SheetHeightContext } from "@/app/_shared/ui/sheet";
 import {
   glowSegments,
+  metersBetween,
   routePath,
   shopName,
   shopPoint,
@@ -10,6 +11,7 @@ import {
   startPoint,
   type LngLat,
 } from "./geometry";
+import { kakaoInsets } from "./fit";
 import { gonePinContent, lampContent, pinContent, startContent } from "./kakao-overlays";
 import type { KakaoMap, KakaoMapsApi, KakaoOverlay } from "./kakao-sdk";
 import styles from "./WalkMap.module.css";
@@ -24,11 +26,23 @@ type Props = {
   openShops: ShopId[];
 };
 
-function fitRoute(map: KakaoMap, maps: KakaoMapsApi, points: readonly LngLat[], sheet: number) {
+const OVERLAPPING_METERS = 30;
+
+function fitRoute(
+  map: KakaoMap,
+  maps: KakaoMapsApi,
+  box: HTMLElement | null,
+  points: readonly LngLat[],
+  sheet: number,
+) {
   const bounds = new maps.LatLngBounds();
   points.forEach(([lng, lat]) => bounds.extend(new maps.LatLng(lat, lng)));
   map.relayout();
-  map.setBounds(bounds, 186, 76, sheet + 74, 76);
+  const inset = kakaoInsets(
+    { width: box?.clientWidth ?? 0, height: box?.clientHeight ?? 0 },
+    sheet,
+  );
+  map.setBounds(bounds, inset.top, inset.right, inset.bottom, inset.left);
 }
 
 function overlayAt(maps: KakaoMapsApi, point: LngLat, content: HTMLElement, zIndex: number) {
@@ -97,7 +111,7 @@ export function KakaoMapView({ maps, from, target, goneShop, openShops }: Props)
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    fitRoute(map, maps, [...routePath(from, target), shopPoint(target)], sheet);
+    fitRoute(map, maps, boxRef.current, [...routePath(from, target), shopPoint(target)], sheet);
   }, [maps, from, target, sheet]);
 
   useEffect(() => {
@@ -110,7 +124,10 @@ export function KakaoMapView({ maps, from, target, goneShop, openShops }: Props)
             overlayAt(
               maps,
               shopPoint(goneShop),
-              gonePinContent(`${shopName(goneShop)} 지금 못 가요`),
+              gonePinContent(
+                `${shopName(goneShop)} 지금 못 가요`,
+                metersBetween(shopPoint(goneShop), shopPoint(target)) < OVERLAPPING_METERS,
+              ),
               4,
             ),
           ]
@@ -133,7 +150,8 @@ export function KakaoMapView({ maps, from, target, goneShop, openShops }: Props)
 
   const fitAll = () => {
     const map = mapRef.current;
-    if (map) fitRoute(map, maps, [...routePath(from, target), shopPoint(target)], sheet);
+    if (map)
+      fitRoute(map, maps, boxRef.current, [...routePath(from, target), shopPoint(target)], sheet);
   };
 
   return (
