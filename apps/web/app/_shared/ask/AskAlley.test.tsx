@@ -68,6 +68,21 @@ describe("AskAlley", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("아니에요를 누르면 확인 버튼이 사라지고 onApplyPledge는 불리지 않는다", async () => {
+    const onApplyPledge = vi.fn<(s: { need?: number; staff?: number }) => void>();
+    const { user } = await openAsk({ onApplyPledge });
+    chatReturns({
+      text: "후보일이에요",
+      actions: ["apply_pledge"],
+      extracted_intent: { need: 3, staff: 1 },
+    });
+    await user.click(await screen.findByRole("button", { name: KILLER_QUESTION }));
+    await user.click(await screen.findByRole("button", { name: "아니에요" }));
+    expect(screen.getByText("그대로 두었어요")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "맞아요, 계산해 볼게요" })).not.toBeInTheDocument();
+    expect(onApplyPledge).not.toHaveBeenCalled();
+  });
+
   it("근거 펼치기에 사람 말로 된 fact만 보인다", async () => {
     const { user } = await openAsk();
     await user.click(await screen.findByRole("button", { name: KILLER_QUESTION }));

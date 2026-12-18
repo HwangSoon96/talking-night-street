@@ -5,10 +5,22 @@ import type { ApiError } from "@/app/_shared/api/client";
 import { useRecordSales } from "@/app/_shared/api/mutations";
 import { useNightSummary } from "@/app/_shared/api/queries";
 import type { Outcome, Owner, ShopSummary } from "@/app/_shared/api/types";
-import { AlleySays, Button, Facts, Notice, RetryNotice, clockLabel } from "@/app/_shared/ui";
+import {
+  AlleySays,
+  Button,
+  ChoiceRow,
+  Facts,
+  Notice,
+  RangeBar,
+  RetryNotice,
+  ShopList,
+  SignBoard,
+  clockLabel,
+  wonLabel,
+  type Entrance,
+} from "@/app/_shared/ui";
 import { nightOf } from "./clock";
 import { OwnerFrame } from "./OwnerFrame";
-import styles from "./owner.module.css";
 
 type SalesRange = { label: string; low: number; high: number };
 
@@ -21,10 +33,14 @@ const RANGES: SalesRange[] = [
 ];
 
 const OUTCOME_TITLES: Record<Outcome["outcome"], string> = {
-  below: "더 연 비용에는 못 미쳤어요",
-  above: "어젯밤 더 연 시간은 손해가 아니에요",
-  uncertain: "비용을 채웠는지는 아직 알 수 없어요",
+  below: "더 연 비용에는\n못 미쳤어요",
+  above: "어젯밤 더 연 시간은\n손해가 아니에요",
+  uncertain: "비용을 채웠는지는\n아직 알 수 없어요",
 };
+
+const RANGE_FULL_WON = 150000;
+
+const percentOf = (won: number) => Math.min(100, (won / RANGE_FULL_WON) * 100);
 
 function salesFailureMessage(error: ApiError): string {
   return error.code === "NETWORK"
@@ -51,60 +67,118 @@ export function OwnerFinished({
   now,
   actions,
   failing,
+  entrance,
 }: {
   owner: Owner;
   now: string;
   actions: ReactNode;
   failing: boolean;
+  entrance: Entrance;
 }) {
   const sales = useRecordSales();
   const [picked, setPicked] = useState<SalesRange | null>(null);
+  const [later, setLater] = useState(false);
   const outcome = sales.data?.data.outcome;
+  const editing = () => {
+    sales.reset();
+    setPicked(null);
+    setLater(false);
+  };
 
   function pick(range: SalesRange) {
     setPicked(range);
     sales.mutate({ low: range.low, high: range.high });
   }
 
+  const target = owner.history.find((entry) => entry.night === nightOf(now))?.target;
+
   return (
     <OwnerFrame
       owner={owner}
       now={now}
       actions={actions}
-      failing={failing}
-      contentKey={outcome ?? "ask"}
-    >
-      {outcome ? (
-        <>
+      entrance={entrance}
+      dock={
+        outcome ? (
+          <Button onClick={editing}>고치기</Button>
+        ) : later ? (
+          <Button onClick={editing}>금액 적기</Button>
+        ) : (
+          <Button onClick={() => setLater(true)}>나중에 적을게요</Button>
+        )
+      }
+      lead={
+        later && !outcome ? (
+          <AlleySays
+            title={"금액은 나중에\n적으셔도 돼요"}
+            sub="골목을 보고 온 손님이에요."
+            focusOnChange
+          />
+        ) : outcome ? (
           <AlleySays
             title={OUTCOME_TITLES[outcome]}
             sub="이 내용은 사장님만 볼 수 있어요."
             focusOnChange
           />
-          <Counts now={now} />
-          {owner.briefing ? <Notice title="다음 밤에 알아 둘 것" body={owner.briefing} /> : null}
-        </>
-      ) : (
-        <>
+        ) : (
           <AlleySays
-            title={`어젯밤 ${clockLabel(owner.cost.close)} 이후에 얼마나 파셨어요?`}
+            title={`어젯밤 ${clockLabel(owner.cost.close)} 이후에\n얼마나 파셨어요?`}
             sub="사장님만 볼 수 있어요."
             focusOnChange
           />
-          <ul className={styles.rangeList}>
+        )
+      }
+      failing={failing}
+      contentKey={outcome ?? (later ? "later" : "ask")}
+    >
+      {outcome ? (
+        <>
+          {picked ? (
+            <SignBoard
+              tone="plain"
+              title="사장님이 적어 주신 금액"
+              value={picked.label}
+              lit={false}
+              valueSize="amount"
+              meter={
+                target === undefined ? undefined : (
+                  <RangeBar
+                    low={percentOf(picked.low)}
+                    high={percentOf(picked.high)}
+                    at={percentOf(target)}
+                    startLabel="0원"
+                    endLabel="15만 원"
+                  />
+                )
+              }
+              foot={
+                target === undefined
+                  ? undefined
+                  : target === 0
+                    ? "직원을 더 쓰지 않으셨어요"
+                    : `재료비와 인건비는 ${wonLabel(target)}이었어요`
+              }
+            />
+          ) : null}
+          <Counts now={now} />
+          {owner.briefing ? <Notice title="다음 밤에 알아 둘 것" body={owner.briefing} /> : null}
+        </>
+      ) : later ? (
+        <Counts now={now} />
+      ) : (
+        <>
+          <ShopList>
             {RANGES.map((range) => (
-              <li key={range.label}>
-                <Button
-                  pending={sales.isPending && picked === range}
-                  pendingLabel="보내는 중이에요"
-                  disabled={sales.isPending}
-                  onClick={() => pick(range)}
-                >
-                  {range.label}
-                </Button>
-              </li>
+              <ChoiceRow
+                key={range.label}
+                onSelect={() => {
+                  if (!sales.isPending) pick(range);
+                }}
+              >
+                {sales.isPending && picked === range ? "보내는 중이에요" : range.label}
+              </ChoiceRow>
             ))}
-          </ul>
+          </ShopList>
           {sales.isError && picked ? (
             <RetryNotice
               message={salesFailureMessage(sales.error)}

@@ -95,7 +95,8 @@ describe("사장님 영업 화면 (/owner)", () => {
       driveShopState("H", "open");
     });
     expect(await screen.findByText(/길 찾기 \d+팀, 도착 \d+팀/)).toBeInTheDocument();
-    expect(screen.getByText(/^\d+분$/)).toBeInTheDocument();
+    const board = screen.getByText("마지막 주문까지").closest("section");
+    expect(board).toHaveTextContent(/\d+분/);
   });
 
   it("만석이에요를 누르면 간판을 끄고 QR을 보여 주며 다시 손님 받기로 되돌린다", async () => {
@@ -436,11 +437,39 @@ describe("사장님 영업 화면 (/owner)", () => {
     expect(screen.queryByRole("button", { name: "없었어요" })).not.toBeInTheDocument();
   });
 
-  it("문을 열기 전 간판의 큰 값은 열기 전이고 꺼짐은 한 번만 보인다", async () => {
+  it("문을 열기 전 간판의 큰 값은 꺼짐이고 손님에게 보이지 않는다고 적는다", async () => {
     await openOwner(operate);
     await screen.findByRole("heading", { name: "문을 여셨나요?" });
-    expect(screen.getByText("열기 전")).toBeInTheDocument();
-    expect(screen.getAllByText("꺼짐")).toHaveLength(1);
+    const board = screen.getByText("우리 간판").closest("section");
+    expect(board).toHaveTextContent("꺼짐");
+    expect(screen.getByText("손님에게 보이지 않아요")).toBeInTheDocument();
+  });
+
+  it("만석 화면에서 돌려보낸 손님을 서버에 적고 돌려받은 합계를 보인다", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+      driveShopState("H", "full");
+    });
+    await screen.findByRole("heading", { name: "간판을 껐어요" });
+    expect(screen.getByText(/돌려보낸 손님 아직 안 적었어요/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "돌려보낸 손님 늘리기" }));
+    expect(await screen.findByText("돌려보낸 손님 1팀")).toBeInTheDocument();
+    expect(mockState().turnedAway).toBe(1);
+  });
+
+  it("매출은 나중에 적을 수 있고 적은 뒤에도 고칠 수 있다", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+      driveStep("finish");
+    });
+    await user.click(await screen.findByRole("button", { name: "나중에 적을게요" }));
+    expect(await screen.findByRole("heading", { name: /금액은 나중에/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "금액 적기" }));
+    await user.click(await screen.findByRole("button", { name: "3만~7만 원" }));
+    await user.click(await screen.findByRole("button", { name: "고치기" }));
+    expect(await screen.findByRole("button", { name: "나중에 적을게요" })).toBeInTheDocument();
   });
 
   it("열었어요를 누른 직후 0.9초 동안은 다른 상태 버튼을 눌러도 보내지 않는다", async () => {
@@ -555,7 +584,8 @@ describe("사장님 영업 화면 (/owner)", () => {
     const { user, queryClient } = await openOwner();
     await user.click(await screen.findByRole("button", { name: "네, 계산해 주세요" }));
     await user.click(await screen.findByRole("button", { name: "4집 이상이면 열게요" }));
-    await screen.findByText("저장했어요. 수요일 밤 9시에 알려 드릴게요");
+    await user.click(await screen.findByRole("button", { name: "저장할게요" }));
+    await screen.findByRole("button", { name: "조건 바꾸기" });
 
     await resetNight(queryClient);
 

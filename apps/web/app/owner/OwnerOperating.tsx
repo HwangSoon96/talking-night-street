@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { useNightSummary } from "@/app/_shared/api/queries";
+import type { Entrance } from "@/app/_shared/ui";
 import type { Owner, ShopSummary } from "@/app/_shared/api/types";
 import { joinUrl } from "@/app/_shared/session/links";
 import { useSession } from "@/app/_shared/session/store";
@@ -11,30 +12,24 @@ import {
   ButtonRow,
   GlassCard,
   Notice,
+  QrBox,
   QrCode,
+  RunBar,
+  ShopLane,
   SignBoard,
   clockLabel,
+  type LaneShop,
 } from "@/app/_shared/ui";
-import { minutesUntilLastOrder, nightOf } from "./clock";
+import { confirmedLane } from "./laneOf";
+import { minutesUntilLastOrder, nightOf, runBarOf } from "./clock";
 import { OwnerFrame } from "./OwnerFrame";
 import { StateButton } from "./StateButton";
+import { TurnedAwayStepper } from "./TurnedAwayStepper";
 import { CHOICES, useOwnerConfirm } from "./useOwnerConfirm";
 import type { ShopStateChange } from "./useShopStateChange";
 import styles from "./owner.module.css";
 
-const RULER_TICKS = 6;
-const MINUTES_PER_TICK = 10;
-
-function Ruler({ minutesLeft }: { minutesLeft: number }) {
-  const lit = Math.min(RULER_TICKS, Math.ceil(minutesLeft / MINUTES_PER_TICK));
-  return (
-    <div className={styles.ruler} aria-hidden="true">
-      {Array.from({ length: RULER_TICKS }, (_, index) => (
-        <i key={index} className={`${styles.tick} ${index < lit ? styles.tickOn : ""}`} />
-      ))}
-    </div>
-  );
-}
+const COUNT_WORDS: Record<number, string> = { 1: "한", 2: "두", 3: "세", 4: "네" };
 
 function ArrivalCounts({ now }: { now: string }) {
   const summary = useNightSummary<ShopSummary>("owner", nightOf(now));
@@ -42,117 +37,159 @@ function ArrivalCounts({ now }: { now: string }) {
   return data ? `길 찾기 ${data.routes}팀, 도착 ${data.arrivals}팀` : "길 찾기 확인하는 중이에요";
 }
 
-function GuestQr({ owner, onClose }: { owner: Owner; onClose: () => void }) {
+function useFromPrevious(value: number): number {
+  const [track, setTrack] = useState({ current: value, previous: value });
+  if (track.current !== value) setTrack({ current: value, previous: track.current });
+  return track.previous;
+}
+
+function otherShops(owner: Owner): LaneShop[] {
+  return confirmedLane(owner, true)
+    .filter((shop) => shop.id !== owner.shop.id)
+    .map((shop) => ({ ...shop, status: "" }));
+}
+
+function GuestQr({ owner }: { owner: Owner }) {
   const spaceId = useSession((state) => state.spaceId);
   const invite = useSession((state) => state.guestInvite);
   if (!spaceId || !invite) return null;
   const value = joinUrl({ path: "/guest", spaceId, invite, params: { from: owner.shop.id } });
+  const others = otherShops(owner);
   return (
     <>
-      <AlleySays
-        title="손님에게 이 QR을 보여 주세요"
-        sub="휴대폰 카메라로 찍어 주세요."
-        focusOnChange
-      />
-      <QrCode value={value} label={`${owner.shop.name} 안내 QR`} />
-      <Button variant="main" onClick={onClose}>
-        닫기
-      </Button>
+      <QrBox>
+        <QrCode value={value} label={`${owner.shop.name} 안내 QR`} />
+      </QrBox>
+      <p className={styles.scanHint}>휴대폰 카메라로 찍어 주세요.</p>
+      {others.length ? <ShopLane shops={others} columns={3} /> : null}
     </>
   );
 }
 
-function Unknown() {
-  return (
-    <>
-      <AlleySays title="문을 여셨나요?" focusOnChange />
-      <SignBoard title="우리 간판" value="열기 전" lit={false} foot="손님에게 보이지 않아요" />
-    </>
-  );
+function UnknownBoard() {
+  return <SignBoard title="우리 간판" value="꺼짐" lit={false} foot="손님에게 보이지 않아요" />;
 }
 
-function Open({
-  owner,
-  now,
-  blocked,
-  askClose,
-}: {
-  owner: Owner;
-  now: string;
-  blocked: boolean;
-  askClose: () => void;
-}) {
+function OpenBoard({ owner, now }: { owner: Owner; now: string }) {
   const minutesLeft = minutesUntilLastOrder(now, owner.shop.last_order);
+  const from = useFromPrevious(minutesLeft);
+  const run = runBarOf(now, owner.shop.last_order);
   return (
-    <>
-      <AlleySays
-        title="손님 받는 중"
-        sub={`우리 집 마지막 주문은 ${clockLabel(owner.shop.last_order)}이에요.`}
-        focusOnChange
-      />
-      {owner.stopped ? (
-        <Notice
-          title="새 손님 안내를 멈췄어요"
-          body="이웃 주민의 요청이 있었어요. 지금 계신 손님은 그대로 받으시면 돼요."
+    <SignBoard
+      title="마지막 주문까지"
+      value={minutesLeft}
+      unit="분"
+      from={from}
+      lit
+      meter={
+        <RunBar
+          progress={run.progress}
+          ticks={run.ticks}
+          startLabel="저녁 6시"
+          endLabel={`밤 ${clockLabel(owner.shop.last_order)}`}
         />
-      ) : null}
-      <SignBoard
-        title="마지막 주문까지"
-        value={`${minutesLeft}분`}
-        lit
-        foot={<ArrivalCounts now={now} />}
-      />
-      <Ruler minutesLeft={minutesLeft} />
-      <div className={styles.quietRow}>
-        <Button variant="quiet" disabled={blocked} onClick={askClose}>
-          오늘은 일찍 닫을게요
-        </Button>
-      </div>
-    </>
+      }
+      foot={<ArrivalCounts now={now} />}
+    />
   );
 }
 
-function Unavailable({
-  owner,
-  change,
-  askClose,
-  showQr,
+function UnavailableBoard({ owner }: { owner: Owner }) {
+  return (
+    <SignBoard
+      title="우리 간판"
+      value={owner.shop.state === "full" ? "만석" : "재료 떨어짐"}
+      lit={false}
+      foot="손님에게 보이지 않아요"
+      extra={<TurnedAwayStepper />}
+    />
+  );
+}
+
+function QuietClose({
+  label,
+  blocked,
+  onClick,
 }: {
-  owner: Owner;
-  change: ShopStateChange;
-  askClose: () => void;
-  showQr: () => void;
+  label: string;
+  blocked: boolean;
+  onClick: () => void;
 }) {
   return (
-    <>
-      <AlleySays title="간판을 껐어요" sub="돌아가시는 손님께 QR을 보여 주세요." focusOnChange />
-      <SignBoard
-        title="우리 간판"
-        value={owner.shop.state === "full" ? "만석" : "재료 떨어짐"}
-        lit={false}
-        foot="손님에게 보이지 않아요"
-      />
-      <div className={styles.stack}>
-        <Button variant="main" onClick={showQr}>
-          손님에게 QR 보여 주기
-        </Button>
-        <StateButton target="open" change={change}>
-          다시 손님 받기
-        </StateButton>
-        <Button variant="quiet" disabled={change.blocked} onClick={askClose}>
-          오늘은 그만 받을게요
-        </Button>
-      </div>
-    </>
+    <Button variant="quiet" disabled={blocked} onClick={onClick}>
+      {label}
+    </Button>
   );
+}
+
+function leadOf(
+  owner: Owner,
+  now: string,
+  state: Owner["shop"]["state"],
+  showingQr: boolean,
+  late: boolean,
+) {
+  if (state === "unknown") {
+    return (
+      <>
+        <AlleySays title="문을 여셨나요?" focusOnChange />
+        <UnknownBoard />
+      </>
+    );
+  }
+  if (state === "open") {
+    return (
+      <>
+        <AlleySays title="손님 받는 중" focusOnChange />
+        {owner.stopped ? (
+          <Notice
+            title="새 손님 안내를 멈췄어요"
+            body="이웃 주민의 요청이 있었어요. 지금 계신 손님은 그대로 받으시면 돼요."
+          />
+        ) : null}
+        <OpenBoard owner={owner} now={now} />
+      </>
+    );
+  }
+  if (state === "full" || state === "soldout") {
+    if (late && !showingQr) {
+      return (
+        <>
+          <AlleySays title="아직 만석인가요?" sub="만석이 된 지 30분이 지났어요." focusOnChange />
+          <UnavailableBoard owner={owner} />
+        </>
+      );
+    }
+    if (!showingQr) {
+      return (
+        <>
+          <AlleySays
+            title="간판을 껐어요"
+            sub="돌아가시는 손님께 QR을 보여 주세요."
+            focusOnChange
+          />
+          <UnavailableBoard owner={owner} />
+        </>
+      );
+    }
+    const word = COUNT_WORDS[otherShops(owner).length];
+    return (
+      <AlleySays
+        title={word ? `이 골목에 ${word} 집이\n더 함께 열어요` : "손님에게 이 QR을\n보여 주세요"}
+        focusOnChange
+      />
+    );
+  }
+  if (state === "closed") return <AlleySays title={"오늘도 고생\n많으셨어요"} focusOnChange />;
+  if (state === "cancelled") return <AlleySays title="오늘은 쉬세요" focusOnChange />;
+  return null;
 }
 
 function Closed() {
   return (
     <>
-      <AlleySays title="오늘도 고생 많으셨어요" sub="결과는 내일 낮에 봐요." focusOnChange />
       <GlassCard>
-        <b>간판을 껐어요</b>손님 화면에서 우리 간판이 꺼졌어요.
+        <b>결과는 내일 낮에 봐요</b>지금 적으실 것은 없어요.
       </GlassCard>
     </>
   );
@@ -161,7 +198,6 @@ function Closed() {
 function Cancelled() {
   return (
     <>
-      <AlleySays title="오늘은 쉬세요" focusOnChange />
       <GlassCard>
         <b>쉰다고 알렸어요</b>손님 화면에는 우리 가게가 나오지 않아요.
       </GlassCard>
@@ -172,18 +208,23 @@ function Cancelled() {
 function dockFor(
   state: Owner["shop"]["state"],
   change: ShopStateChange,
+  showingQr: boolean,
   askCannotOpen: () => void,
+  showQr: () => void,
+  hideQr: () => void,
+  late: boolean,
+  stillFull: () => void,
 ) {
   if (state === "unknown") {
     return (
-      <ButtonRow>
+      <>
         <StateButton target="open" change={change} variant="main">
           열었어요
         </StateButton>
         <Button disabled={change.blocked} onClick={askCannotOpen}>
           오늘은 못 열어요
         </Button>
-      </ButtonRow>
+      </>
     );
   }
   if (state === "open") {
@@ -198,6 +239,31 @@ function dockFor(
       </ButtonRow>
     );
   }
+  if (state === "full" || state === "soldout") {
+    if (showingQr) return <Button onClick={hideQr}>닫기</Button>;
+    if (late) {
+      return (
+        <>
+          <Button variant="main" onClick={stillFull}>
+            네, 아직 만석이에요
+          </Button>
+          <StateButton target="open" change={change}>
+            다시 손님 받기
+          </StateButton>
+        </>
+      );
+    }
+    return (
+      <>
+        <Button variant="main" onClick={showQr}>
+          손님에게 QR 보여 주기
+        </Button>
+        <StateButton target="open" change={change}>
+          다시 손님 받기
+        </StateButton>
+      </>
+    );
+  }
   return undefined;
 }
 
@@ -207,46 +273,59 @@ export function OwnerOperating({
   actions,
   change,
   failing,
+  entrance,
+  showingQr,
+  onShowQr,
+  late,
+  onStillFull,
+  onHideQr,
 }: {
   owner: Owner;
   now: string;
   actions: ReactNode;
   change: ShopStateChange;
   failing: boolean;
+  entrance: Entrance;
+  showingQr: boolean;
+  onShowQr: () => void;
+  onHideQr: () => void;
+  late: boolean;
+  onStillFull: () => void;
 }) {
   const confirm = useOwnerConfirm(change);
-  const [showingQr, setShowingQr] = useState(false);
   const state = owner.shop.state;
   const unavailable = state === "full" || state === "soldout";
+  const qr = showingQr && unavailable;
   const askClose = () => confirm.ask(CHOICES.closeEarly);
+  const isLate = late && state === "full";
+  const lead = leadOf(owner, now, state, qr, isLate);
   return (
     <OwnerFrame
       owner={owner}
       now={now}
       actions={actions}
-      dock={
-        showingQr && unavailable
-          ? undefined
-          : dockFor(state, change, () => confirm.ask(CHOICES.cannotOpen))
-      }
+      dock={dockFor(
+        state,
+        change,
+        qr,
+        () => confirm.ask(CHOICES.cannotOpen),
+        onShowQr,
+        onHideQr,
+        isLate,
+        onStillFull,
+      )}
+      entrance={entrance}
+      lead={lead}
       change={change}
       failing={failing}
-      contentKey={`op-${state}-${showingQr}`}
+      contentKey={`op-${state}-${qr}-${isLate}`}
     >
-      {state === "unknown" ? <Unknown /> : null}
       {state === "open" ? (
-        <Open owner={owner} now={now} blocked={change.blocked} askClose={askClose} />
+        <QuietClose label="오늘은 일찍 닫을게요" blocked={change.blocked} onClick={askClose} />
       ) : null}
-      {unavailable && showingQr ? (
-        <GuestQr owner={owner} onClose={() => setShowingQr(false)} />
-      ) : null}
-      {unavailable && !showingQr ? (
-        <Unavailable
-          owner={owner}
-          change={change}
-          askClose={askClose}
-          showQr={() => setShowingQr(true)}
-        />
+      {qr ? <GuestQr owner={owner} /> : null}
+      {unavailable && !qr && !isLate ? (
+        <QuietClose label="오늘은 그만 받을게요" blocked={change.blocked} onClick={askClose} />
       ) : null}
       {state === "closed" ? <Closed /> : null}
       {state === "cancelled" ? <Cancelled /> : null}

@@ -48,7 +48,15 @@ function watchWrites(): Written[] {
 
 async function openCalculation(user: ReturnType<typeof renderApp>["user"]) {
   await user.click(await screen.findByRole("button", { name: "네, 계산해 주세요" }));
-  await screen.findByText("아직 저장하지 않았어요");
+  await waitForConditions();
+}
+
+async function waitForConditions() {
+  await screen.findByRole("heading", { name: /지난번 조건으로\s*계산했어요/ });
+}
+
+async function confirmSave(user: ReturnType<typeof renderApp>["user"]) {
+  await user.click(await screen.findByRole("button", { name: "저장할게요" }));
 }
 
 async function setup() {
@@ -57,26 +65,64 @@ async function setup() {
 }
 
 describe("첫마디", () => {
-  it("서버 briefing 과 근거를 펼쳐 볼 수 있다", async () => {
+  it("지난 금요일 결과로 말을 걸고 근거를 펼쳐 볼 수 있다", async () => {
     await setup();
-    expect(await screen.findByText(/한식 손익 기준은/)).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", { name: /지난 금요일 밤에\s*4팀을 돌려보내셨어요/ }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/12월 18일 손님 수는 시연용 가상 자료예요/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "네, 계산해 주세요" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "쉴게요" })).toBeInTheDocument();
     const details = screen.getByText("왜 이번 금요일이에요?").closest("details");
     expect(details).not.toBeNull();
     const inside = within(details as HTMLElement);
     expect(inside.getByText("평소의 1.25배")).toBeInTheDocument();
+    expect(inside.getByText("골목에서 한식을 못 찾은 손님")).toBeInTheDocument();
+    expect(inside.getByText("2팀")).toBeInTheDocument();
     expect(inside.getByText(/저장된 자료/)).toBeInTheDocument();
     expect(inside.getByText(/서울 열린데이터/)).toBeInTheDocument();
     expect(inside.getByText(/11월 29일/)).toBeInTheDocument();
   });
 
+  it("골목의 추천을 누르면 그 조건으로 계산만 하고 저장하지 않는다", async () => {
+    const writes = watchWrites();
+    const { user } = await setup();
+    const card = await screen.findByRole("region", { name: "골목의 추천" });
+    expect(card).toHaveTextContent("여는 조건을 3집으로 낮춰 보세요");
+    expect(card).toHaveTextContent("아직 확정은 아니에요");
+    await user.click(within(card).getByRole("button", { name: "3집으로 계산해 보기" }));
+    expect(await screen.findByRole("button", { name: "3집 이상이면 열게요" })).toBeEnabled();
+    await waitForConditions();
+    expect(writes.some((write) => write.path === "/pledge")).toBe(false);
+  });
+
   it("쉴게요를 누르면 쉬는 것으로 두고 다시 생각해 볼 수 있다", async () => {
     const { user } = await setup();
     await user.click(await screen.findByRole("button", { name: "쉴게요" }));
-    expect(await screen.findByRole("heading", { name: /쉬는 걸로/ })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: /쉬어 가요/ })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "다시 생각해 볼게요" }));
     expect(await screen.findByRole("button", { name: "네, 계산해 주세요" })).toBeInTheDocument();
+  });
+
+  it("쉴게요를 서버에 전하고 다시 열어도 쉬는 화면을 보인다", async () => {
+    const writes = watchWrites();
+    const { user, unmount } = await setup();
+    await user.click(await screen.findByRole("button", { name: "쉴게요" }));
+    await screen.findByRole("heading", { name: /쉬어 가요/ });
+    await waitFor(() => expect(writes.some((write) => write.path === "/pledge/rest")).toBe(true));
+    unmount();
+    renderApp(<Host />);
+    expect(await screen.findByRole("heading", { name: /쉬어 가요/ })).toBeInTheDocument();
+  });
+
+  it("쉰다고 전하지 못하면 쉬는 화면으로 넘어가지 않고 다시 보낼 수 있다", async () => {
+    server.use(http.post(`${API}/pledge/rest`, () => HttpResponse.error(), { once: true }));
+    const { user } = await setup();
+    await user.click(await screen.findByRole("button", { name: "쉴게요" }));
+    expect(await screen.findByText(/쉰다고 아직 전하지 못했어요/)).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /쉬어 가요/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "다시 보내기" }));
+    expect(await screen.findByRole("heading", { name: /쉬어 가요/ })).toBeInTheDocument();
   });
 });
 
@@ -92,16 +138,13 @@ describe("미리 보기", () => {
     expect(screen.getByText(/사장님 노동/)).toBeInTheDocument();
   });
 
-  it("집 수 단추와 안내는 본문에 있고 아래 고정 칸에는 큰 단추만 남는다", async () => {
+  it("집 수 단추와 안내는 아래 고정 칸에서 저장 단추 바로 위에 있다", async () => {
     const { user } = await setup();
     await openCalculation(user);
-    const body = screen.getByRole("main", { name: "오늘 밤 조건" });
-    expect(within(body).getByRole("group", { name: "함께 열 집" })).toBeInTheDocument();
-    expect(within(body).getByText(/집이 모이면 정해져요/)).toBeInTheDocument();
     const save = screen.getByRole("button", { name: /집 이상이면 열게요/ });
     const dock = save.parentElement?.parentElement as HTMLElement;
-    expect(within(dock).queryByRole("group", { name: "함께 열 집" })).toBeNull();
-    expect(within(dock).queryByText(/집이 모이면 정해져요/)).toBeNull();
+    expect(within(dock).getByRole("group", { name: "함께 열 집" })).toBeInTheDocument();
+    expect(within(dock).getByText(/집이 모이면 정해져요/)).toBeInTheDocument();
   });
 
   it("집 수를 4에서 3으로 줄이면 0곳이 4곳으로 바뀐다", async () => {
@@ -127,20 +170,23 @@ describe("저장", () => {
     const { user } = await setup();
     await openCalculation(user);
     await user.click(screen.getByRole("button", { name: "4집 이상이면 열게요" }));
+    expect(await screen.findByText("아직 저장하지 않았어요.")).toBeInTheDocument();
+    expect(screen.getByText("손님에게 보일 모습")).toBeInTheDocument();
+    await confirmSave(user);
     expect(
-      await screen.findByText("저장했어요. 수요일 밤 9시에 알려 드릴게요"),
+      await screen.findByRole("heading", { name: /저장했어요\.\s*수요일 밤 9시에 정해져요/ }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "조건 바꾸기" })).toBeInTheDocument();
-    expect(screen.queryByText("아직 저장하지 않았어요")).not.toBeInTheDocument();
+    expect(screen.queryByText("아직 저장하지 않았어요.")).not.toBeInTheDocument();
   });
 
   it("저장하는 중에 두 번 눌러도 한 번만 보낸다", async () => {
     const { user } = await setup();
     await openCalculation(user);
     const writes = watchWrites();
-    const save = screen.getByRole("button", { name: "4집 이상이면 열게요" });
-    await user.dblClick(save);
-    await screen.findByText("저장했어요. 수요일 밤 9시에 알려 드릴게요");
+    await user.click(screen.getByRole("button", { name: "4집 이상이면 열게요" }));
+    await user.dblClick(await screen.findByRole("button", { name: "저장할게요" }));
+    await screen.findByRole("button", { name: "조건 바꾸기" });
     expect(writes.filter((write) => write.path === "/pledge")).toHaveLength(1);
   });
 
@@ -151,14 +197,14 @@ describe("저장", () => {
     await screen.findByText(/지금 4곳/);
     act(() => drivePledge("S", 2));
     await user.click(screen.getByRole("button", { name: "3집 이상이면 열게요" }));
+    await confirmSave(user);
     expect(await screen.findByText("그사이 바뀐 것이 있어 다시 계산했어요")).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "함께 열 집" })).toHaveTextContent("3집 이상");
     const again = await screen.findByRole("button", { name: "3집 이상이면 열게요" });
     await waitFor(() => expect(again).toBeEnabled());
     await user.click(again);
-    expect(
-      await screen.findByText("저장했어요. 수요일 밤 9시에 알려 드릴게요"),
-    ).toBeInTheDocument();
+    await confirmSave(user);
+    expect(await screen.findByRole("button", { name: "조건 바꾸기" })).toBeInTheDocument();
   });
 
   it("약속을 받는 때가 끝났다는 400 PLEDGE_CLOSED가 오면 최신 상태를 다시 불러와 끝났다고 알린다", async () => {
@@ -180,6 +226,7 @@ describe("저장", () => {
     const before = ownerReads;
 
     await user.click(screen.getByRole("button", { name: "3집 이상이면 열게요" }));
+    await confirmSave(user);
 
     expect(await screen.findByText("약속을 받는 때가 끝났어요")).toBeInTheDocument();
     await waitFor(() => expect(ownerReads).toBeGreaterThan(before));
@@ -194,14 +241,13 @@ describe("저장", () => {
     await screen.findByText(/지금 4곳/);
     server.use(http.post(`${API}/pledge`, () => HttpResponse.error()));
     await user.click(screen.getByRole("button", { name: "3집 이상이면 열게요" }));
+    await confirmSave(user);
     expect(await screen.findByRole("alert")).toHaveTextContent("다시 보내기");
     expect(screen.queryByText(/저장했어요/)).not.toBeInTheDocument();
     expect(screen.getByRole("group", { name: "함께 열 집" })).toHaveTextContent("3집 이상");
     server.resetHandlers();
     await user.click(screen.getByRole("button", { name: "다시 보내기" }));
-    expect(
-      await screen.findByText("저장했어요. 수요일 밤 9시에 알려 드릴게요"),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "조건 바꾸기" })).toBeInTheDocument();
   });
 
   it("새로고침해도 저장한 조건이 있으면 저장 화면부터 시작한다", async () => {
@@ -209,7 +255,7 @@ describe("저장", () => {
     act(() => drivePledge("H", 3));
     renderApp(<Host />);
     expect(
-      await screen.findByText("저장했어요. 수요일 밤 9시에 알려 드릴게요"),
+      await screen.findByRole("heading", { name: /저장했어요\.\s*수요일 밤 9시에 정해져요/ }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "조건 바꾸기" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "네, 계산해 주세요" })).not.toBeInTheDocument();
@@ -220,14 +266,14 @@ describe("저장", () => {
     act(() => drivePledge("H", 3));
     const { user } = renderApp(<Host />);
     await user.click(await screen.findByRole("button", { name: "조건 바꾸기" }));
-    expect(await screen.findByText("아직 저장하지 않았어요")).toBeInTheDocument();
+    await waitForConditions();
     expect(screen.getByRole("group", { name: "함께 열 집" })).toHaveTextContent("3집 이상");
   });
 });
 
 describe("우리 가게 조건", () => {
   async function openTerms(user: ReturnType<typeof renderApp>["user"]) {
-    await user.click(screen.getByRole("button", { name: /우리 가게 조건/ }));
+    await user.click(screen.getByRole("button", { name: /마지막 주문/ }));
     return await screen.findByRole("dialog");
   }
 
@@ -241,16 +287,17 @@ describe("우리 가게 조건", () => {
     await user.click(dialog.getByRole("radio", { name: "직접 적기" }));
     await user.type(dialog.getByLabelText("혜택 적기"), "<b>김치전</b>");
     await user.click(dialog.getByRole("button", { name: "이대로 할게요" }));
-    await screen.findByText("아직 저장하지 않았어요");
+    await waitForConditions();
     await user.click(await screen.findByRole("button", { name: "4집 이상이면 열게요" }));
-    await screen.findByText("저장했어요. 수요일 밤 9시에 알려 드릴게요");
+    await confirmSave(user);
+    await screen.findByRole("button", { name: "조건 바꾸기" });
     const saved = writes.find((write) => write.path === "/pledge");
     expect(saved?.body).toMatchObject({
       need: 4,
       perk: "<b>김치전</b>",
       cost: { food_bp: 4550, staff: 1, wage: 10700 },
     });
-    expect(screen.getByText("<b>김치전</b>")).toBeInTheDocument();
+    expect(screen.getByText(/<b>김치전<\/b>/)).toBeInTheDocument();
   });
 
   it("빈 시급은 막고 서버에 미리 보기를 보내지 않는다", async () => {
