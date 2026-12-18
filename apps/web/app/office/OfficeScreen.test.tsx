@@ -1,0 +1,269 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
+import { MotionGlobalConfig } from "motion/react";
+import { Suspense } from "react";
+import { describe, expect, it, vi } from "vitest";
+import { request } from "@/app/_shared/api/client";
+import type { Linked } from "@/app/_shared/api/types";
+import { useSession } from "@/app/_shared/session/store";
+import { drivePledge, driveShopState, driveStep, mockState } from "@/mocks/drive";
+import { server } from "@/mocks/node";
+import { writeMock } from "@/mocks/store";
+import { renderApp, signInAs } from "@/tests/render";
+import { BASE, envelope } from "@/tests/fixtures";
+import OfficeScreen from "./OfficeScreen";
+import { reportOf } from "./report.fixture";
+
+function show() {
+  return renderApp(
+    <Suspense fallback={null}>
+      <OfficeScreen />
+    </Suspense>,
+    { url: "/office" },
+  );
+}
+
+async function guestWrite<T>(path: string, body: Record<string, unknown>): Promise<T> {
+  const { spaceId, deviceId, sessions } = useSession.getState();
+  const reply = await request<T>("POST", path, {
+    credentials: { spaceId: spaceId ?? "", deviceId, token: sessions.guest?.token ?? "" },
+    body: { request_id: crypto.randomUUID(), epoch: mockState().epoch, ...body },
+  });
+  return reply.data;
+}
+
+async function playNightToFinish() {
+  await signInAs("host");
+  drivePledge("H", 3);
+  driveStep("settle");
+  driveStep("open");
+  driveStep("crowd");
+  await signInAs("guest");
+  driveShopState("H", "open");
+  await guestWrite<Linked>("/link", { step: "select", from: "Y01", to_shop: "H" });
+  driveShopState("H", "full");
+  await guestWrite<Linked>("/link", { step: "route", from: "Y01", to_shop: "N" });
+  await guestWrite<Linked>("/link", { step: "arrive", from: "Y01", to_shop: "N" });
+  driveStep("finish");
+  await signInAs("office");
+}
+
+function metricRow(name: string): HTMLElement {
+  const header = screen.getByRole("rowheader", { name });
+  const row = header.closest("tr");
+  if (!row) throw new Error(`${name} 행이 없어요`);
+  return row;
+}
+
+describe("OfficeScreen: 상인회 보고서", () => {
+  it("T7: 한 밤을 끝내면 길 찾기, 도착, 한식 미충족, 1팀 중 1팀을 보여 준다", async () => {
+    await playNightToFinish();
+    show();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "한식집이 놓친 손님을 국수집이 이어받았어요",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "토요일 아침, 하룻밤" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(within(metricRow("길 찾기")).getByText("1건")).toBeInTheDocument();
+    expect(within(metricRow("도착")).getByText("1건")).toBeInTheDocument();
+    const unmet = metricRow("못 찾은 손님");
+    expect(within(unmet).getByText("1건")).toBeInTheDocument();
+    expect(within(unmet).getByText("한식 1건")).toBeInTheDocument();
+    expect(within(metricRow("이어진 손님")).getByText("1팀 중 1팀")).toBeInTheDocument();
+    expect(within(metricRow("이행률")).getByText("4곳 중 4곳")).toBeInTheDocument();
+  });
+
+  it("T7: 골목 매출 합계와 그 밤의 혼잡을 보여 주고 가게별 매출은 어디에도 없다", async () => {
+    await playNightToFinish();
+    show();
+
+    await screen.findByRole("rowheader", { name: "골목 매출 합계" });
+    expect(within(metricRow("골목 매출 합계")).getByText(/약 18만 원/)).toBeInTheDocument();
+    expect(within(metricRow("그 밤의 혼잡")).getByText("야장 보통")).toBeInTheDocument();
+    expect(screen.queryByText(/가게별 매출은 보여 드리지 않아요/)).toBeInTheDocument();
+  });
+
+  it("0건과 자료 없음을 구분한다", async () => {
+    server.use(
+      http.get(`${BASE}/night-summary`, () =>
+        HttpResponse.json(
+          envelope(
+            reportOf({
+              phase: "operating",
+              arrivals: 0,
+              routes: 0,
+              unmet: {},
+              lost_sessions: 0,
+              alternative_arrivals: 0,
+              alternative_rate: null,
+              fulfillment_rate: null,
+              alley_sales_total: null,
+              night_crowd_summary: null,
+              by_shop: { N: 0, S: 0, C: 0, H: 0 },
+            }),
+          ),
+        ),
+      ),
+    );
+    await signInAs("host");
+    await signInAs("office");
+    show();
+
+    await screen.findByRole("rowheader", { name: "도착" });
+    expect(within(metricRow("도착")).getByText("0건")).toBeInTheDocument();
+    expect(within(metricRow("골목 매출 합계")).getByText("3곳부터 보여요")).toBeInTheDocument();
+    expect(within(metricRow("이행률")).getByText("자료 없음")).toBeInTheDocument();
+    expect(within(metricRow("그 밤의 혼잡")).getByText("자료 없음")).toBeInTheDocument();
+  });
+
+  it("확정 가게가 3곳보다 적으면 가게별 도착을 숨기고 까닭을 적는다", async () => {
+    await signInAs("host");
+    drivePledge("H", 1);
+    const state = mockState();
+    state.shops.N.need = 1;
+    state.shops.S.need = 9;
+    state.shops.C.need = 9;
+    writeMock(state);
+    driveStep("settle");
+    driveStep("open");
+    await signInAs("office");
+    show();
+
+    const section = (await screen.findByRole("heading", { name: "가게별 도착" })).closest(
+      "section",
+    );
+    if (!section) throw new Error("가게별 도착 구역이 없어요");
+    expect(within(section).getAllByText("숨김").length).toBeGreaterThan(0);
+    expect(within(section).getByText(/3곳보다 적어서/)).toBeInTheDocument();
+  });
+
+  it("확정 명단과 당일 공유 링크를 보여 주고 복사하면 복사했다고 알린다", async () => {
+    await signInAs("host");
+    drivePledge("H", 3);
+    driveStep("settle");
+    await signInAs("office");
+    const { user } = show();
+
+    await screen.findByRole("heading", { name: "손님에게 이 링크를 알려 주세요" });
+    const { spaceId, guestInvite } = useSession.getState();
+    const link = screen.getByTestId("share-url");
+    expect(link.textContent).toContain("/guest?");
+    expect(link.textContent).toContain(`space=${spaceId}`);
+    expect(link.textContent).toContain(`invite=${guestInvite}`);
+    expect(screen.getByRole("img", { name: "손님 화면 QR" })).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "확정 명단" });
+    expect(within(list).getAllByRole("listitem")).toHaveLength(4);
+
+    await user.click(screen.getByRole("button", { name: "링크 복사하기" }));
+    expect(await screen.findByText("복사했어요")).toBeInTheDocument();
+    expect(await navigator.clipboard.readText()).toBe(link.textContent);
+  });
+
+  it("복사가 막히면 주소를 길게 눌러 복사하라고 알린다", async () => {
+    await signInAs("host");
+    drivePledge("H", 3);
+    driveStep("settle");
+    await signInAs("office");
+    const { user } = show();
+    await screen.findByRole("heading", { name: "손님에게 이 링크를 알려 주세요" });
+    vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(new Error("blocked"));
+
+    await user.click(screen.getByRole("button", { name: "링크 복사하기" }));
+    expect(await screen.findByText("주소를 길게 눌러 복사하세요")).toBeInTheDocument();
+    expect(window.getSelection()?.toString()).toBe(screen.getByTestId("share-url").textContent);
+  });
+
+  it("탭을 누르면 주소의 tab이 바뀌고 눌린 탭이 표시된다", async () => {
+    await playNightToFinish();
+    const { user } = show();
+    await screen.findByRole("heading", { level: 1 });
+
+    await user.click(screen.getByRole("button", { name: "금요일 밤, 영업 중" }));
+    expect(window.location.search).toContain("tab=live");
+    expect(screen.getByRole("button", { name: "금요일 밤, 영업 중" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("시간표 자료가 없으면 그래프 대신 자료 없음이라고 적는다", async () => {
+    server.use(
+      http.get(`${BASE}/night-summary`, () =>
+        HttpResponse.json(envelope(reportOf({ timeline: undefined }))),
+      ),
+    );
+    await signInAs("host");
+    await signInAs("office");
+    show();
+
+    const section = (
+      await screen.findByRole("heading", { name: "주문할 수 있던 가게 수" })
+    ).closest("section");
+    if (!section) throw new Error("구역이 없어요");
+    expect(within(section).getByText("자료 없음")).toBeInTheDocument();
+  });
+
+  it("가게별 주문 시간표를 표로도 읽을 수 있다", async () => {
+    await playNightToFinish();
+    const { user } = show();
+    await screen.findByRole("heading", { level: 1 });
+
+    await user.click(await screen.findByText("시간표를 표로 보기"));
+    const table = screen.getByRole("table", { name: "가게별 주문 시간표" });
+    expect(within(table).getByRole("rowheader", { name: "국수집" })).toBeInTheDocument();
+  });
+
+  it("세는 법과 가상 자료 꼬리표를 적는다", async () => {
+    await playNightToFinish();
+    show();
+    await screen.findByRole("heading", { level: 1 });
+
+    expect(screen.getByText("이렇게 세었어요")).toBeInTheDocument();
+    expect(screen.getAllByText("가상").length).toBeGreaterThan(0);
+  });
+
+  it("불러오지 못하면 다시 보내기 버튼을 보여 준다", async () => {
+    server.use(http.get(`${BASE}/night-summary`, () => HttpResponse.error()));
+    await signInAs("host");
+    await signInAs("office");
+    show();
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "다시 보내기" })).toBeInTheDocument(),
+    );
+  });
+
+  it("조회가 끊기면 마지막으로 본 보고서 위에 끊겼다는 알림을 보인다", async () => {
+    await playNightToFinish();
+    const { queryClient } = show();
+    await screen.findByRole("heading", { level: 1 });
+    expect(screen.queryByText(/인터넷이 끊겨 .*확인한 내용이에요/)).not.toBeInTheDocument();
+
+    server.use(http.get(`${BASE}/night-summary`, () => HttpResponse.error()));
+    await act(() => queryClient.invalidateQueries());
+
+    expect(await screen.findByText(/인터넷이 끊겨 .*확인한 내용이에요/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+});
+
+describe("OfficeScreen: 탭 전환", () => {
+  it("탭을 바꾸면 새 내용이 바로 나오고 이전 내용은 누를 수 없는 채로 겹쳐 사라진다", async () => {
+    await playNightToFinish();
+    const { user } = show();
+    const before = await screen.findByRole("rowheader", { name: "도착" });
+    MotionGlobalConfig.skipAnimations = false;
+
+    await user.click(screen.getByRole("button", { name: "수요일, 약속 확정" }));
+
+    expect(before).toBeInTheDocument();
+    expect(before.closest("[inert]")).not.toBeNull();
+    await waitFor(() => expect(before).not.toBeInTheDocument());
+  });
+});

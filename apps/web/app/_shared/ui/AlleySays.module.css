@@ -1,0 +1,44 @@
+.says {
+  padding-top: 12px;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 0 4px 8px;
+  border-radius: 17px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px var(--rim);
+  color: var(--cardInk);
+}
+
+.mark svg {
+  width: 56%;
+  height: 56%;
+}
+
+.title {
+  padding: 12px 8px 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.28;
+}
+
+.title:focus {
+  outline: none;
+  box-shadow: none;
+}
+
+.title:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  box-shadow: 0 0 0 6px var(--focus-edge);
+}
+
+.sub {
+  padding: 6px 8px 0;
+  font-size: 17px;
+  font-weight: 500;
+}

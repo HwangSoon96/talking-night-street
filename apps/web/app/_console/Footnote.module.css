@@ -1,0 +1,6 @@
+.notes {
+  display: grid;
+  gap: 8px;
+  margin-top: 28px;
+  font-size: 14px;
+}

@@ -41,7 +41,13 @@ export default function ServiceScreen() {
             <div className="pw">
               <div id="owner" />
               <div id="talk" hidden>
-                <button type="button" className="veil" tabIndex={-1} aria-hidden="true" data-t="close" />
+                <button
+                  type="button"
+                  className="veil"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  data-t="close"
+                />
                 <div className="sheet2" role="dialog" aria-modal="true" aria-labelledby="tkt">
                   <div className="th2">
                     <span id="tki" />

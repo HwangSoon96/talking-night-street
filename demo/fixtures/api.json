@@ -46,6 +46,7 @@
         "rainy": false,
         "crowd_level": "여유",
         "night": "2026-12-25",
+        "expected_count": 0,
         "shops": [
           {
             "id": "N",

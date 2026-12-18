@@ -1,0 +1,3526 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "말하는 밤골목 API (static mocks)",
+    "version": "2.2"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Api Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/spaces": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Demo Spaces",
+        "operationId": "demo_spaces_api_demo_spaces_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Model"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Space_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/join": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Demo Join",
+        "operationId": "demo_join_api_demo_join_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Join"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Joined_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/state": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Demo State",
+        "operationId": "demo_state_api_demo_state_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Snapshot_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/step": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Demo Step",
+        "operationId": "demo_step_api_demo_step_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Step"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Progress_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/demo/reset": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Demo Reset",
+        "operationId": "demo_reset_api_demo_reset_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Write"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Reset_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/owner": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Owner",
+        "operationId": "owner_api_owner_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Owner_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pledge/preview": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Pledge Preview",
+        "operationId": "pledge_preview_api_pledge_preview_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pledge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Estimate_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pledge": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Pledge",
+        "operationId": "pledge_api_pledge_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Save"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Estimate_"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/chat": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Agent Chat",
+        "operationId": "agent_chat_api_agent_chat_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Chat"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Reply_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/messages": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Agent Messages",
+        "operationId": "agent_messages_api_agent_messages_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "After"
+            }
+          },
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Messages_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/agent/respond": {
+      "post": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Agent Respond",
+        "operationId": "agent_respond_api_agent_respond_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Respond"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Answer_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shop-state": {
+      "post": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Shop State",
+        "operationId": "shop_state_api_shop_state_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Change"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Changed_"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/guide": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Guide",
+        "operationId": "guide_api_guide_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "Y01",
+              "title": "From"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "any",
+              "title": "Kind"
+            }
+          },
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Guide_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/search": {
+      "post": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Search",
+        "operationId": "search_api_search_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Search"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Results_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/link": {
+      "post": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Link",
+        "operationId": "link_api_link_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Link"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Linked_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sales": {
+      "post": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Sales",
+        "operationId": "sales_api_sales_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Sales"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Outcome_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/night-summary": {
+      "get": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Night Summary",
+        "operationId": "night_summary_api_night_summary_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "night",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Night"
+            }
+          },
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Union_Report__ShopSummary__"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/turned-away": {
+      "post": {
+        "tags": [
+          "ops"
+        ],
+        "summary": "Turned Away",
+        "operationId": "turned_away_api_turned_away_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "x-space-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Space-Id"
+            }
+          },
+          {
+            "name": "x-device-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "X-Device-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Turn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Total_"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Answer": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "facts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "guide": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Guide"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "facts",
+          "actions",
+          "status"
+        ],
+        "title": "Answer"
+      },
+      "Candidate": {
+        "properties": {
+          "ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ratio"
+          },
+          "event": {
+            "type": "boolean",
+            "title": "Event"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date",
+            "title": "As Of"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ratio",
+          "event",
+          "as_of",
+          "mode"
+        ],
+        "title": "Candidate"
+      },
+      "Change": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "open",
+              "full",
+              "soldout",
+              "closed",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "expected_version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Expected Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "epoch",
+          "state",
+          "expected_version"
+        ],
+        "title": "Change"
+      },
+      "Changed": {
+        "properties": {
+          "shop_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Shop Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "open",
+              "full",
+              "soldout",
+              "closed",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Changed At"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "shop_id",
+          "state",
+          "changed_at"
+        ],
+        "title": "Changed"
+      },
+      "Chat": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "epoch",
+          "text"
+        ],
+        "title": "Chat"
+      },
+      "Cost": {
+        "properties": {
+          "close": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Close"
+          },
+          "staff": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Staff"
+          },
+          "wage": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Wage"
+          },
+          "premium_bp": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Premium Bp"
+          },
+          "food_bp": {
+            "type": "integer",
+            "exclusiveMaximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Food Bp"
+          },
+          "ticket": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ticket"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "close",
+          "staff",
+          "wage",
+          "premium_bp",
+          "food_bp",
+          "ticket"
+        ],
+        "title": "Cost"
+      },
+      "Crowd": {
+        "properties": {
+          "crowd_level": {
+            "type": "string",
+            "title": "Crowd Level"
+          },
+          "subway_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subway Ratio"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time",
+            "title": "As Of"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "crowd_level",
+          "subway_ratio",
+          "as_of"
+        ],
+        "title": "Crowd"
+      },
+      "Envelope_Answer_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Answer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Answer]"
+      },
+      "Envelope_Changed_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Changed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Changed]"
+      },
+      "Envelope_Estimate_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Estimate"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Estimate]"
+      },
+      "Envelope_Guide_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Guide"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Guide]"
+      },
+      "Envelope_Joined_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Joined"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Joined]"
+      },
+      "Envelope_Linked_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Linked"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Linked]"
+      },
+      "Envelope_Messages_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Messages"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Messages]"
+      },
+      "Envelope_Outcome_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Outcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Outcome]"
+      },
+      "Envelope_Owner_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Owner"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Owner]"
+      },
+      "Envelope_Progress_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Progress"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Progress]"
+      },
+      "Envelope_Reply_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Reply"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Reply]"
+      },
+      "Envelope_Reset_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Reset"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Reset]"
+      },
+      "Envelope_Results_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Results"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Results]"
+      },
+      "Envelope_Snapshot_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Snapshot"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Snapshot]"
+      },
+      "Envelope_Space_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Space"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Space]"
+      },
+      "Envelope_Total_": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "$ref": "#/components/schemas/Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Total]"
+      },
+      "Envelope_Union_Report__ShopSummary__": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Version"
+          },
+          "now": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Now"
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Report"
+              },
+              {
+                "$ref": "#/components/schemas/ShopSummary"
+              }
+            ],
+            "title": "Data"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "version",
+          "now",
+          "data"
+        ],
+        "title": "Envelope[Union[Report, ShopSummary]]"
+      },
+      "Error": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "Error"
+      },
+      "Estimate": {
+        "properties": {
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Count"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "target": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Target"
+          },
+          "teams": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teams"
+          },
+          "saved": {
+            "type": "boolean",
+            "title": "Saved"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "eligible",
+          "count",
+          "reason",
+          "target",
+          "teams",
+          "saved"
+        ],
+        "title": "Estimate"
+      },
+      "Guide": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "from": {
+            "type": "string",
+            "title": "From"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "walk_min": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Walk Min"
+          },
+          "crowd": {
+            "type": "string",
+            "title": "Crowd"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "from",
+          "kind",
+          "walk_min",
+          "crowd",
+          "items"
+        ],
+        "title": "Guide"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "History": {
+        "properties": {
+          "low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Low"
+          },
+          "high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "High"
+          },
+          "shop": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Shop"
+          },
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night"
+          },
+          "target": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Target"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "shop",
+          "night",
+          "target"
+        ],
+        "title": "History"
+      },
+      "Item": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "dalbit_voucher": {
+            "type": "boolean",
+            "title": "Dalbit Voucher"
+          },
+          "perk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perk"
+          },
+          "last_order": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Last Order"
+          },
+          "confirmed_at": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Confirmed At"
+          },
+          "margin_min": {
+            "type": "integer",
+            "title": "Margin Min"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "dalbit_voucher",
+          "perk",
+          "last_order",
+          "confirmed_at",
+          "margin_min"
+        ],
+        "title": "Item"
+      },
+      "Join": {
+        "properties": {
+          "invite": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Invite"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "guest",
+              "office",
+              "owner"
+            ],
+            "title": "Role"
+          },
+          "shop_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shop Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "invite",
+          "role"
+        ],
+        "title": "Join"
+      },
+      "Joined": {
+        "properties": {
+          "space": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Space"
+          },
+          "role_token": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Role Token"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "host",
+              "owner",
+              "guest",
+              "office"
+            ],
+            "title": "Role"
+          },
+          "shop_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shop Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "space",
+          "role_token",
+          "role",
+          "shop_id"
+        ],
+        "title": "Joined"
+      },
+      "Link": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "select",
+              "route",
+              "arrive"
+            ],
+            "title": "Step"
+          },
+          "from": {
+            "type": "string",
+            "title": "From"
+          },
+          "to_shop": {
+            "type": "string",
+            "minLength": 1,
+            "title": "To Shop"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "epoch",
+          "step",
+          "from",
+          "to_shop"
+        ],
+        "title": "Link"
+      },
+      "Linked": {
+        "properties": {
+          "counted": {
+            "type": "boolean",
+            "title": "Counted"
+          },
+          "attributed_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attributed From"
+          },
+          "to_shop": {
+            "type": "string",
+            "minLength": 1,
+            "title": "To Shop"
+          },
+          "map_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Map Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "counted",
+          "attributed_from",
+          "to_shop",
+          "map_url"
+        ],
+        "title": "Linked"
+      },
+      "Message": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "facts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "message_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Message Id"
+          },
+          "seq": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Seq"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "facts",
+          "actions",
+          "message_id",
+          "seq"
+        ],
+        "title": "Message"
+      },
+      "Messages": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Message"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_seq": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Next Seq"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "items",
+          "next_seq"
+        ],
+        "title": "Messages"
+      },
+      "Model": {
+        "properties": {},
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Model"
+      },
+      "Outcome": {
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "below",
+              "above",
+              "uncertain"
+            ],
+            "title": "Outcome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "outcome"
+        ],
+        "title": "Outcome"
+      },
+      "Owner": {
+        "properties": {
+          "shop": {
+            "$ref": "#/components/schemas/Shop"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/Cost"
+          },
+          "candidate": {
+            "$ref": "#/components/schemas/Candidate"
+          },
+          "pledge": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Pledge"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "collecting",
+              "confirmed",
+              "operating",
+              "finished"
+            ],
+            "title": "Phase"
+          },
+          "briefing": {
+            "type": "string",
+            "title": "Briefing"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/History"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "shop",
+          "cost",
+          "candidate",
+          "pledge",
+          "phase",
+          "briefing",
+          "history"
+        ],
+        "title": "Owner"
+      },
+      "Pledge": {
+        "properties": {
+          "need": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Need"
+          },
+          "last_order": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Last Order"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/Cost"
+          },
+          "perk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perk"
+          },
+          "expected_version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Expected Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "need",
+          "last_order",
+          "cost",
+          "expected_version"
+        ],
+        "title": "Pledge"
+      },
+      "Progress": {
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "collecting",
+              "confirmed",
+              "operating",
+              "finished"
+            ],
+            "title": "Phase"
+          },
+          "confirmed_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confirmed Ids"
+          },
+          "stopped": {
+            "type": "boolean",
+            "title": "Stopped"
+          },
+          "rainy": {
+            "type": "boolean",
+            "title": "Rainy"
+          },
+          "crowd_level": {
+            "type": "string",
+            "title": "Crowd Level"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phase",
+          "confirmed_ids",
+          "stopped",
+          "rainy",
+          "crowd_level"
+        ],
+        "title": "Progress"
+      },
+      "Reply": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "facts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Facts"
+          },
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Actions"
+          },
+          "extracted_intent": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Extracted Intent"
+          },
+          "guide_items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Item"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guide Items"
+          },
+          "fallback": {
+            "type": "boolean",
+            "title": "Fallback"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text",
+          "facts",
+          "actions",
+          "extracted_intent",
+          "fallback"
+        ],
+        "title": "Reply"
+      },
+      "Report": {
+        "properties": {
+          "routes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Routes"
+          },
+          "arrivals": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Arrivals"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "collecting",
+              "confirmed",
+              "operating",
+              "finished"
+            ],
+            "title": "Phase"
+          },
+          "confirmed_shops": {
+            "items": {
+              "$ref": "#/components/schemas/Store"
+            },
+            "type": "array",
+            "title": "Confirmed Shops"
+          },
+          "share_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share Url"
+          },
+          "unmet": {
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0.0
+            },
+            "type": "object",
+            "title": "Unmet"
+          },
+          "unknown": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Unknown"
+          },
+          "lost_sessions": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Lost Sessions"
+          },
+          "alternative_arrivals": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Alternative Arrivals"
+          },
+          "alternative_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternative Rate"
+          },
+          "fulfillment_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfillment Rate"
+          },
+          "alley_sales_total": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalesRange"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "night_crowd_summary": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Crowd"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "by_shop": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer",
+                  "minimum": 0.0
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Shop"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "routes",
+          "arrivals",
+          "phase",
+          "confirmed_shops",
+          "share_url",
+          "unmet",
+          "unknown",
+          "lost_sessions",
+          "alternative_arrivals",
+          "alternative_rate",
+          "fulfillment_rate",
+          "alley_sales_total",
+          "night_crowd_summary",
+          "by_shop"
+        ],
+        "title": "Report"
+      },
+      "Reset": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "collecting",
+              "confirmed",
+              "operating",
+              "finished"
+            ],
+            "title": "Phase"
+          },
+          "guest_invite": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Guest Invite"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch",
+          "phase",
+          "guest_invite"
+        ],
+        "title": "Reset"
+      },
+      "Respond": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "message_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Message Id"
+          },
+          "action": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Action"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "epoch",
+          "message_id",
+          "action"
+        ],
+        "title": "Respond"
+      },
+      "Results": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "from": {
+            "type": "string",
+            "title": "From"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "walk_min": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Walk Min"
+          },
+          "crowd": {
+            "type": "string",
+            "title": "Crowd"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "found",
+              "unmet",
+              "unknown",
+              "blocked"
+            ],
+            "title": "Result"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "counted": {
+            "type": "boolean",
+            "title": "Counted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "from",
+          "kind",
+          "walk_min",
+          "crowd",
+          "items",
+          "result",
+          "reasons",
+          "counted"
+        ],
+        "title": "Results"
+      },
+      "Sales": {
+        "properties": {
+          "low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Low"
+          },
+          "high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "High"
+          },
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "high",
+          "request_id",
+          "epoch"
+        ],
+        "title": "Sales"
+      },
+      "SalesRange": {
+        "properties": {
+          "low": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Low"
+          },
+          "high": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "High"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "low",
+          "high"
+        ],
+        "title": "SalesRange"
+      },
+      "Save": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "need": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Need"
+          },
+          "last_order": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Last Order"
+          },
+          "cost": {
+            "$ref": "#/components/schemas/Cost"
+          },
+          "perk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perk"
+          },
+          "expected_version": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Expected Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "epoch",
+          "need",
+          "last_order",
+          "cost",
+          "expected_version"
+        ],
+        "title": "Save"
+      },
+      "Search": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "from": {
+            "type": "string",
+            "title": "From"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "epoch",
+          "from",
+          "kind"
+        ],
+        "title": "Search"
+      },
+      "Shop": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "dalbit_voucher": {
+            "type": "boolean",
+            "title": "Dalbit Voucher"
+          },
+          "perk": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perk"
+          },
+          "last_order": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "title": "Last Order"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "need": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Need"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "unknown",
+              "open",
+              "full",
+              "soldout",
+              "closed",
+              "cancelled"
+            ],
+            "title": "State"
+          },
+          "no_show_count": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "No Show Count"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "dalbit_voucher",
+          "perk",
+          "last_order",
+          "tags",
+          "need",
+          "state",
+          "no_show_count"
+        ],
+        "title": "Shop"
+      },
+      "ShopSummary": {
+        "properties": {
+          "routes": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Routes"
+          },
+          "arrivals": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Arrivals"
+          },
+          "shop_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Shop Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "routes",
+          "arrivals",
+          "shop_id"
+        ],
+        "title": "ShopSummary"
+      },
+      "Snapshot": {
+        "properties": {
+          "phase": {
+            "type": "string",
+            "enum": [
+              "collecting",
+              "confirmed",
+              "operating",
+              "finished"
+            ],
+            "title": "Phase"
+          },
+          "confirmed_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confirmed Ids"
+          },
+          "stopped": {
+            "type": "boolean",
+            "title": "Stopped"
+          },
+          "rainy": {
+            "type": "boolean",
+            "title": "Rainy"
+          },
+          "crowd_level": {
+            "type": "string",
+            "title": "Crowd Level"
+          },
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night"
+          },
+          "expected_count": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Count"
+          },
+          "shops": {
+            "items": {
+              "$ref": "#/components/schemas/Shop"
+            },
+            "type": "array",
+            "title": "Shops"
+          },
+          "guide_codes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Guide Codes"
+          },
+          "arrival_codes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Arrival Codes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "phase",
+          "confirmed_ids",
+          "stopped",
+          "rainy",
+          "crowd_level",
+          "night",
+          "shops",
+          "guide_codes",
+          "arrival_codes"
+        ],
+        "title": "Snapshot"
+      },
+      "Space": {
+        "properties": {
+          "space": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Space"
+          },
+          "host_token": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Host Token"
+          },
+          "guest_invite": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Guest Invite"
+          },
+          "night": {
+            "type": "string",
+            "format": "date",
+            "title": "Night"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "collecting",
+              "confirmed",
+              "operating",
+              "finished"
+            ],
+            "title": "Phase"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "space",
+          "host_token",
+          "guest_invite",
+          "night",
+          "phase"
+        ],
+        "title": "Space"
+      },
+      "Step": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "step": {
+            "type": "string",
+            "enum": [
+              "settle",
+              "open",
+              "finish",
+              "rain",
+              "stop",
+              "crowd"
+            ],
+            "title": "Step"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "epoch",
+          "step"
+        ],
+        "title": "Step"
+      },
+      "Store": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "Store"
+      },
+      "Total": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Total"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "total"
+        ],
+        "title": "Total"
+      },
+      "Turn": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          },
+          "delta": {
+            "type": "integer",
+            "enum": [
+              -1,
+              1
+            ],
+            "title": "Delta"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "epoch",
+          "delta"
+        ],
+        "title": "Turn"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Write": {
+        "properties": {
+          "request_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Request Id"
+          },
+          "epoch": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Epoch"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "request_id",
+          "epoch"
+        ],
+        "title": "Write"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

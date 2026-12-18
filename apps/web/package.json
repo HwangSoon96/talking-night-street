@@ -1,27 +1,67 @@
 {
-  "name": "talking-night-street-web",
+  "name": "web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -H 0.0.0.0 -p 3000",
+    "dev": "next dev",
     "build": "next build",
-    "start": "next start -H 0.0.0.0 -p 3000",
-    "mock": "node scripts/make-mock-data.mjs"
+    "start": "next start",
+    "lint": "oxlint && eslint .",
+    "lint:fast": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "e2e": "playwright test",
+    "typecheck": "next typegen && tsc --noEmit",
+    "api:types": "openapi-typescript app/_shared/api/openapi.json -o app/_shared/api/schema.d.ts"
   },
   "dependencies": {
-    "lucide-react": "^0.468.0",
-    "next": "^15.1.0",
-    "proj4": "^2.23.0",
-    "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "@radix-ui/react-dialog": "^1.3.5",
+    "@tanstack/react-query": "^5.108.8",
+    "motion": "^15.0.3",
+    "next": "16.5.3",
+    "nuqs": "^2.10.3",
+    "qrcode-generator": "^1.5.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.93.0",
+    "react-is": "19.3.1",
+    "recharts": "^3.11.3",
+    "sonner": "^2.0.8",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
-    "autoprefixer": "^10.4.20",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17",
-    "typescript": "^5.7.2"
+    "@playwright/test": "^1.66.0",
+    "@tanstack/eslint-plugin-query": "^5.108.8",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^6.3.1",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "eslint": "^10",
+    "eslint-config-next": "16.5.3",
+    "jsdom": "^29.1.1",
+    "msw": "^3.0.11",
+    "openapi-typescript": "^7.13.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
+    "typescript": "^5",
+    "vitest": "^5.1.2"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
+  },
+  "imports": {
+    "#mock-worker": {
+      "browser": "./mocks/browser.ts",
+      "default": "./mocks/browser-unavailable.ts"
+    }
   }
 }

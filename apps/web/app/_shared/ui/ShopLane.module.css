@@ -1,0 +1,41 @@
+.lane {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: -0.03em;
+  text-align: center;
+}
+
+.shop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-height: 134px;
+  padding: 14px 2px 12px;
+  border-radius: 24px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cardInk) 34%, transparent);
+}
+
+.name {
+  margin-top: auto;
+}
+
+.shop small {
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.on {
+  background:
+    radial-gradient(75% 36% at 50% 25%, rgb(255 196 92 / 0.42), transparent), var(--glass);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 222 155 / 0.46),
+    inset 0 1.5px 0 rgb(255 242 212 / 0.6),
+    0 16px 26px -16px rgb(255 178 70 / 0.6);
+}

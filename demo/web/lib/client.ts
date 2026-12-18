@@ -7,7 +7,11 @@ const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000/api"
 export type Envelope<T> = { epoch: number; version: number; now: string; data: T };
 
 export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string) {
+  constructor(
+    public status: number,
+    public code: string,
+    message: string,
+  ) {
     super(message);
   }
 }
@@ -38,7 +42,8 @@ export async function api<T>(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
-  if (!res.ok) throw new ApiError(res.status, json?.code ?? "HTTP_ERROR", json?.message ?? res.statusText);
+  if (!res.ok)
+    throw new ApiError(res.status, json?.code ?? "HTTP_ERROR", json?.message ?? res.statusText);
   return json as Envelope<T>;
 }
 // TODO(C): 활성 탭 5초 폴링, 낮은 epoch·version 응답 폐기

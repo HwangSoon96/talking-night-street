@@ -1,0 +1,9 @@
+.notice {
+  display: grid;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 18px 18px 14px;
+  border-radius: 28px;
+  font-size: 17px;
+  font-weight: 600;
+}

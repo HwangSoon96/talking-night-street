@@ -1,0 +1,57 @@
+.head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.head b {
+  margin-bottom: 2px;
+}
+
+.gift {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 10px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 650;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cardInk) 70%, transparent);
+}
+
+.tear {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 2px dashed color-mix(in srgb, var(--cardInk) 40%, transparent);
+}
+
+.tear p {
+  margin-bottom: 12px;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.received b {
+  display: block;
+  font-size: 19px;
+}
+
+.small {
+  margin-top: 16px;
+  font-size: 15px;
+  line-height: 1.6;
+  opacity: 0.9;
+}
+
+.more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  margin-top: 20px;
+  border-radius: 30px;
+  font-size: 18px;
+  font-weight: 650;
+  background: color-mix(in srgb, var(--cardInk) 9%, var(--glass));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cardInk) 70%, transparent);
+  color: var(--cardInk);
+}

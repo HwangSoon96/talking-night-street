@@ -6,14 +6,23 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
+    "lint": "oxlint && eslint .",
+    "lint:fast": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "test": "vitest run"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.8",
+    "motion": "^15.0.3",
     "next": "16.5.3",
     "qrcode-generator": "^1.5.2",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-hook-form": "^7.93.0",
+    "react-is": "19.3.1",
+    "recharts": "^3.11.3",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
@@ -22,6 +31,9 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "openapi-typescript": "^7.13.0",
+    "oxfmt": "0.83.0",
+    "oxlint": "1.98.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
     "vitest": "^5.1.2"

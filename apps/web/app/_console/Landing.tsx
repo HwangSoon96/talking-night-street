@@ -1,0 +1,83 @@
+"use client";
+
+import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "@/app/_shared/session/store";
+import { LoadingScreen, RetryNotice } from "@/app/_shared/ui";
+import { useCreateSpace } from "@/app/_shared/session/useCreateSpace";
+import { Console } from "./Console";
+import { DoorTalk } from "./DoorTalk";
+import { VISITOR_HREF, type Visitor } from "./doorScript";
+
+const subscribeNothing = () => () => undefined;
+
+function useIsClient(): boolean {
+  return useSyncExternalStore(
+    subscribeNothing,
+    () => true,
+    () => false,
+  );
+}
+
+const hasSpaceNow = () => Boolean(useSession.getState().spaceId);
+
+export function Landing() {
+  const isClient = useIsClient();
+  const start = useCreateSpace();
+  const router = useRouter();
+  const entering = useRef<Visitor | null>(null);
+  const [waitingToEnter, setWaitingToEnter] = useState(false);
+  const [visit, setVisit] = useState(0);
+
+  useLayoutEffect(
+    () => () => {
+      entering.current = null;
+      setWaitingToEnter(false);
+      setVisit((count) => count + 1);
+    },
+    [],
+  );
+
+  if (!isClient) return <LoadingScreen />;
+
+  const createSpace = () =>
+    start.mutate(undefined, {
+      onSuccess: () => {
+        if (entering.current) router.push(VISITOR_HREF[entering.current]);
+      },
+    });
+
+  const prepareSpace = () => {
+    if (!hasSpaceNow() && !start.isPending) createSpace();
+  };
+
+  const enter = (visitor: Visitor) => {
+    entering.current = visitor;
+    setWaitingToEnter(true);
+    if (hasSpaceNow()) router.push(VISITOR_HREF[visitor]);
+    else if (!start.isPending) createSpace();
+  };
+
+  const startFailed = start.isError && !hasSpaceNow();
+
+  return (
+    <Console
+      talk={(night) => (
+        <DoorTalk key={visit} night={night} onChoose={prepareSpace} onEnter={enter} />
+      )}
+      dock={
+        startFailed && waitingToEnter ? (
+          <RetryNotice
+            message="골목을 열지 못했어요. 인터넷을 확인해 주세요."
+            onRetry={createSpace}
+            pending={start.isPending}
+          />
+        ) : undefined
+      }
+      creatingSpace={start.isPending}
+      startFailed={startFailed}
+      onStart={createSpace}
+      onNewSpace={(done) => start.mutate(undefined, { onSuccess: done })}
+    />
+  );
+}
