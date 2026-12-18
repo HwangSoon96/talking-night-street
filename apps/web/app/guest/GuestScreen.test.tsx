@@ -266,6 +266,22 @@ describe("길 화면", () => {
     );
   });
 
+  it("길 찾기를 누른 뒤 목록에 다녀와 같은 집을 다시 고르면 길 찾기를 아직 누르지 않은 것으로 본다", async () => {
+    await startNight();
+    const { user } = renderApp(<GuestScreen />);
+    await screen.findByRole("heading", { level: 1 });
+    const walkLink = () => screen.findByRole("link", { name: "길 찾기" });
+    await user.click(shopButton("밤골국수"));
+    await user.click(await walkLink());
+    await waitFor(async () => expect(await walkLink()).toHaveAttribute("data-cue", "routed"));
+
+    act(() => window.history.back());
+    await waitFor(() => expect(shopButton("밤골국수")).toBeInTheDocument());
+    await user.click(shopButton("밤골국수"));
+
+    expect(await walkLink()).toHaveAttribute("data-cue", "route");
+  });
+
   it("길 찾기는 새 탭 링크이고 누르면 경로를 기록한다", async () => {
     await startNight();
     const { user } = renderApp(<GuestScreen />, { url: "/guest?shop=N" });

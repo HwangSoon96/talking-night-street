@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ApiError } from "@/app/_shared/api/client";
 import { useChat, useLink, useRespond, useSearch } from "@/app/_shared/api/mutations";
 import type { Message, Reply } from "@/app/_shared/api/types";
@@ -18,9 +18,10 @@ type Said = { text: string; onReply: (reply: Reply) => void };
 export function useGuestFlow(args: {
   from: string;
   walkMin: number;
+  shopId: string | null;
   setShopId: (shopId: string | null) => void;
 }) {
-  const { from, walkMin, setShopId } = args;
+  const { from, walkMin, shopId: placeShopId, setShopId } = args;
   const [listing, setListing] = useState<Listing>({ source: "all" });
   const [dismissedId, setDismissedId] = useState<string | null>(null);
   const [conditionCount, setConditionCount] = useState(0);
@@ -30,6 +31,9 @@ export function useGuestFlow(args: {
   const search = useSearch();
   const chat = useChat("guest");
   const showAlternative = useRespond("guest");
+  const forgetRoute = route.reset;
+
+  useEffect(() => forgetRoute, [placeShopId, forgetRoute]);
 
   function choose(shopId: string) {
     select.mutate(

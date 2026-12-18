@@ -55,6 +55,7 @@ export function GuestJourney() {
   const flow = useGuestFlow({
     from,
     walkMin: guide?.walk_min ?? 0,
+    shopId,
     setShopId: (id) => void setShopId(id),
   });
   const view = resolveGuestView({ guide, now, shopId });
