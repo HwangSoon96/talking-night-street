@@ -13,6 +13,7 @@ from agent.claude import warm
 from agent.events import worker
 from agent.operations import install
 from core.storage import Problem
+from api.limits import limit_requests
 
 
 @asynccontextmanager
@@ -29,6 +30,11 @@ async def lifespan(app):
                 await task
 
 
+def cors_origins(value):
+    origins = [o.strip().rstrip("/") for o in (value or "").split(",") if o.strip()]
+    return origins or ["http://localhost:3000"]
+
+
 app = FastAPI(title="말하는 밤골목 API", version="2.2", lifespan=lifespan)
 
 
@@ -36,9 +42,10 @@ app = FastAPI(title="말하는 밤골목 API", version="2.2", lifespan=lifespan)
 async def problem(request, exc):
     return JSONResponse({"code": exc.code, "message": exc.code}, status_code=exc.status)
 
+app.middleware("http")(limit_requests)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
+    allow_origins=cors_origins(os.environ.get("CORS_ORIGINS")),
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Agent-Trace-Id"],

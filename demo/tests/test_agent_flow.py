@@ -63,7 +63,9 @@ def test_A_02(demo):
     body = dict(cost=NIGHT["cost"], need=3, last_order="23:30", expected_version=1)
     assert call("pledge/preview", body, owner)["data"]["count"] == 4
     assert call("owner", headers=owner)["data"]["shop"]["need"] == 4
+    assert call("demo/state", headers=auth("host"))["data"]["expected_count"] == 0
     assert call("pledge", write(**body), owner)["version"] == 2
+    assert call("demo/state", headers=auth("host"))["data"]["expected_count"] == 4
     assert call("pledge", write(**body), owner, 409)["code"] == "STALE_VERSION"
     assert call("demo/reset", write(), host)["epoch"] == 2
     call("owner", headers=owner, status=403)
