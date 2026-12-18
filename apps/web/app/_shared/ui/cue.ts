@@ -2,6 +2,7 @@ export type Cue =
   | "accept"
   | "apply"
   | "look"
+  | "reconsider"
   | "save"
   | "acknowledge"
   | "open"

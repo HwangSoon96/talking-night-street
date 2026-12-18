@@ -139,6 +139,14 @@ function Together({
 }
 
 function Short({ owner }: { owner: Owner }) {
+  if (owner.resting) {
+    return (
+      <GlassCard>
+        <b>이번 주는 쉬기로 하셨어요</b>
+        평소대로 닫으시면 돼요. 다음 금요일에 다시 여쭤볼게요.
+      </GlassCard>
+    );
+  }
   return (
     <GlassCard>
       <b>함께 열 가게가 모자랐어요</b>

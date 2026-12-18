@@ -1,5 +1,5 @@
 import { http, HttpResponse, delay } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { Toaster } from "sonner";
@@ -13,9 +13,6 @@ import { renderApp, signInAs } from "@/tests/render";
 import { DECIDED_NIGHT_SELECTOR } from "./decidedNightMark";
 import { RECORDED_SALES_SELECTOR } from "./recordedSalesMark";
 import { OwnerScreen } from "./OwnerScreen";
-
-const { push } = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 async function openOwner(prepare: () => void = () => undefined) {
   await signInAs("owner", "H");
@@ -328,24 +325,40 @@ describe("사장님 영업 화면 (/owner)", () => {
     await waitFor(() => expect(answer).toHaveTextContent(/토요일 1.24배/));
   });
 
-  it("첫마디에서 쉴게요를 누르면 쉰다고 저장한 뒤 맨 처음 화면으로 간다", async () => {
-    push.mockClear();
+  it("첫마디에서 쉬기로 해도 그 자리에서 마음을 바꿔 저장까지 이어 갈 수 있다", async () => {
     const { user } = await openOwner();
     await user.click(await screen.findByRole("button", { name: "쉴게요" }));
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/"));
+    expect(await screen.findByRole("heading", { name: /쉬어 가요/ })).toBeInTheDocument();
     expect(mockState().shops.H.resting).toBe(true);
+    await user.click(screen.getByRole("button", { name: "다시 생각해 볼게요" }));
+    await user.click(await screen.findByRole("button", { name: "3집으로 계산해 보기" }));
+    const look = await screen.findByRole("button", { name: "3집 이상이면 열게요" });
+    await waitFor(() => expect(look).toBeEnabled());
+    await user.click(look);
+    await user.click(await screen.findByRole("button", { name: "저장할게요" }));
+    await waitFor(() => expect(mockState().shops.H.pledge).toMatchObject({ need: 3 }));
+    expect(mockState().shops.H.resting).toBe(false);
   });
 
-  it("쉰다고 전하지 못하면 첫마디에 남는다", async () => {
-    push.mockClear();
-    server.use(http.post(`${BASE}/pledge/rest`, () => HttpResponse.error(), { once: true }));
+  it("조건을 고르다가 쉬기로 해도 쉬는 화면으로 넘어간다", async () => {
+    const { user } = await openOwner();
+    await user.click(await screen.findByRole("button", { name: "네, 계산해 주세요" }));
+    await screen.findByText("몇 집이 함께 열면 여실까요?");
+    await user.click(await screen.findByRole("button", { name: "쉴게요" }));
+    expect(await screen.findByRole("heading", { name: /쉬어 가요/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "다시 생각해 볼게요" })).toBeEnabled();
+  });
+
+  it("쉬기로 한 사장님에게는 결정된 뒤 약속이 깨졌다고 말하지 않는다", async () => {
     const { user } = await openOwner();
     await user.click(await screen.findByRole("button", { name: "쉴게요" }));
-    expect(await screen.findByText(/쉰다고 아직 전하지 못했어요/)).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "다시 보내기" }));
-    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/"));
-  });
+    await screen.findByRole("heading", { name: /쉬어 가요/ });
+    driveStep("settle");
+    expect(
+      await screen.findByText("이번 주는 쉬기로 하셨어요", undefined, { timeout: 8000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/약속은 없던 일/)).not.toBeInTheDocument();
+  }, 12_000);
 
   it("골목의 말을 누르면 묻기가 열리고 계산을 물어 답을 보인다", async () => {
     server.use(
