@@ -2,6 +2,7 @@ import asyncio
 import os
 from contextlib import asynccontextmanager, suppress
 
+from anyio import to_thread
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -16,8 +17,12 @@ from core.storage import Problem
 from api.limits import limit_requests
 
 
+SYNC_THREADS = int(os.getenv("SYNC_THREADS", "200"))
+
+
 @asynccontextmanager
 async def lifespan(app):
+    to_thread.current_default_thread_limiter().total_tokens = SYNC_THREADS
     task = asyncio.create_task(worker()) if os.getenv("DATABASE_URL") else None
     warming = asyncio.create_task(warm())
     try:
