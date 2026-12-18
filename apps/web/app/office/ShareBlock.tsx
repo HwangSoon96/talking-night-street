@@ -6,8 +6,14 @@ import { useSession } from "@/app/_shared/session/store";
 import { Button, QrCode, useCopy } from "@/app/_shared/ui";
 import styles from "./office.module.css";
 
-function guestUrl(shareUrl: string, spaceId: string, invite: string): string {
+export function guestUrl(
+  shareUrl: string,
+  device: { spaceId: string | null; invite: string | null },
+): string | null {
   const parsed = new URL(shareUrl, "http://share.local");
+  const spaceId = parsed.searchParams.get("space") ?? device.spaceId;
+  const invite = parsed.searchParams.get("invite") ?? device.invite;
+  if (spaceId === null || invite === null) return null;
   return joinUrl({
     path: parsed.pathname,
     spaceId,
@@ -30,15 +36,14 @@ export function ShareBlock({ shareUrl }: { shareUrl: string | null }) {
         <p>수요일 밤 9시에 조건이 맞으면 당일 공유 링크가 생겨요.</p>
       </section>
     );
-  if (spaceId === null || invite === null)
+  const url = guestUrl(shareUrl, { spaceId, invite });
+  if (url === null)
     return (
       <section className={styles.section} aria-labelledby="share-title">
         {heading}
         <p>링크는 공간을 연 기기의 시연 시작 화면에서 만들어져요.</p>
       </section>
     );
-
-  const url = guestUrl(shareUrl, spaceId, invite);
 
   return (
     <section className={styles.section} aria-labelledby="share-title">
