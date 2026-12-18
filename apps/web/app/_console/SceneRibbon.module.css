@@ -18,10 +18,11 @@
   border-radius: 28px;
   background: linear-gradient(
     90deg in oklab,
-    #ffc08e 18.5%,
-    #1c2f73 21.5%,
-    #0b1a4a 60%,
-    #1c2f73 100%
+    #ffc08e 16.7%,
+    #1c2f73 19.7%,
+    #0b1a4a 55%,
+    #1c2f73 89.4%,
+    #bfe0ff 92.4%
   );
 }
 

@@ -14,7 +14,8 @@ export type SceneId =
   | "way"
   | "gone"
   | "arrive"
-  | "end";
+  | "end"
+  | "morning";
 
 export type SceneAction =
   | "reset"
@@ -26,7 +27,8 @@ export type SceneAction =
   | "shopOpen"
   | "shopFull"
   | "guestSelects"
-  | "guestGoesElsewhere";
+  | "guestGoesElsewhere"
+  | "guestArrives";
 
 export const PLEDGED_NEED = 3;
 export const ALTERNATIVE_SHOP = "N";
@@ -118,6 +120,14 @@ export const SCENES: readonly Scene[] = [
     phase: "finished",
     hint: "안내가 끝났어요. 사장님 화면에서 매출을 골라 보세요.",
   },
+  {
+    id: "morning",
+    label: "상인회의 아침",
+    when: "다음 날 아침",
+    sky: "day",
+    phase: "finished",
+    hint: "상인회는 골목의 기록을 봐요. 가게마다 얼마를 팔았는지는 보이지 않아요.",
+  },
 ];
 
 const FIRST_GUEST_SCENE: SceneId = "open";
@@ -178,7 +188,8 @@ function stepsDuringOperating(id: SceneId, snapshot: Snapshot | undefined): Scen
   if (id === "full") return [...opened, "shopFull"];
   if (id === "way") return [...opened, "guestSelects"];
   if (id === "gone") return [...opened, "guestSelects", "shopFull"];
-  if (id === "arrive") return [...opened, "guestSelects", "shopFull", "guestGoesElsewhere", "shopOpen"];
+  if (id === "arrive")
+    return [...opened, "guestSelects", "shopFull", "guestGoesElsewhere", "shopOpen"];
   return opened;
 }
 
@@ -194,6 +205,8 @@ export function planScene(snapshot: Snapshot, id: SceneId): SceneAction[] {
   if (reached < 2 && rankOf(target.phase) >= 2) actions.push("open");
   if (target.phase === "operating") actions.push(...stepsDuringOperating(id, start));
   if (target.phase === "finished" && reached < 3) {
+    if (reached < 2 && id === "morning")
+      return [...actions, ...stepsDuringOperating("arrive", start), "guestArrives", "finish"];
     if (reached < 2) actions.push("shopOpen");
     actions.push(...crowdUp(start), "finish");
   }
@@ -225,10 +238,11 @@ export function hintOf(snapshot: Snapshot, id: SceneId): string {
   return sceneOf(id).hint;
 }
 
-const GUEST_SCENES: Partial<Record<SceneId, SceneId>> = {
+const SCENES_SEEN_AS: Partial<Record<SceneId, SceneId>> = {
   way: "open",
   gone: "full",
   arrive: "open",
+  morning: "end",
 };
 
 export type GuestPlace = { path: string; shop: string | null };
@@ -250,7 +264,7 @@ export function currentScene(
   const followed = guest && sceneFromGuest(seen, guest);
   if (followed) return followed;
   if (chosen === "way" && seen === "full") return "gone";
-  return chosen && GUEST_SCENES[chosen] === seen ? chosen : seen;
+  return chosen && SCENES_SEEN_AS[chosen] === seen ? chosen : seen;
 }
 
 export function ownerAddress(id: SceneId): string {

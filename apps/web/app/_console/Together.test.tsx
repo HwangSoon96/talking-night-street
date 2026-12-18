@@ -89,6 +89,18 @@ describe("사장님과 손님, 한 번에 보기", () => {
     expect(screen.getByRole("heading", { name: "밤골국수 계산대 QR" })).toBeInTheDocument();
   });
 
+  it("상인회의 아침에는 두 휴대폰 대신 상인회 화면을 띄우고, 매출로 돌아갈 수 있다", async () => {
+    const { user } = await openTogether();
+    await user.click(time("상인회의 아침"));
+    expect(await screen.findByTitle("상인회 화면")).toHaveAttribute("src", "/office?tab=morning");
+    expect(screen.queryByTitle("사장님 화면")).not.toBeInTheDocument();
+    expect(screen.queryByTitle("손님 화면")).not.toBeInTheDocument();
+
+    await user.click(time("밤 끝, 매출"));
+    expect(await screen.findByTitle("사장님 화면")).toHaveAttribute("src", "/owner");
+    expect(mockState().epoch).toBe(1);
+  });
+
   it("4집으로 저장한 약속은 묻지 않고 바꾸는 일 없이 함께 열지 않는 결과로 간다", async () => {
     const { user } = await openTogether();
     drivePledge("H", 4);

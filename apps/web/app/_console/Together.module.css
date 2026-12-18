@@ -101,6 +101,10 @@
   margin-top: 10px;
 }
 
+.stage[data-office] {
+  grid-template-columns: minmax(0, 1066px);
+}
+
 .stage[data-tablet] {
   grid-template-columns: auto auto;
   align-items: center;

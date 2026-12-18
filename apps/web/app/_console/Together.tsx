@@ -18,6 +18,7 @@ import { Footnote } from "./Footnote";
 import { guidanceOf, TURN_LABEL, type Turn } from "./guidance";
 import { GuideStand } from "./GuideStand";
 import { CROWD_BUSY, canWait } from "./phase";
+import { OfficeFrame } from "./OfficeFrame";
 import { PhoneFrame, type FrameKind, type FrameLook } from "./PhoneFrame";
 import { arriveAfterWalking, playScene } from "./playScene";
 import { SceneRibbon } from "./SceneRibbon";
@@ -201,6 +202,7 @@ export function Together({
 
   const stageView = useStageView(stageRef, visit);
   const scene = currentScene(snapshot, chosen, stageView.guest);
+  const atOffice = scene === "morning";
   const busy = player.isPending;
   if (stageView.guest && !busy && chosen !== scene) setChosen(scene);
   const wait = waitOf(snapshot);
@@ -218,7 +220,7 @@ export function Together({
   };
   const readingProgress = useAdvanceAfterReading({
     stage: stageRef,
-    enabled: autoAdvance && wait !== null && !busy && !player.isError && !snapshot.stopped,
+    enabled: autoAdvance && wait !== null && !atOffice && !busy && !player.isError && !snapshot.stopped,
     selector: wait?.selector ?? "",
     readingMs: wait?.readingMs ?? 0,
     onAdvance: () => wait && player.mutate({ id: wait.to }),
@@ -308,11 +310,11 @@ export function Together({
             <Tool pressed={crowded} disabled={step.isPending} onClick={() => send("crowd")}>
               야장 붐빔
             </Tool>
-            {snapshot.phase !== "finished" ? (
+            {atOffice ? null : (
               <Tool pressed={autoAdvance} onClick={() => setAutoAdvance(!autoAdvance)}>
                 자동 넘김
               </Tool>
-            ) : null}
+            )}
             {snapshot.phase === "operating" ? (
               <Tool
                 disabled={step.isPending || !canWait(snapshot.phase, now)}
@@ -360,61 +362,70 @@ export function Together({
         />
       ) : null}
 
-      <div className={styles.tabs} role="group" aria-label="볼 화면">
-        {TABS.map(({ id, label }) => (
-          <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
-            {label}
-          </button>
-        ))}
-      </div>
+      {atOffice ? null : (
+        <div className={styles.tabs} role="group" aria-label="볼 화면">
+          {TABS.map(({ id, label }) => (
+            <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div
         ref={stageRef}
         className={styles.stage}
         style={{ zoom }}
         data-tab={tab}
-        data-tablet={tablet === "phone" ? undefined : "true"}
+        data-tablet={tablet === "phone" || atOffice ? undefined : "true"}
         data-counter={atCounter ? "true" : undefined}
+        data-office={atOffice ? "true" : undefined}
       >
-        <div className={`${styles.col} ${styles.owner}`}>
-          <PhoneFrame
-            visit={visit}
-            name="달밤한식당 사장님"
-            title="사장님 화면"
-            src={ownerSrc}
-            now={now}
-            time={skyTimeOf(now)}
-            weather={snapshot.rainy ? "rain" : "sun"}
-            beam="owner"
-            kind={kindOf("owner")}
-            look={look}
-            {...focusOf("owner")}
-          />
-        </div>
-        <div className={`${styles.col} ${styles.mid}`}>
-          <GuideStand
-            arriving={atCounter || scene === "arrive"}
-            inviting={atCounter && !busy}
-            phoneOff={!guestLit || busy}
-            onScan={scan}
-          />
-        </div>
-        <div className={`${styles.col} ${styles.guest}`}>
-          <PhoneFrame
-            visit={visit}
-            lit={guestLit}
-            name="손님"
-            title="손님 화면"
-            src={guestSrc}
-            now={now}
-            time={skyTimeOf(now)}
-            weather="sun"
-            beam="guest"
-            kind={kindOf("guest")}
-            look={look}
-            {...focusOf("guest")}
-          />
-        </div>
+        {atOffice ? (
+          <OfficeFrame visit={visit} />
+        ) : (
+          <>
+            <div className={`${styles.col} ${styles.owner}`}>
+              <PhoneFrame
+                visit={visit}
+                name="달밤한식당 사장님"
+                title="사장님 화면"
+                src={ownerSrc}
+                now={now}
+                time={skyTimeOf(now)}
+                weather={snapshot.rainy ? "rain" : "sun"}
+                beam="owner"
+                kind={kindOf("owner")}
+                look={look}
+                {...focusOf("owner")}
+              />
+            </div>
+            <div className={`${styles.col} ${styles.mid}`}>
+              <GuideStand
+                arriving={atCounter || scene === "arrive"}
+                inviting={atCounter && !busy}
+                phoneOff={!guestLit || busy}
+                onScan={scan}
+              />
+            </div>
+            <div className={`${styles.col} ${styles.guest}`}>
+              <PhoneFrame
+                visit={visit}
+                lit={guestLit}
+                name="손님"
+                title="손님 화면"
+                src={guestSrc}
+                now={now}
+                time={skyTimeOf(now)}
+                weather="sun"
+                beam="guest"
+                kind={kindOf("guest")}
+                look={look}
+                {...focusOf("guest")}
+              />
+            </div>
+          </>
+        )}
         {beams.map((beam) => (
           <i
             key={beam.id}

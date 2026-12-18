@@ -22,6 +22,7 @@ import {
 } from "@/app/_shared/ui";
 import { nightOf } from "./clock";
 import { OwnerFrame } from "./OwnerFrame";
+import { RECORDED_SALES_MARK } from "./recordedSalesMark";
 
 type SalesRange = { label: string; low: number; high: number };
 
@@ -107,7 +108,9 @@ export function OwnerFinished({
       entrance={entrance}
       dock={
         outcome ? (
-          <Button onClick={editing}>고치기</Button>
+          <Button {...RECORDED_SALES_MARK} onClick={editing}>
+            고치기
+          </Button>
         ) : later ? (
           <Button onClick={editing}>금액 적기</Button>
         ) : (

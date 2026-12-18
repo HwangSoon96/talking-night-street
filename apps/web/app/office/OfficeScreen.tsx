@@ -155,7 +155,7 @@ export default function OfficeScreen() {
           <p className={styles.org}>
             화양사거리 상인회<span>말하는 밤골목, 함께 연 밤의 기록</span>
           </p>
-          <Link className={`${styles.home} ${styles.noprint}`} href="/">
+          <Link className={`${styles.home} ${styles.noprint}`} href="/" target="_top">
             사장님과 손님 화면
           </Link>
           {tab ? <Tabs current={tab} onSelect={(next) => void setChosen(next)} /> : null}

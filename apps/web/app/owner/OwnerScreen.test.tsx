@@ -11,6 +11,7 @@ import { useSession } from "@/app/_shared/session/store";
 import { BASE } from "@/tests/fixtures";
 import { renderApp, signInAs } from "@/tests/render";
 import { DECIDED_NIGHT_SELECTOR } from "./decidedNightMark";
+import { RECORDED_SALES_SELECTOR } from "./recordedSalesMark";
 import { OwnerScreen } from "./OwnerScreen";
 
 const { push } = vi.hoisted(() => ({ push: vi.fn<(href: string) => void>() }));
@@ -400,6 +401,7 @@ describe("사장님 영업 화면 (/owner)", () => {
 
     expect(await screen.findByText(outcome)).toBeInTheDocument();
     expect(screen.getByText("다음에 여실 때는").parentElement).toHaveTextContent(next);
+    expect(document.querySelector(RECORDED_SALES_SELECTOR)).toBeInTheDocument();
   });
 
   async function ownerWithBriefing(briefing: string) {

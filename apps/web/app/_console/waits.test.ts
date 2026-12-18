@@ -16,6 +16,13 @@ it("약속을 저장하면 결정으로, 결정되면 문 열기 전으로 넘�
   expect(await nextOf("before")).toBeNull();
 });
 
+it("밤이 끝나면 상인회의 아침으로 넘어가고, 함께 열지 않은 가게면 넘어가지 않는다", async () => {
+  await signInAs("host");
+  const ended = (await playScene("end")).data;
+  expect(waitOf(ended)?.to).toBe("morning");
+  expect(waitOf({ ...ended, confirmed_ids: [] })).toBeNull();
+});
+
 it("우리 가게가 함께 열지 않기로 정해지면 저절로 넘어가지 않는다", async () => {
   await signInAs("host");
   const decided = (await playScene("decided")).data;

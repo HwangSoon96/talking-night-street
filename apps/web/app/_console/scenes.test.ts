@@ -122,6 +122,26 @@ describe("장면까지 가는 길", () => {
     ]);
   });
 
+  it("바로 상인회의 아침으로 가도 놓친 손님이 이어진 기록이 남는다", async () => {
+    await signInAs("host");
+    const { data } = await playScene("morning");
+    expect(data.phase).toBe("finished");
+    expect(mockState().links.map((link) => `${link.step}:${link.to_shop}`)).toEqual([
+      "select:H",
+      "select:N",
+      "route:N",
+      "arrive:N",
+    ]);
+  });
+
+  it("밤이 끝난 뒤에는 기록을 바꾸지 않고 상인회의 아침과 매출 사이를 오간다", async () => {
+    await signInAs("host");
+    const ended = (await playScene("end")).data;
+    expect(planScene(ended, "morning")).toEqual([]);
+    expect(planScene(ended, "end")).toEqual([]);
+    expect(currentScene(ended, null)).toBe("end");
+  });
+
   it.each(["owner", "guest"] as const)(
     "휴대폰 화면이 먼저 새로 참여해 %s 토큰이 무효가 되어도 장면을 만든다",
     async (role) => {
