@@ -1488,6 +1488,31 @@
   margin-top: 64px;
 }
 
+.guide {
+  margin-bottom: 28px;
+  padding-top: 18px;
+  border-top: 1.5px solid var(--ink);
+  break-inside: avoid;
+}
+
+.guide dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px 36px;
+  margin-top: 12px;
+  font-size: 17px;
+}
+
+.guide dt {
+  font-weight: 700;
+}
+
+@media screen and (max-width: 720px) {
+  .guide dl {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .keySec {
   margin-bottom: 36px;
 }
@@ -1501,7 +1526,7 @@
 .keys li {
   display: grid;
   grid-template-rows: subgrid;
-  grid-row: span 5;
+  grid-row: span 7;
   row-gap: 6px;
   align-content: start;
   padding: 18px 18px 16px;
@@ -1560,8 +1585,28 @@
   color: var(--sub);
 }
 
-.keyNext {
+.keySource,
+.keyWhy {
+  margin-top: 4px;
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.keySource {
   grid-row: 5;
+}
+
+.keyWhy {
+  grid-row: 6;
+}
+
+.keySource b,
+.keyWhy b {
+  display: block;
+}
+
+.keyNext {
+  grid-row: 7;
   margin-top: 4px;
   padding-top: 12px;
   border-top: 1.5px solid var(--line);
@@ -1721,7 +1766,10 @@
 
   .root .keys h3,
   .keyDetail,
-  .keyNext {
+  .keySource,
+  .keyWhy,
+  .keyNext,
+  .guide dl {
     font-size: 9.5pt;
   }
 

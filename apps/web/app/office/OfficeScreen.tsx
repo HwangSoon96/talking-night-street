@@ -19,6 +19,7 @@ import { NightStreet } from "./NightStreet";
 import { NightSchedule, type ScheduleMode } from "./NightSchedule";
 import styles from "./office.module.css";
 import { ReadingSection } from "./ReadingSection";
+import { ReportGuide } from "./ReportGuide";
 import { ReportToolbar } from "./ReportToolbar";
 import { ShareBlock } from "./ShareBlock";
 import { TabFade } from "./TabFade";
@@ -58,6 +59,7 @@ function NightBody({
     );
   return (
     <>
+      {report.phase === "finished" && !isNotTogether(report) ? <ReportGuide /> : null}
       <KeyNumbers report={report} />
       {schedule}
       {schedule && !isNotTogether(report) ? null : <ConfirmedList report={report} />}

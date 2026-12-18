@@ -127,7 +127,7 @@ export const SCENES: readonly Scene[] = [
     when: "다음 날 아침",
     sky: "day",
     phase: "finished",
-    hint: "상인회는 골목의 기록을 봐요. 가게마다 얼마를 팔았는지는 보이지 않아요.",
+    hint: "상인회는 어젯밤 기록을 보고 다음 밤에 어떤 가게를 더 모을지 정해요. 가게마다 얼마를 팔았는지는 보이지 않아요.",
   },
 ];
 

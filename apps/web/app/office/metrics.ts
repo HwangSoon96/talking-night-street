@@ -181,10 +181,32 @@ export function metricRows(report: Report): MetricRow[] {
 }
 
 export type Highlight = MetricRow & {
+  source: string;
+  why: string;
   share?: { filled: number; total: number; tone: "kept" | "missed" };
 };
 
-const HIGHLIGHTS = ["alternative", "unmet", "fulfillment", "sales"];
+const HIGHLIGHTS = ["alternative", "unmet", "fulfillment", "sales"] as const;
+
+const BACKGROUND: Record<(typeof HIGHLIGHTS)[number], { source: string; why: string }> = {
+  alternative: {
+    source: "가려던 가게가 더 못 받게 된 손님이 다른 가게에서 QR을 찍으면 세요.",
+    why: "한 가게가 놓친 손님을 골목이 이어받았는지 알 수 있어요.",
+  },
+  unmet: {
+    source:
+      "찾던 음식을 주문할 수 있는 가게가 없을 때 세요. 다른 음식을 먹으러 간 손님도 들어 있어요.",
+    why: "손님은 있는데 골목에 모자란 음식이 무엇인지 알 수 있어요.",
+  },
+  fulfillment: {
+    source: "열기로 한 가게 가운데 사장님이 “열었어요”를 누른 가게를 세요.",
+    why: "몇 집이 함께 여는지 보고 열기로 한 사장님들이 있어요. 약속이 지켜져야 믿고 또 모일 수 있어요.",
+  },
+  sales: {
+    source: "밤이 끝난 뒤 사장님들이 고른 구간에서 나와요. 정확한 매출이 아니라 어림한 금액이에요.",
+    why: "함께 연 밤에 골목이 얼마쯤 팔았는지 다른 밤과 견줄 수 있어요.",
+  },
+};
 
 function shareOf(report: Report, row: MetricRow): Highlight["share"] {
   if (row.empty) return undefined;
@@ -203,14 +225,17 @@ function shareOf(report: Report, row: MetricRow): Highlight["share"] {
 
 export function highlightRows(report: Report): Highlight[] {
   const rows = metricRows(report);
-  return HIGHLIGHTS.flatMap((key) => rows.filter((row) => row.key === key)).map((row) => ({
-    ...row,
-    share: shareOf(report, row),
-  }));
+  return HIGHLIGHTS.flatMap((key) =>
+    rows
+      .filter((row) => row.key === key)
+      .map((row) => ({ ...row, ...BACKGROUND[key], share: shareOf(report, row) })),
+  );
 }
 
 export function countRows(report: Report): MetricRow[] {
-  return metricRows(report).filter((row) => row.key !== "crowd" && !HIGHLIGHTS.includes(row.key));
+  return metricRows(report).filter(
+    (row) => row.key !== "crowd" && !HIGHLIGHTS.some((key) => key === row.key),
+  );
 }
 
 export type ShopArrivalRow = {
