@@ -282,7 +282,7 @@ npm run dev
 | 422 | `INVALID_TRANSITION` | B2 상태 전이에 없는 변경(예: `unknown → full`) |
 | 403 | `FORBIDDEN_ROLE` | 사장 외 `POST /shop-state`·`POST /sales`, 손님의 `GET /night-summary` |
 | 403 | `NO_SHOP` | 사장 토큰에 시연 가게(N·S·C·H)가 없음 |
-| 422 | `UNKNOWN_SHOP` | `POST /link`의 `to_shop`이 시연 가게가 아님 |
+| 422 | `UNKNOWN_SHOP` | `POST /link(step=arrive)`의 `to_shop`이 시연 가게가 아님. `select`·`route`는 A가 먼저 막아 `409 SHOP_UNAVAILABLE` |
 | 422 | `INVALID_LINK` | `POST /link` 본문 형식 오류(예: `from` 없음) |
 | 404 | `NIGHT_NOT_FOUND` | `GET /night-summary`의 `night`에 기록이 없음 |
 
