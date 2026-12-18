@@ -323,7 +323,7 @@ export function ReadingSection({ report, now }: { report: Report; now: string })
       <section className={styles.sec} aria-labelledby="alley-title">
         <h2 id="alley-title">골목 전체와 그 밤의 거리</h2>
         <div className={styles.two}>
-          {sales ? <Fact row={sales} source="사장님이 직접 적은 구간이에요" /> : null}
+          {sales ? <Fact row={sales} source="매출을 적지 않은 가게는 시연용 가상 매출로 채웠어요" /> : null}
           {crowd ? (
             <Fact row={crowd} source="실제로는 서울시 실시간 도시데이터를 그날 밤 저장해요" />
           ) : null}

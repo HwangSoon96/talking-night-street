@@ -50,6 +50,13 @@ export function wonLabel(amount: number): string {
   return `약 ${parts.filter(Boolean).join(" ")} 원`;
 }
 
+export const OPEN_ENDED_WON = 1_000_000_000;
+
+export function wonRangeLabel({ low, high }: { low: number; high: number }): string {
+  if (high >= OPEN_ENDED_WON) return `${wonLabel(low)} 이상`;
+  return `${wonLabel(low)} ~ ${wonLabel(high)}`;
+}
+
 const HANGUL_START = 0xac00;
 const HANGUL_END = 0xd7a3;
 

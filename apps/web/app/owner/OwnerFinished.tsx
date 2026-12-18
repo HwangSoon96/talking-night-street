@@ -11,6 +11,7 @@ import {
   ChoiceRow,
   Facts,
   Notice,
+  OPEN_ENDED_WON,
   RangeBar,
   RetryNotice,
   ShopList,
@@ -29,7 +30,7 @@ const RANGES: SalesRange[] = [
   { label: "3만 원 미만", low: 1, high: 29999 },
   { label: "3만~7만 원", low: 30000, high: 69999 },
   { label: "7만~15만 원", low: 70000, high: 149999 },
-  { label: "15만 원 이상", low: 150000, high: 1_000_000_000 },
+  { label: "15만 원 이상", low: 150000, high: OPEN_ENDED_WON },
 ];
 
 const OUTCOME_TITLES: Record<Outcome["outcome"], string> = {

@@ -33,6 +33,11 @@ describe("metricRows: 0건과 자료 없음을 구분한다", () => {
     expect(sales.next).toContain("가게별");
   });
 
+  it("상한이 없는 구간이 섞이면 아래쪽 금액과 이상으로 적는다", () => {
+    const sales = row("sales", { alley_sales_total: { low: 330_000, high: 1_000_240_000 } });
+    expect(sales.value).toBe("약 33만 원 이상");
+  });
+
   it("이행률이 null이면 자료 없음이다", () => {
     const kept = row("fulfillment", { fulfillment_rate: null });
     expect(kept.value).toBe("자료 없음");
