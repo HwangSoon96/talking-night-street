@@ -57,7 +57,6 @@ npm ci && npm run dev
 | [docs/screens.md](docs/screens.md) | 화면 설명, 시연 순서, 실제로 되는 것과 가상인 것 |
 | [demo/web/README.md](demo/web/README.md) | 화면 코드 구조, 서버에 잇는 곳 |
 | [docs/design-system.md](docs/design-system.md) | 색, 글자, 부품, 움직임 규칙 |
-| [docs/data-sources.md](docs/data-sources.md) | 발표 숫자의 출처 |
 | [docs/worklog.md](docs/worklog.md) | 작업 기록과 주요 결정 |
 
 `demo/*.html`은 옮기기 전 원본이고, `demo/archive/`와 `apps/web/`은 이전 작업입니다.
