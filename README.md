@@ -106,10 +106,10 @@ FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `dem
 
 ### PostgreSQL
 
-기본 주소는 `127.0.0.1:55432`다. 변경 시 루트 .env의 POSTGRES_PORT와 DATABASE_URL을 함께 맞춘다. 빈 볼륨에서는 001_app.sql → 002_ops.sql 순으로 실행된다. 기존 볼륨은 루트에서 아래 명령으로 누락된 테이블을 생성한다. 기존 테이블 열 변경은 별도 마이그레이션으로 관리한다.
+기본 주소는 `127.0.0.1:55432`다. 변경 시 루트 .env의 POSTGRES_PORT와 DATABASE_URL을 함께 맞춘다. 빈 볼륨에서는 001_app.sql → 002_ops.sql → 003_lost_shop.sql 순으로 실행된다. 기존 볼륨은 루트에서 아래 명령으로 누락된 테이블을 생성한다. 기존 테이블 열 변경은 별도 마이그레이션으로 관리한다.
 
 ```sh
-docker compose exec -T postgres psql -U night -d night -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/001_app.sql -f /docker-entrypoint-initdb.d/002_ops.sql
+docker compose exec -T postgres psql -U night -d night -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/001_app.sql -f /docker-entrypoint-initdb.d/002_ops.sql -f /docker-entrypoint-initdb.d/003_lost_shop.sql
 ```
 
 ### 선택 테스트 (PowerShell, demo 폴더)
@@ -139,7 +139,16 @@ Remove-Item Env:RUN_CLAUDE_TEST
 
 | 데이터 | 출처 | 수집 기간 | 사용처 |
 |-|-|-|-|
-| TODO (OA-21224 지하철 승차 등) | 서울 열린데이터광장 | TODO | |
+| 행정동별 지하철 총 승차 승객수 (OA-21224) | 서울 열린데이터광장 | 2026-03-01~12-12 화양동 283일 | 함께 여는 밤 후보(금·토 밤 배수) |
+| 상권분석서비스 추정매출·점포 (OA-15572, OA-15577) | 서울 열린데이터광장 | 2025년 1분기~2026년 2분기 화양사거리 | 한식 밤 결제 1건 금액(약 6.7만 원), 가게당 매출 |
+| 상권분석서비스 영역 (OA-15560) | 서울 열린데이터광장 | 2026-12-18 기준 1,650곳 | 골목 중심 좌표(인허가 200m 기준). 서울 상권 지도 연결은 아직 |
+| 광진구 일반·휴게음식점 인허가 (OA-18656, OA-18681) | 서울 열린데이터광장 | 2026-12-18 기준, 골목 중심 200m 영업 중 106곳·23곳 | 모집 대상 가게 목록 (시연 점포와 분리). 적재·조회 함수까지, 화면 경로는 합의 대기 |
+| 실시간 도시데이터 (OA-21285) | 서울특별시·KT | POI015 건대입구역, 받을 때마다 저장 | 야장 쪽 혼잡도 |
+| 문화행사 정보 (OA-15486) | 서울 열린데이터광장 | 2026-12-18~12-31, 건대입구역 1km | 근처 하루짜리 행사 확인 |
+| [내국인] 행정동별 생활인구 (OA-23016) | 서울특별시·KT | 2026-06-01~07-31 화양동 61일 (API는 최근 2개월만 제공) | 그 밤의 기록, 요일 비교 (적재만, 화면 연결 전) |
+| [내국인] 체류인구 250m (OA-22892) | 서울특별시·KT | 2026-12-12 화양동 18~23시 | 골목 단위 기준선 (적재만, 화면 연결 전) |
+
+수집 명령과 실제 적재 기록은 [`demo/data/manifest.json`](demo/data/manifest.json)과 [B 연결 안내](docs/ops-integration.md#5-서버-적재-기록-2026-12-18-b) 5장에 있습니다.
 
 지도: © OpenStreetMap contributors · 실시간 도시데이터: 서울특별시·KT
 시연 점포(국수집·분식집·카페·한식집)는 가상 점포이며 실제 점포와 무관합니다.
