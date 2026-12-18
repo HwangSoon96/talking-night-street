@@ -8,6 +8,7 @@ from agent.trace import event
 
 
 OWNER_SECONDS = 8
+HEDGE_SECONDS = 1.4
 THINKING_OFF = {"claude-haiku-5-5": {"type": "disabled"}, "claude-sonnet-5-5": {"type": "between_tools"}}
 
 
@@ -37,6 +38,27 @@ def rewriter():
 
 def briefer():
     return build(os.getenv("ANTHROPIC_MODEL", "").strip(), True, OWNER_SECONDS)
+
+
+async def hedged(model, messages, total, delay=HEDGE_SECONDS):
+    tasks = {asyncio.create_task(model.ainvoke(messages))}
+    try:
+        async with asyncio.timeout(total):
+            done, _ = await asyncio.wait(tasks, timeout=min(delay, total))
+            if not done:
+                event("hedge", after_ms=int(delay * 1000))
+                tasks.add(asyncio.create_task(model.ainvoke(messages)))
+            failure = None
+            while tasks:
+                done, tasks = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+                for task in done:
+                    if task.exception() is None:
+                        return task.result()
+                    failure = task.exception()
+            raise failure
+    finally:
+        for task in tasks:
+            task.cancel()
 
 
 async def warm():
@@ -177,8 +199,7 @@ async def compose(model, question, template, evidence, topics, model_seconds):
             HumanMessage(content=template),
         ]
         event("model_request", step="direct", system=messages[0].content, input=template)
-        async with asyncio.timeout(model_seconds):
-            return finished_text("direct", await model.ainvoke(messages))
+        return finished_text("direct", await hedged(model, messages, model_seconds))
     evidence = {k: evidence[k] for k in topics}
     tools = [dict(name=k, description=k, input_schema={"type": "object", "properties": {},
              "additionalProperties": False}) for k in evidence]
@@ -197,8 +218,8 @@ async def compose(model, question, template, evidence, topics, model_seconds):
     messages.append(HumanMessage(content="검증된 요약: " + template))
     event("model_request", step="answer", system=messages[0].content, input=messages[-1].content,
           tools=list(evidence))
-    async with asyncio.timeout(OWNER_SECONDS):
-        return finished_text("answer", await model.bind_tools(tools, tool_choice={"type": "none"}).ainvoke(messages))
+    bound = model.bind_tools(tools, tool_choice={"type": "none"})
+    return finished_text("answer", await hedged(bound, messages, OWNER_SECONDS, delay=4))
 
 
 def spoken_conditions(question):
