@@ -142,18 +142,35 @@ def sales(body: s.Sales, session: OpsSession | None = Depends(ops_session)
     return envelope(session, result)
 
 
+@router.get("/night-reports", dependencies=protected)
+@answered
+def night_reports(session: OpsSession | None = Depends(ops_session)) -> s.Envelope[s.ReportArchive]:
+    if session is None:
+        return sample("GET /night-reports")
+    require_role(session, *OFFICE_ROLES)
+    return envelope(session, {"items": store.finished_nights(session.conn, session.ctx)})
+
+
 @router.get("/night-summary", dependencies=protected)
 @answered
-def night_summary(night: date, session: OpsSession | None = Depends(ops_session)
+def night_summary(night: date, epoch: int | None = Query(None, ge=1),
+                  session: OpsSession | None = Depends(ops_session)
                   ) -> s.Envelope[s.Report | s.ShopSummary]:
     if session is None:
         return sample("GET /night-summary")
     require_role(session, "owner", *OFFICE_ROLES)
     ctx = replace(session.ctx, night=night.isoformat())
+    if epoch is not None:
+        require_role(session, *OFFICE_ROLES)
+        ctx = replace(ctx, epoch=epoch)
+        archived = store.finished_night(session.conn, ctx)
+        if archived is None:
+            raise fail(404, "NIGHT_NOT_FOUND", "no finished report for this night and epoch")
+        ctx = replace(ctx, now=archived["demo_now"].isoformat(), version=archived["version"])
     crowd = None
     if ctx.role in OFFICE_ROLES:
         crowd = store.crowd_summary(session.conn, ctx, session.port, data_mode())
-    data = store.night_summary(session.conn, ctx, session.port, share_url=session.share_url,
+    data = store.night_summary(session.conn, ctx, session.port, share_url=session.share_url if epoch is None else None,
                                crowd=crowd)
     if data is None:
         raise fail(404, "NIGHT_NOT_FOUND", f"no record for {ctx.night}")
