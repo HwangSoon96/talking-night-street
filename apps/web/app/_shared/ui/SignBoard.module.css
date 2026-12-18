@@ -1,0 +1,54 @@
+.board {
+  display: flex;
+  flex-direction: column;
+  min-height: 236px;
+  max-height: 372px;
+  margin-top: 18px;
+  padding: 24px;
+  border-radius: 36px;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: auto;
+  padding-bottom: 12px;
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.state {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.value {
+  margin: 0 0 6px -4px;
+  font-size: 64px;
+  font-weight: 700;
+  line-height: 1.08;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.foot {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+
+.on {
+  background:
+    radial-gradient(46% 44% at 19% 15%, rgb(255 190 88 / 0.4), transparent),
+    linear-gradient(155deg, var(--spec), transparent 42%), var(--glass);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 222 155 / 0.42),
+    inset 0 1.5px 0 rgb(255 242 212 / 0.65),
+    0 22px 60px -20px rgb(255 178 70 / 0.45);
+}

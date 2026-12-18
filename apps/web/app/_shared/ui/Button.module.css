@@ -1,0 +1,50 @@
+.button {
+  display: block;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 30px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  text-align: center;
+  transition: scale 0.15s ease-out;
+}
+
+.button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.button:disabled {
+  opacity: 0.55;
+}
+
+.main {
+  background: var(--btn);
+  color: var(--btnInk);
+}
+
+.plain {
+  background: color-mix(in srgb, var(--cardInk) 9%, var(--glass));
+  color: var(--cardInk);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cardInk) 70%, transparent);
+}
+
+.quiet {
+  min-height: 48px;
+  color: var(--cardInk);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 16px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+.wideLast {
+  grid-template-columns: 1fr 1.7fr;
+}

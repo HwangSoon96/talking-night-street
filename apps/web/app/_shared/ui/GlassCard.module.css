@@ -1,0 +1,32 @@
+.card {
+  margin-top: 18px;
+  padding: 16px 20px 17px;
+  border-radius: 28px;
+}
+
+.card b {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.4;
+}
+
+.draft {
+  box-shadow: none;
+  outline: 2px dashed color-mix(in srgb, var(--cardInk) 65%, transparent);
+  outline-offset: -2px;
+}
+
+.mark {
+  display: inline-block;
+  margin-bottom: 8px;
+  padding: 2px 12px;
+  border-radius: 14px;
+  background: var(--cardInk);
+  color: var(--solid);
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+}

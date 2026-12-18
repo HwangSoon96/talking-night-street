@@ -1,0 +1,41 @@
+.screen {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 480px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  background: var(--base);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.lamp {
+  width: 44px;
+  height: 44px;
+  border-radius: 15px;
+  background: radial-gradient(
+    110% 100% at 50% 108%,
+    rgb(255 204 104 / 0.7),
+    rgb(255 214 130 / 0.25) 80%
+  );
+  box-shadow:
+    inset 0 0 0 1px rgb(255 222 155 / 0.46),
+    0 0 30px rgb(255 186 84 / 0.4);
+  animation: breathe 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lamp {
+    animation: none;
+  }
+}

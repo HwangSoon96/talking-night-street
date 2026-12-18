@@ -1,0 +1,139 @@
+import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { useSession } from "@/app/_shared/session/store";
+import { PhoneScreen } from "./PhoneScreen";
+
+const NIGHT = "2026-12-19T14:31:00Z";
+
+describe("PhoneScreen", () => {
+  beforeEach(() => {
+    useSession.setState({ light: false });
+  });
+
+  it("이름 붙은 본문과 날씨 글, 서울 시각을 보인다", () => {
+    render(
+      <PhoneScreen time="night" weather="rain" now={NIGHT} label="손님 화면">
+        <p>안내</p>
+      </PhoneScreen>,
+    );
+    expect(screen.getByRole("main", { name: "손님 화면" })).toHaveTextContent("안내");
+    expect(screen.getByText("비")).toBeInTheDocument();
+    expect(screen.getByText("11시 31분")).toBeInTheDocument();
+  });
+
+  it("밤에는 밝게 보기 버튼이 있고 누르면 어둡게 보기로 바뀐다", async () => {
+    render(
+      <PhoneScreen time="night" weather="sun" now={NIGHT} label="화면">
+        <p>안내</p>
+      </PhoneScreen>,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "밝은 화면으로 바꾸기" }));
+    expect(useSession.getState().light).toBe(true);
+    expect(screen.getByRole("button", { name: "어두운 화면으로 바꾸기" })).toBeInTheDocument();
+  });
+
+  it("낮에는 밝게 보기 버튼이 없다", () => {
+    render(
+      <PhoneScreen time="day" weather="sun" now="2026-12-19T03:00:00Z" label="화면">
+        <p>안내</p>
+      </PhoneScreen>,
+    );
+    expect(screen.queryByRole("button", { name: /화면으로 바꾸기/ })).not.toBeInTheDocument();
+  });
+
+  it("actions, dock, map을 각자 자리에 놓는다", () => {
+    render(
+      <PhoneScreen
+        time="night"
+        weather="sun"
+        now={NIGHT}
+        label="화면"
+        actions={<button>둘러보기</button>}
+        dock={<button>만석이에요</button>}
+        map={<div>지도</div>}
+      >
+        <p>안내</p>
+      </PhoneScreen>,
+    );
+    expect(screen.getByRole("button", { name: "둘러보기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "만석이에요" })).toBeInTheDocument();
+    expect(screen.getByText("지도")).toBeInTheDocument();
+  });
+});
+
+describe("PhoneScreen 아래 카드 높이", () => {
+  type Observed = { callback: ResizeObserverCallback; targets: Element[] };
+  let observers: Observed[] = [];
+
+  beforeEach(() => {
+    observers = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        record: Observed;
+        constructor(callback: ResizeObserverCallback) {
+          this.record = { callback, targets: [] };
+          observers.push(this.record);
+        }
+        observe(target: Element) {
+          this.record.targets.push(target);
+        }
+        unobserve() {}
+        disconnect() {
+          this.record.targets = [];
+        }
+      },
+    );
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  const resizeTo = (height: number) =>
+    act(() => {
+      for (const { callback, targets } of observers) {
+        callback(
+          targets.map(
+            (target) =>
+              ({ target, borderBoxSize: [{ blockSize: height, inlineSize: 300 }] }) as never,
+          ),
+          {} as ResizeObserver,
+        );
+      }
+    });
+
+  const sheetOf = () =>
+    screen.getByRole("main").parentElement?.style.getPropertyValue("--sheet") ?? "";
+
+  it("지도가 있으면 아래 카드 높이를 재서 화면에 --sheet로 준다", () => {
+    render(
+      <PhoneScreen
+        time="night"
+        weather="sun"
+        now={NIGHT}
+        label="화면"
+        map={<div>지도</div>}
+        dock={<button>길 안내</button>}
+      >
+        <p>안내</p>
+      </PhoneScreen>,
+    );
+    expect(sheetOf()).toBe("");
+
+    resizeTo(232);
+    expect(sheetOf()).toBe("232px");
+
+    resizeTo(310);
+    expect(sheetOf()).toBe("310px");
+  });
+
+  it("지도가 없으면 재지 않는다", () => {
+    render(
+      <PhoneScreen time="night" weather="sun" now={NIGHT} label="화면" dock={<button>확인</button>}>
+        <p>안내</p>
+      </PhoneScreen>,
+    );
+    expect(observers.flatMap((observer) => observer.targets)).toEqual([]);
+    expect(sheetOf()).toBe("");
+  });
+});
