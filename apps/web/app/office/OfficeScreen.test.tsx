@@ -63,7 +63,7 @@ describe("OfficeScreen: 상인회 보고서", () => {
     expect(
       await screen.findByRole("heading", {
         level: 1,
-        name: "한식집이 놓친 손님을 국수집이 이어받았어요",
+        name: "달밤한식당이 놓친 손님을 밤골국수가 이어받았어요",
       }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "토요일 아침, 하룻밤" })).toHaveAttribute(
@@ -230,7 +230,7 @@ describe("OfficeScreen: 상인회 보고서", () => {
 
     await user.click(await screen.findByText("시간표를 표로 보기"));
     const table = screen.getByRole("table", { name: "가게별 주문 시간표" });
-    expect(within(table).getByRole("rowheader", { name: "국수집" })).toBeInTheDocument();
+    expect(within(table).getByRole("rowheader", { name: "밤골국수" })).toBeInTheDocument();
   });
 
   it("어젯밤 기록에서 읽을 것에 못 찾은 음식, 놓친 손님의 길, 시간대별 가게 수, 약속 이행을 보여 준다", async () => {
@@ -253,7 +253,7 @@ describe("OfficeScreen: 상인회 보고서", () => {
     if (!chain) throw new Error("놓친 손님 줄이 없어요");
     expect(within(chain).getByText(/1팀 중 1팀이 다른 가게에 도착했어요/)).toBeInTheDocument();
     expect(within(chain).getByText("만석이 됐어요")).toBeInTheDocument();
-    expect(within(chain).getByText("국수집 길 찾기")).toBeInTheDocument();
+    expect(within(chain).getByText("밤골국수 길 찾기")).toBeInTheDocument();
     expect(within(chain).getByText("도착했어요")).toBeInTheDocument();
 
     const hours = screen.getByRole("table", { name: "30분마다 주문할 수 있던 가게 수" });

@@ -85,14 +85,14 @@ describe("사장님과 손님, 한 번에 보기", () => {
     await waitFor(() =>
       expect(screen.getByTitle("손님 화면")).toHaveAttribute("src", "/v/N?from=Y01"),
     );
-    expect(screen.getByRole("heading", { name: "국수집 문 앞 QR" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "밤골국수 문 앞 QR" })).toBeInTheDocument();
   });
 
   it("4집으로 저장한 약속은 묻지 않고 바꾸는 일 없이 함께 열지 않는 결과로 간다", async () => {
     const { user } = await openTogether();
     drivePledge("H", 4);
     await user.click(time("함께 열지 결정"));
-    expect(await screen.findByText(/한식집은 함께 열지 않아요/)).toBeInTheDocument();
+    expect(await screen.findByText(/달밤한식당은 함께 열지 않아요/)).toBeInTheDocument();
     expect(mockState().shops.H.need).toBe(4);
     expect(mockState().confirmed_ids).toEqual([]);
   });

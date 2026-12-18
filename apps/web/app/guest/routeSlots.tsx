@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { Item, Message } from "@/app/_shared/api/types";
 import { WalkMap } from "@/app/_shared/map/WalkMap";
 import { SHOP_NAMES } from "@/app/_shared/ui";
-import { ALTERNATIVE_ACTION, kindWord, OTHER_HOUSES_NAME, REASON_SHORT } from "./copy";
+import { ALTERNATIVE_ACTION, OTHER_HOUSES_NAME, REASON_SHORT, shopNameOf } from "./copy";
 import { GoneDock } from "./GoneDock";
 import type { Alternative } from "./goneCard";
 import type { useGuestFlow } from "./useGuestFlow";
@@ -103,7 +103,7 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
   const goneKind = SHOP_NAMES[view.shopId]?.kind ?? "any";
   const closed = {
     kind: goneKind,
-    name: kindWord(goneKind),
+    name: shopNameOf(view.shopId),
     status: (reason && REASON_SHORT[reason]) || "영업 끝",
   };
   return {

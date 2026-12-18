@@ -4,7 +4,7 @@ import { describeListing, wasHeard } from "./listingView";
 
 const noodle: Item = {
   id: "N",
-  name: "국수집",
+  name: "밤골국수",
   kind: "noodle",
   dalbit_voucher: true,
   perk: "",
@@ -78,7 +78,7 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
       source: "alternative" as const,
       items: [noodle],
       walkMin: 8,
-      label: "국수집",
+      label: "밤골국수",
       closed: null,
     };
     expect(describeListing({ ...listing, fallback: true }, [noodle], where).footnote).toBe(
@@ -88,13 +88,13 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
   });
 
   it("방금 닫힌 가게는 대안 목록 끝에 닫힌 줄로 남긴다", () => {
-    const closed = { kind: "korean", name: "한식집", status: "만석" };
+    const closed = { kind: "korean", name: "달밤한식당", status: "만석" };
     const view = describeListing(
       {
         source: "alternative",
         items: [noodle],
         walkMin: 8,
-        label: "국수집",
+        label: "밤골국수",
         fallback: false,
         closed,
       },

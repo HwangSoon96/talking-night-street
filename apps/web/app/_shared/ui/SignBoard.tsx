@@ -26,7 +26,7 @@ export function SignBoard({
   from,
   lit,
   tone,
-  who = "한식집",
+  who = "달밤한식당",
   valueSize = "word",
   meter,
   foot,

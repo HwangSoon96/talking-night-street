@@ -416,7 +416,7 @@ export function Together({
         <div className={`${styles.col} ${styles.owner}`}>
           <PhoneFrame
             visit={visit}
-            name="한식집 사장님"
+            name="달밤한식당 사장님"
             title="사장님 화면"
             src={ownerSrc}
             now={now}

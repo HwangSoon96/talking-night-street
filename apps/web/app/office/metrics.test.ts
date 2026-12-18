@@ -120,7 +120,7 @@ describe("metricRows: 그 밤의 혼잡과 승차", () => {
 describe("shopArrivalRows: 가게별 도착", () => {
   it("by_shop이 있으면 가게마다 건수를 적는다", () => {
     const rows = shopArrivalRows(reportOf());
-    expect(rows.find((item) => item.id === "N")).toMatchObject({ name: "국수집", text: "1건" });
+    expect(rows.find((item) => item.id === "N")).toMatchObject({ name: "밤골국수", text: "1건" });
     expect(rows.find((item) => item.id === "S")?.text).toBe("0건");
   });
 

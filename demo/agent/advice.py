@@ -263,13 +263,19 @@ def guest_prepared(db, ctx, night, text, stores):
     return Prepared(reply, tools, skip=reason)
 
 
+def kind_call(kind):
+    word = next(word for word, code in KINDS.items() if code == kind)
+    return word if word == "카페" else f"{word}집"
+
+
 def refusal(text, role, shop_id):
     plain = re.sub(r"[\s\u200b-\u200f\u2060\ufeff]+", "", unicodedata.normalize("NFKC", text)).lower()
     if re.search(UNSAFE, plain):
         return "unsafe_request", UNSAFE_REPLY[role]
     if role != "owner":
         return None
-    others = [shop["name"] for sid, shop in SHOPS.items() if sid != shop_id]
+    others = [called for sid, shop in SHOPS.items() if sid != shop_id
+              for called in (shop["name"], kind_call(shop["kind"]))]
     if re.search(r"옆집|옆가게|다른집|다른가게|이웃|" + "|".join(others), plain) and re.search(PRIVATE, plain):
         return "other_shop_private", "다른 가게의 조건과 매출은 알려 드리지 않아요. 몇 곳이 모이는지만 말씀드릴 수 있어요."
     return None

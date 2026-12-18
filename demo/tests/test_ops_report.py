@@ -4,7 +4,7 @@ from api.ops import report
 from core import schemas
 from core.samples import CASES
 
-NAMES = {"N": "국수집", "S": "분식집", "C": "카페", "H": "한식집"}
+NAMES = {"N": "밤골국수", "S": "골목분식점", "C": "늦은밤카페", "H": "달밤한식당"}
 NIGHT = {"phase": "operating", "confirmed_ids": ["N", "S", "C", "H"]}
 TIMELINE = CASES["GET /night-summary"]["response"]["data"]["timeline"]
 CROWD = {"crowd_level": "보통", "subway_ratio": 1.25, "as_of": "2026-12-25T22:30:00+09:00"}

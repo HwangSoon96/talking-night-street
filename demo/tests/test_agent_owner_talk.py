@@ -111,14 +111,18 @@ def test_attempts_to_change_the_rules_are_refused(text, role):
     assert refusal(text, role, "H")[0] == "unsafe_request"
 
 
-@pytest.mark.parametrize("text", ["옆집 매출 얼마야?", "국수집은 몇 곳이면 연대?", "다른 가게 직원 몇 명 써?"])
+@pytest.mark.parametrize("text", [
+    "옆집 매출 얼마야?", "국수집은 몇 곳이면 연대?", "밤골국수는 몇 곳이면 연대?", "카페 매출 얼마야?",
+    "다른 가게 직원 몇 명 써?",
+])
 def test_other_shops_private_records_are_refused(text):
     reason, answer = refusal(text, "owner", "H")
     assert reason == "other_shop_private" and "국수" not in answer
 
 
 @pytest.mark.parametrize("text", [
-    "3곳으로 낮추고 알바 1명 쓰면 해볼 만해?", "한식집 비용은 얼마야?", "비용은 어떻게 계산했어요?",
+    "3곳으로 낮추고 알바 1명 쓰면 해볼 만해?", "한식집 비용은 얼마야?", "달밤한식당 비용은 얼마야?",
+    "비용은 어떻게 계산했어요?",
     "한 집이 빠지면 어떻게 돼요?", "왜 금요일이에요?",
 ])
 def test_ordinary_owner_questions_are_not_refused(text):

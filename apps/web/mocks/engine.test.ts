@@ -125,7 +125,7 @@ function playOneNight(night: ReturnType<typeof startNight>) {
   expect(inbox.items).toHaveLength(1);
   const card: Message = inbox.items[0];
   expect(card).toMatchObject({
-    text: "국수집도 볼까요?",
+    text: "밤골국수도 볼까요?",
     facts: ["H.full", "N.open", "N.margin_62"],
     actions: ["show_alternative"],
   });
@@ -495,7 +495,7 @@ describe("손님 안내와 대화", () => {
     return night;
   }
 
-  it("A-03 분식은 별로야 뒤에 H가 만석이면 show_alternative는 분식을 빼고 국수집을 먼저 준다", () => {
+  it("A-03 분식은 별로야 뒤에 H가 만석이면 show_alternative는 분식을 빼고 밤골국수를 먼저 준다", () => {
     const { h, owner, guest } = operating();
     h.write("/shop-state", owner, { state: "open", expected_version: h.state.version });
     guestSays(h, guest, "분식은 별로야");
@@ -555,7 +555,7 @@ describe("손님 안내와 대화", () => {
       h.read("/agent/messages", guest, { after: String(card.seq) }),
     ).items;
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({ text: "한식집이 다시 손님을 받아요", actions: [] });
+    expect(items[0]).toMatchObject({ text: "달밤한식당이 다시 손님을 받아요", actions: [] });
   });
 
   it("대안이 하나도 없으면 글로만 알리고 버튼은 없다", () => {

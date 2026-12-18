@@ -7,7 +7,7 @@ import { recommend } from "./recommendation";
 const owner = (change: Partial<Owner> = {}): Owner => ({
   shop: {
     id: "H",
-    name: "한식집",
+    name: "달밤한식당",
     kind: "korean",
     tags: [],
     dalbit_voucher: true,

@@ -52,7 +52,7 @@ export const SCENES: readonly Scene[] = [
     when: "화요일 저녁",
     sky: "dusk",
     phase: "collecting",
-    hint: "한식집이 3집 이상이면 열기로 했어요. 다음은 “함께 열지 결정”이에요.",
+    hint: "달밤한식당이 3집 이상이면 열기로 했어요. 다음은 “함께 열지 결정”이에요.",
   },
   {
     id: "decided",
@@ -76,7 +76,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "손님 화면에 먹고 싶은 것을 적거나, 한식집을 골라 보세요.",
+    hint: "손님 화면에 먹고 싶은 것을 적거나, 달밤한식당을 골라 보세요.",
   },
   {
     id: "full",
@@ -84,7 +84,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "한식집이 손님 화면에서도 빠졌어요. 손님 화면에서 국수집을 골라 보세요.",
+    hint: "달밤한식당이 손님 화면에서도 빠졌어요. 손님 화면에서 밤골국수를 골라 보세요.",
   },
   {
     id: "way",
@@ -92,7 +92,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "손님이 한식집으로 가고 있어요. 사장님 화면에서 “만석이에요”를 눌러 보세요.",
+    hint: "손님이 달밤한식당으로 가고 있어요. 사장님 화면에서 “만석이에요”를 눌러 보세요.",
   },
   {
     id: "gone",
@@ -100,7 +100,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "골목이 다른 집을 한 번만 권해요. 손님 화면에서 “국수집 보기”를 눌러 보세요.",
+    hint: "골목이 다른 집을 한 번만 권해요. 손님 화면에서 “밤골국수 보기”를 눌러 보세요.",
   },
   {
     id: "arrive",
@@ -108,7 +108,7 @@ export const SCENES: readonly Scene[] = [
     when: "금요일 밤",
     sky: "night",
     phase: "operating",
-    hint: "한 팀이 국수집으로 이어졌어요. 기록은 “상인회 화면”에서 볼 수 있어요.",
+    hint: "한 팀이 밤골국수로 이어졌어요. 기록은 “상인회 화면”에서 볼 수 있어요.",
   },
   {
     id: "end",
@@ -217,10 +217,10 @@ function sceneFromSnapshot(snapshot: Snapshot): SceneId {
 export function hintOf(snapshot: Snapshot, id: SceneId): string {
   if (id === "saved") {
     const need = demoShop(snapshot)?.need ?? PLEDGED_NEED;
-    return `한식집이 ${need}집 이상이면 열기로 했어요. 다음은 “함께 열지 결정”이에요.`;
+    return `달밤한식당이 ${need}집 이상이면 열기로 했어요. 다음은 “함께 열지 결정”이에요.`;
   }
   if (id === "decided" && !snapshot.confirmed_ids.includes(DEMO_OWNER_SHOP)) {
-    return "조건이 모자라 한식집은 함께 열지 않아요. “처음부터”를 누르면 다시 약속할 수 있어요.";
+    return "조건이 모자라 달밤한식당은 함께 열지 않아요. “처음부터”를 누르면 다시 약속할 수 있어요.";
   }
   return sceneOf(id).hint;
 }

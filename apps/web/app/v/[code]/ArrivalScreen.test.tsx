@@ -130,7 +130,7 @@ describe("도착 확인 화면", () => {
     await signInAs("guest");
     renderArrival("C", "/v/C");
     expect(await screen.findByRole("heading", { name: "잘 오셨어요" })).toBeInTheDocument();
-    expect(screen.getByText("카페")).toBeInTheDocument();
+    expect(screen.getByText("늦은밤카페")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "사장님 앞에서 받기" })).not.toBeInTheDocument();
   });
 

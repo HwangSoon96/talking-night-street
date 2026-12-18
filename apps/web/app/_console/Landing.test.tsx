@@ -429,7 +429,7 @@ describe("참여 QR", () => {
     expect(first).toContain(`space=${spaceId}`);
     expect(first).toContain(`invite=${ownerInvites?.N}`);
     expect(first).not.toContain(`invite=${guestInvite}`);
-    await user.click(screen.getByRole("radio", { name: /분식집/ }));
+    await user.click(screen.getByRole("radio", { name: /골목분식점/ }));
     const second = screen.getByTestId("join-address").textContent ?? "";
     expect(second).toContain("/owner?shop=S");
     expect(second).toContain(`invite=${ownerInvites?.S}`);
@@ -458,7 +458,7 @@ describe("참여 QR", () => {
     expect(screen.getByTestId("join-address").textContent).toContain("/owner?");
     await user.click(screen.getByRole("tab", { name: "도착용" }));
     expect(screen.getByTestId("join-address").textContent).toContain("/v/qr-N?");
-    await user.click(screen.getByRole("radio", { name: /분식집/ }));
+    await user.click(screen.getByRole("radio", { name: /골목분식점/ }));
     expect(screen.getByTestId("join-address").textContent).toContain("/v/qr-S?");
   });
 

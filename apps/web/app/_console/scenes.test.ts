@@ -111,7 +111,7 @@ describe("장면까지 가는 길", () => {
     expect(mockState().epoch).toBe(1);
   });
 
-  it("도착 장면은 한식집이 놓친 손님을 국수집이 받은 기록을 남긴다", async () => {
+  it("도착 장면은 달밤한식당이 놓친 손님을 밤골국수가 받은 기록을 남긴다", async () => {
     await signInAs("host");
     await playScene("arrive");
     expect(guestAddress("arrive")).toBe("/v/N?from=Y01");

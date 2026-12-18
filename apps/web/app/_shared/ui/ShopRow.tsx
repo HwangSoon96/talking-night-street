@@ -8,7 +8,7 @@ import { cueMark } from "./cue";
 import { Icon } from "./Icon";
 import { ShopMark } from "./ShopMark";
 import { ShopWindow } from "./ShopWindow";
-import { clockLabel, lastOrderLabel } from "./format";
+import { clockLabel, kindLabel, lastOrderLabel } from "./format";
 import styles from "./ShopRow.module.css";
 
 export function ShopList({
@@ -45,10 +45,11 @@ export function ShopRow({
       >
         <ShopMark shopId={item.id} kind={item.kind} lit labelled={false} className={styles.lamp} />
         <span className={styles.main}>
-          <b>
-            {item.name}
+          <b>{item.name}</b>
+          <span className={styles.kind}>
+            {kindLabel(item.kind)}
             {item.dalbit_voucher ? <span className={styles.gift}>상품권</span> : null}
-          </b>
+          </span>
           {item.perk}
         </span>
         <span className={styles.end}>
@@ -79,7 +80,7 @@ export function ClosedRow({
         <ShopWindow kind={kind} lit={false} labelled={false} />
         <span className={styles.main}>
           <b>{name}</b>
-          {note}
+          {`${kindLabel(kind)} · ${note}`}
         </span>
         <span className={styles.end}>
           <b>{status}</b>

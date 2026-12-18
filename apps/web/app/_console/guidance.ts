@@ -17,16 +17,16 @@ const PLEDGE_HINTS: readonly { target: Cue; hint?: string }[] = [
   { target: "accept", hint: "사장님 화면에서 이번 금요일 조건을 계산해 보세요." },
 ];
 
-const BACK_TO_DEMO_SHOP = "사장님 화면과 이어 보려면 “다른 집”을 누르고 한식집을 골라 보세요.";
+const BACK_TO_DEMO_SHOP = "사장님 화면과 이어 보려면 “다른 집”을 누르고 달밤한식당을 골라 보세요.";
 const ON_THE_WAY_ELSEWHERE = "손님이 다른 집으로 가고 있어요. 다음은 위쪽의 “도착”이에요.";
 const ACKNOWLEDGE_DECISION =
   "조건이 맞은 집들이 정해졌어요. 사장님 화면에서 “네, 알겠어요”를 눌러 보세요.";
 const RECEIVE_PERK =
-  "손님이 국수집에 도착했어요. 손님 화면에서 “사장님 앞에서 받기”를 눌러 보세요.";
-const CONFIRM_PERK = "국수집 사장님이 확인할 차례예요. “사장님이 확인했어요”를 눌러 보세요.";
+  "손님이 밤골국수에 도착했어요. 손님 화면에서 “사장님 앞에서 받기”를 눌러 보세요.";
+const CONFIRM_PERK = "밤골국수 사장님이 확인할 차례예요. “사장님이 확인했어요”를 눌러 보세요.";
 const START_WALKING =
   "손님 화면에서 “길 찾기”를 눌러 보세요. 카카오맵이 옆에 작은 창으로 열려요.";
-const PICK_ALTERNATIVE = "손님 화면에서 지금 갈 수 있는 국수집을 골라 보세요.";
+const PICK_ALTERNATIVE = "손님 화면에서 지금 갈 수 있는 밤골국수를 골라 보세요.";
 
 function startWalking(view: StageView): Guidance | null {
   if (view.guest?.spots.routed) return null;

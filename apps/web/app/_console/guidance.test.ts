@@ -52,7 +52,7 @@ describe("지금 누를 곳", () => {
     expect(targetOf("save").hint).toContain("저장할게요");
   });
 
-  it("손님이 한식집을 고르면 길 찾기를, 길 찾기를 누르면 사장님 차례를 안내하고, 만석을 누르면 손님 차례로 돌아온다", async () => {
+  it("손님이 달밤한식당을 고르면 길 찾기를, 길 찾기를 누르면 사장님 차례를 안내하고, 만석을 누르면 손님 차례로 돌아온다", async () => {
     const open = await nightAt("open");
     expect(guidanceOf(open, "open", guestAt(null))).toMatchObject({
       turn: "guest",
@@ -80,7 +80,7 @@ describe("지금 누를 곳", () => {
     });
   });
 
-  it("국수집 보기를 누른 뒤에는 국수집을, 고른 뒤에는 길 찾기와 도착을 차례로 안내한다", async () => {
+  it("밤골국수 보기를 누른 뒤에는 밤골국수를, 고른 뒤에는 길 찾기와 도착을 차례로 안내한다", async () => {
     const night = await nightAt("gone");
     const listed = currentScene(night, "gone", guestAt(null).guest);
     expect(listed).toBe("gone");

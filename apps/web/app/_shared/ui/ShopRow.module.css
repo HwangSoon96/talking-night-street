@@ -92,6 +92,10 @@
   line-height: 1.4;
 }
 
+.kind {
+  display: block;
+}
+
 .end {
   text-align: right;
 }
