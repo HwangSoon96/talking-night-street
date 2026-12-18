@@ -44,7 +44,9 @@ describe("손님 화면 목록", () => {
     await startNight();
     renderApp(<GuestScreen />);
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/),
+    );
     expect(shopButton("국수집")).toBeInTheDocument();
     expect(shopButton("한식집")).toBeInTheDocument();
     expect(screen.getByText(/시연용 가상 자료/)).toBeInTheDocument();
@@ -58,7 +60,9 @@ describe("손님 화면 목록", () => {
 
     await user.click(screen.getByRole("button", { name: "국수" }));
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/국수집 한 곳/);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/국수집 한 곳/),
+    );
     await pollOnce();
     await pollOnce();
     expect(searches()).toBe(1);
@@ -73,8 +77,10 @@ describe("손님 화면 목록", () => {
 
     await user.click(screen.getByRole("button", { name: "한식" }));
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      /주문할 수 있는\s*한식집이 없어요/,
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        /주문할 수 있는\s*한식집이 없어요/,
+      ),
     );
     expect(shopButton("국수집")).toBeInTheDocument();
   });
@@ -171,8 +177,8 @@ describe("길 화면", () => {
 
     await user.click(shopButton("한식집"));
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "한식집으로 안내할게요",
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("한식집으로 안내할게요"),
     );
     expect(window.location.search).toContain("shop=H");
     expect(mockState().links.map((link) => `${link.step}:${link.to_shop}`)).toEqual(["select:H"]);
@@ -254,7 +260,9 @@ describe("길 화면", () => {
 
     act(() => window.history.back());
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/),
+    );
   });
 
   it("길 찾기는 새 탭 링크이고 누르면 경로를 기록한다", async () => {
@@ -278,7 +286,9 @@ describe("길 화면", () => {
 
     await user.click(screen.getByRole("button", { name: "다른 집" }));
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/),
+    );
   });
 });
 
@@ -303,7 +313,9 @@ describe("주민 중단과 안내 시간", () => {
     await signInAs("guest");
     renderApp(<GuestScreen />);
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/아직 안내 전/);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/아직 안내 전/),
+    );
   });
 
   it("자정이 넘어 밤이 끝나면 오늘 안내는 끝났다고 알린다", async () => {
@@ -311,8 +323,8 @@ describe("주민 중단과 안내 시간", () => {
     driveStep("finish");
     renderApp(<GuestScreen />);
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      /오늘 안내는\s*끝났어요/,
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/오늘 안내는\s*끝났어요/),
     );
   });
 
@@ -321,8 +333,10 @@ describe("주민 중단과 안내 시간", () => {
     for (const id of ["N", "S", "C", "H"]) driveShopState(id, "closed");
     renderApp(<GuestScreen />);
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      /아직 문을 연\s*집이 없어요/,
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        /아직 문을 연\s*집이 없어요/,
+      ),
     );
   });
 });
@@ -348,7 +362,9 @@ describe("만석", () => {
     driveShopState("H", "full");
     await pollOnce();
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("국수집도 볼까요?");
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("국수집도 볼까요?"),
+    );
     expect(screen.queryByRole("link", { name: "길 찾기" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "국수집 보기" }));
 
@@ -380,8 +396,10 @@ describe("만석", () => {
 
     await user.click(screen.getByRole("button", { name: "괜찮아요" }));
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      /자리가 나면\s*여기서 알려 드릴게요/,
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        /자리가 나면\s*여기서 알려 드릴게요/,
+      ),
     );
     expect(screen.getByRole("button", { name: /한식집 .*만석/ })).toBeDisabled();
   });
@@ -397,8 +415,10 @@ describe("만석", () => {
     driveShopState("H", "open");
     await pollOnce();
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      /한식집이 다시\s*손님을 받아요/,
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        /한식집이 다시\s*손님을 받아요/,
+      ),
     );
     expect(screen.getByRole("link", { name: "길 찾기" })).toBeInTheDocument();
   });
@@ -418,8 +438,10 @@ describe("만석", () => {
     const { user } = renderApp(<GuestScreen />);
     await chooseKoreanThenFill(user);
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "한식집이 지금 손님을 못 받아요",
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        "한식집이 지금 손님을 못 받아요",
+      ),
     );
     expect(screen.getByRole("button", { name: /길 찾기/ })).toBeDisabled();
     expect(screen.queryByRole("button", { name: /보기$/ })).not.toBeInTheDocument();
@@ -486,8 +508,10 @@ describe("정해 둔 문장으로 답할 때", () => {
 
     await user.click(screen.getByRole("button", { name: new RegExp(EXAMPLE) }));
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "말씀을 다시 들려 주세요",
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        "말씀을 다시 들려 주세요",
+      ),
     );
   });
 });
@@ -523,8 +547,10 @@ describe("손님 알림 행동", () => {
     driveShopState("H", "open");
     await pollOnce();
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      /한식집이 다시\s*손님을 받아요/,
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        /한식집이 다시\s*손님을 받아요/,
+      ),
     );
     expect(screen.getByRole("link", { name: "길 찾기" })).toBeInTheDocument();
   });

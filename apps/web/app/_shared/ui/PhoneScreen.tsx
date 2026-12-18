@@ -7,8 +7,10 @@ import { useSession } from "@/app/_shared/session/store";
 import glass from "./glass.module.css";
 import { Icon, type IconName } from "./Icon";
 import { clockLabel } from "./format";
+import { ENTER, LEAVE } from "./motion";
 import { DEFAULT_SHEET_PX, SheetHeightContext } from "./sheet";
 import { skyVars, type SkyTime, type Weather } from "./sky";
+import { SwappedContent } from "./Swap";
 import styles from "./PhoneScreen.module.css";
 
 const WEATHER_WORDS: Record<Weather, string> = {
@@ -34,6 +36,8 @@ function LightToggle() {
     </button>
   );
 }
+
+const DOCK_RADIUS_PX = 40;
 
 function useDockHeight(enabled: boolean) {
   const dockRef = useRef<HTMLDivElement>(null);
@@ -89,7 +93,19 @@ export function PhoneScreen({
           <i />
           <i />
         </div>
-        {map ? <div className={styles.map}>{map}</div> : null}
+        <AnimatePresence>
+          {map ? (
+            <m.div
+              key="map"
+              className={styles.map}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1, transition: ENTER }}
+              exit={{ opacity: 0, transition: LEAVE }}
+            >
+              {map}
+            </m.div>
+          ) : null}
+        </AnimatePresence>
         <header className={styles.top}>
           <span className={styles.weather}>
             <Icon name={weatherIcon(time, weather)} />
@@ -101,23 +117,25 @@ export function PhoneScreen({
             {actions}
           </div>
         </header>
-        <main aria-label={label} className={styles.body}>
-          <AnimatePresence mode="wait" initial={false}>
-            <m.div
-              key={contentKey ?? "screen"}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-            >
-              {children}
-            </m.div>
+        <m.main layoutScroll aria-label={label} className={styles.body}>
+          <AnimatePresence mode="popLayout" initial={false}>
+            <SwappedContent key={contentKey ?? "screen"}>{children}</SwappedContent>
           </AnimatePresence>
-        </main>
+        </m.main>
         {dock ? (
-          <div ref={dockRef} className={`${glass.glass} ${styles.dock}`}>
-            {dock}
-          </div>
+          <m.div
+            ref={dockRef}
+            layout
+            transition={ENTER}
+            className={`${glass.glass} ${styles.dock}`}
+            style={{ borderRadius: DOCK_RADIUS_PX }}
+          >
+            <AnimatePresence mode="popLayout" initial={false}>
+              <SwappedContent key={contentKey ?? "dock"} pinned className={styles.dockContent}>
+                {dock}
+              </SwappedContent>
+            </AnimatePresence>
+          </m.div>
         ) : null}
       </div>
     </SheetHeightContext.Provider>

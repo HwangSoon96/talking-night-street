@@ -31,3 +31,17 @@ export function resolveOwnerView(input: OwnerViewInput): OwnerView {
   if (input.rainy && !input.rainAnswered) return "rain";
   return confirmed ? "confirmed-together" : "confirmed-briefing";
 }
+
+export type OwnerStage = "pledge" | "confirmed" | "operating" | "finished" | "finished-short";
+
+export function stageOf(view: OwnerView): OwnerStage {
+  if (
+    view === "pledge" ||
+    view === "operating" ||
+    view === "finished" ||
+    view === "finished-short"
+  ) {
+    return view;
+  }
+  return "confirmed";
+}

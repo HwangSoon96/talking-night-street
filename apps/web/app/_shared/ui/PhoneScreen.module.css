@@ -13,6 +13,13 @@
   font-size: 17px;
   line-height: 1.45;
   text-align: left;
+  animation: screen-appear 0.2s ease-out;
+}
+
+@keyframes screen-appear {
+  from {
+    opacity: 0;
+  }
 }
 
 .air {
@@ -88,7 +95,8 @@
 }
 
 .withMap .air {
-  display: none;
+  visibility: hidden;
+  transition: visibility 0s 0.25s;
 }
 
 .top {
@@ -155,6 +163,7 @@
 }
 
 .body {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -168,13 +177,16 @@
   display: none;
 }
 
-.dock {
-  flex: none;
+.dockContent {
   display: grid;
   gap: 9px;
+}
+
+.dock {
+  position: relative;
+  flex: none;
   margin: 0 12px max(16px, env(safe-area-inset-bottom));
   padding: 9px;
-  border-radius: 40px;
 }
 
 .withMap .dock {

@@ -102,3 +102,28 @@ button:disabled {
     scroll-behavior: auto !important;
   }
 }
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(.page) {
+  animation: page-fade 0.25s linear both reverse;
+}
+
+::view-transition-new(.page) {
+  animation: page-fade 0.25s linear both;
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(.page),
+  ::view-transition-new(.page) {
+    animation-duration: 0.15s;
+  }
+}

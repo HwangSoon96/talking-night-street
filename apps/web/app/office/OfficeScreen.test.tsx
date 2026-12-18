@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import { MotionGlobalConfig } from "motion/react";
 import { Suspense } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { request } from "@/app/_shared/api/client";
@@ -249,5 +250,20 @@ describe("OfficeScreen: 상인회 보고서", () => {
 
     expect(await screen.findByText(/인터넷이 끊겨 .*확인한 내용이에요/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+  });
+});
+
+describe("OfficeScreen: 탭 전환", () => {
+  it("탭을 바꾸면 새 내용이 바로 나오고 이전 내용은 누를 수 없는 채로 겹쳐 사라진다", async () => {
+    await playNightToFinish();
+    const { user } = show();
+    const before = await screen.findByRole("rowheader", { name: "도착" });
+    MotionGlobalConfig.skipAnimations = false;
+
+    await user.click(screen.getByRole("button", { name: "수요일, 약속 확정" }));
+
+    expect(before).toBeInTheDocument();
+    expect(before.closest("[inert]")).not.toBeNull();
+    await waitFor(() => expect(before).not.toBeInTheDocument());
   });
 });

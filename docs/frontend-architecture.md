@@ -9,7 +9,7 @@
 - `demo/web/screens`의 사장님, 손님, 상인회 화면을 **모두 React와 TypeScript로 다시 만든다.** HTML 문자열을 만들어 넣는 기존 JS는 전환이 끝나면 지운다.
 - 새 화면은 `apps/web/app`에 만든다. `demo/web`은 전환이 끝날 때까지 비교용으로 둔다.
 - 화면의 값은 서버 API에서 온다. 서버가 준비되기 전에는 같은 형식의 mock을 쓴다.
-- 움직임은 Motion으로 옮긴다. 기존 View Transition 코드는 남기지 않는다.
+- 화면 안의 움직임은 Motion으로, 주소가 바뀌는 이동은 React `<ViewTransition>`으로 만든다. `document.startViewTransition`을 직접 부르던 기존 코드는 남기지 않는다.
 
 ## 2. 의존성
 
@@ -250,12 +250,17 @@ API에 자료를 추가하기로 정했다. 아래 형식은 B와 합의하기 �
 
 | 움직임 | 방법 |
 |-|-|
-| 화면 전환, 나타남과 사라짐, 목록의 자리 이동 | Motion |
+| 주소가 바뀌는 이동 | React `<ViewTransition>`. `PageTransition`으로 각 `page.tsx`를 감싼다 |
+| 같은 주소 안의 화면 전환, 나타남과 사라짐, 목록의 자리 이동 | Motion |
 | 누름과 색 변화 | CSS |
 | 시간과 날씨에 따른 하늘색 | CSS 변수와 `@property` |
 | 그래프 | Recharts의 움직임 |
 
-- 모양은 [design-system.md](design-system.md)의 "흐름별 움직임"을 따르고, 그 표의 View Transition은 Motion으로 구현한다.
+- 모양은 [design-system.md](design-system.md)의 "흐름별 움직임"을 따르고, 그 표의 View Transition은 모두 같은 주소 안의 흐름이므로 Motion으로 구현한다.
+- 주소 이동만 나눈 이유는 Motion이 Next가 바꾸는 이전 페이지를 붙잡아 둘 수 없기 때문이다. 반대로 `<ViewTransition>`은 5초 조회로 생긴 변화와 브라우저 뒤로 가기에서 움직이지 않으므로 화면 안에는 쓰지 않는다.
+- 화면 틀이 통째로 바뀌는 사장님의 단계 이동은 `ScreenSwap`, 상인회 탭처럼 본문만 바뀌는 곳은 `ContentSwap`으로 감싼다.
+- 본문, 아래 카드, 지도는 `PhoneScreen`이 함께 바꾼다. 나가는 쪽은 `inert`로 두어 움직이는 동안에도 새 버튼만 눌린다.
+- 불러오는 화면의 글은 0.3초 뒤에 나타난다. 짧게 끝나는 입장에서 글이 번쩍이지 않게 하기 위해서다.
 - `LazyMotion`으로 필요한 기능만 불러온다.
 - 한 요소의 움직임은 한 가지 방법만 맡는다.
 - 기기의 움직임 줄이기를 따른다. Motion은 `MotionConfig`의 `reducedMotion="user"`로 맞춘다.

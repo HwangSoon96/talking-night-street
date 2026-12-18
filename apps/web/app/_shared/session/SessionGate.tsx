@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSyncExternalStore, type ReactNode } from "react";
 import type { Role } from "@/app/_shared/api/types";
+import { LoadingScreen } from "@/app/_shared/ui";
 import styles from "./SessionGate.module.css";
 import { useRoleSession } from "./useRoleSession";
 
@@ -62,9 +63,5 @@ export function SessionGate(props: { role: Role; shopId?: string; children: Reac
 }
 
 function Joining() {
-  return (
-    <section className={styles.gate} role="status">
-      <p className={styles.title}>골목에 들어가고 있어요</p>
-    </section>
-  );
+  return <LoadingScreen label="골목에 들어가고 있어요" />;
 }

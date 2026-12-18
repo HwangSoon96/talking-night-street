@@ -148,13 +148,17 @@ describe("권한 대안 집이 닫힌 뒤", () => {
     driveShopState("N", "closed");
     await pollOnce();
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent("다른 집도 볼까요?");
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("다른 집도 볼까요?"),
+    );
     expect(screen.queryByRole("button", { name: /국수집/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "괜찮아요" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "다른 집 보기" }));
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      /대신 갈 수 있는\s*두 집이에요/,
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        /대신 갈 수 있는\s*두 집이에요/,
+      ),
     );
     expect(shopButton("분식집")).toBeInTheDocument();
     expect(shopButton("카페.+확인")).toBeInTheDocument();
@@ -169,8 +173,10 @@ describe("권한 대안 집이 닫힌 뒤", () => {
     for (const id of ["N", "S", "C"]) driveShopState(id, "closed");
     await pollOnce();
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(
-      "지금 갈 수 있는 다른 집이 없어요",
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+        "지금 갈 수 있는 다른 집이 없어요",
+      ),
     );
     expect(screen.getByRole("button", { name: "괜찮아요" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /보기$/ })).not.toBeInTheDocument();
@@ -293,7 +299,9 @@ describe("칩 지우기와 아무거나", () => {
 
     await user.click(screen.getByRole("button", { name: "아무거나" }));
 
-    expect(await screen.findByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/);
+    await waitFor(() =>
+      expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/),
+    );
     expect(bodies).toHaveLength(0);
   });
 });

@@ -1,7 +1,7 @@
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { render, type RenderResult } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
-import { domMax, LazyMotion, MotionConfig } from "motion/react";
+import { domAnimation, LazyMotion, MotionConfig } from "motion/react";
 import { NuqsAdapter } from "nuqs/adapters/react";
 import type { ReactElement } from "react";
 import { makeQueryClient } from "@/app/_shared/api/queryClient";
@@ -27,7 +27,7 @@ export function renderApp(
   const result = render(
     <QueryClientProvider client={queryClient}>
       <NuqsAdapter>
-        <LazyMotion features={domMax} strict>
+        <LazyMotion features={domAnimation} strict>
           <MotionConfig reducedMotion="user">{ui}</MotionConfig>
         </LazyMotion>
       </NuqsAdapter>

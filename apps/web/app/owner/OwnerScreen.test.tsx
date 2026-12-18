@@ -1,6 +1,7 @@
 import { http, HttpResponse, delay } from "msw";
 import { afterEach, describe, expect, it } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
+import { MotionGlobalConfig } from "motion/react";
 import { Toaster } from "sonner";
 import { driveShopState, drivePledge, driveStep, mockState } from "@/mocks/drive";
 import { server } from "@/mocks/node";
@@ -582,5 +583,26 @@ describe("사장님 영업 화면 (/owner)", () => {
     expect(
       await screen.findByRole("heading", { name: "오늘 밤 비 예보가 있어요. 그래도 여실까요?" }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("사장님 단계 이동", () => {
+  it("확정에서 영업으로 넘어갈 때 이전 화면은 누를 수 없는 채로 겹쳐 사라진다", async () => {
+    const { queryClient } = await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+    });
+    await screen.findByRole("main");
+    const confirmedScreen = screen.getByRole("main");
+    MotionGlobalConfig.skipAnimations = false;
+
+    driveStep("open");
+    await act(() => queryClient.invalidateQueries());
+
+    const opened = await screen.findByRole("button", { name: "열었어요" });
+    expect(opened.closest("[inert]")).toBeNull();
+    expect(confirmedScreen).toBeInTheDocument();
+    expect(confirmedScreen.closest("[inert]")).not.toBeNull();
+    await waitFor(() => expect(confirmedScreen).not.toBeInTheDocument());
   });
 });

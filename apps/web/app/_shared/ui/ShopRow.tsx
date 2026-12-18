@@ -5,7 +5,7 @@ import * as m from "motion/react-m";
 import type { Item } from "@/app/_shared/api/types";
 import glass from "./glass.module.css";
 import { Icon } from "./Icon";
-import { ShopWindow } from "./ShopWindow";
+import { ShopMark } from "./ShopMark";
 import { clockLabel, lastOrderLabel } from "./format";
 import styles from "./ShopRow.module.css";
 
@@ -27,7 +27,7 @@ export function ShopRow({
   return (
     <m.li layout className={styles.item}>
       <button type="button" className={styles.row} onClick={onSelect}>
-        <ShopWindow kind={item.kind} lit={!leaving} labelled={false} />
+        <ShopMark shopId={item.id} kind={item.kind} lit={!leaving} labelled={false} />
         <span className={styles.main}>
           <b className={styles.name}>
             <span>{item.name}</span>

@@ -1,5 +1,6 @@
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { domMax, LazyMotion, MotionGlobalConfig } from "motion/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/app/_shared/session/store";
 import { PhoneScreen } from "./PhoneScreen";
@@ -71,6 +72,34 @@ describe("PhoneScreen", () => {
     expect(screen.getByRole("button", { name: "둘러보기" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "만석이에요" })).toBeInTheDocument();
     expect(screen.getByText("지도")).toBeInTheDocument();
+  });
+});
+
+describe("PhoneScreen 화면 안 전환", () => {
+  it("내용이 바뀌면 새 내용을 기다리지 않고 보이고, 나가는 본문과 아래 카드는 누를 수 없다", () => {
+    MotionGlobalConfig.skipAnimations = false;
+    const step = (name: string) => (
+      <LazyMotion features={domMax} strict>
+        <PhoneScreen
+          time="night"
+          weather="sun"
+          now={NIGHT}
+          label="화면"
+          contentKey={name}
+          dock={<button>{name} 버튼</button>}
+        >
+          <p>{name} 본문</p>
+        </PhoneScreen>
+      </LazyMotion>
+    );
+    const { rerender } = render(step("목록"));
+
+    rerender(step("길"));
+
+    expect(screen.getByText("길 본문").closest("[inert]")).toBeNull();
+    expect(screen.getByText("길 버튼").closest("[inert]")).toBeNull();
+    expect(screen.getByText("목록 본문").closest("[inert]")).not.toBeNull();
+    expect(screen.getByText("목록 버튼").closest("[inert]")).not.toBeNull();
   });
 });
 

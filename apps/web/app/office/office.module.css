@@ -1,4 +1,5 @@
 .root {
+  animation: screen-appear 0.2s ease-out;
   --office-ink: #17233f;
   --office-sub: #36415a;
   --office-line: rgb(23 35 63 / 0.2);
@@ -393,5 +394,11 @@
 
   .section {
     break-inside: avoid;
+  }
+}
+
+@keyframes screen-appear {
+  from {
+    opacity: 0;
   }
 }

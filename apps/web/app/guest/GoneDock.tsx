@@ -1,10 +1,9 @@
 "use client";
 
-import * as m from "motion/react-m";
 import { routeMeters } from "@/app/_shared/map/walk-link";
-import { AlleySays, Button, ButtonRow, josa, RetryNotice, ShopWindow } from "@/app/_shared/ui";
+import { AlleySays, Button, ButtonRow, josa, RetryNotice, ShopMark } from "@/app/_shared/ui";
 import { arrivalClock } from "./arrival";
-import { PICK_LAYOUT_ID, REASON_WORDS, shopNameOf } from "./copy";
+import { REASON_WORDS, shopNameOf } from "./copy";
 import { describeGoneCard, type Alternative } from "./goneCard";
 import { Tiles } from "./Tiles";
 import styles from "./guest.module.css";
@@ -41,11 +40,7 @@ export function GoneDock({
   onShow: () => void;
 }) {
   const goneName = shopNameOf(shopId);
-  const mark = (
-    <m.span layoutId={PICK_LAYOUT_ID}>
-      <ShopWindow kind={goneKind} lit={false} size="m" />
-    </m.span>
-  );
+  const mark = <ShopMark shopId={shopId} kind={goneKind} lit={false} />;
 
   if (!alternative) {
     const reasonWord = reason ? REASON_WORDS[reason] : undefined;

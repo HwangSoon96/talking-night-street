@@ -1,11 +1,10 @@
 "use client";
 
-import * as m from "motion/react-m";
 import type { Item } from "@/app/_shared/api/types";
 import { routeMeters, walkLink } from "@/app/_shared/map/walk-link";
-import { AlleySays, Button, ButtonRow, clockLabel, josa, ShopWindow } from "@/app/_shared/ui";
+import { AlleySays, Button, ButtonRow, clockLabel, josa, ShopMark } from "@/app/_shared/ui";
 import { arrivalClock } from "./arrival";
-import { PICK_LAYOUT_ID, SHOP_UNAVAILABLE_COPY } from "./copy";
+import { SHOP_UNAVAILABLE_COPY } from "./copy";
 import { Tiles } from "./Tiles";
 import styles from "./guest.module.css";
 
@@ -35,9 +34,7 @@ export function WayDock({
   return (
     <div className={styles.routeCard}>
       <div className={styles.hd}>
-        <m.span layoutId={PICK_LAYOUT_ID}>
-          <ShopWindow kind={item.kind} lit size="m" />
-        </m.span>
+        <ShopMark shopId={item.id} kind={item.kind} lit />
         <AlleySays
           title={reopenedText ?? `${josa(item.name, "으로", "로")} 안내할게요`}
           sub={`마지막 주문은 ${clockLabel(item.last_order)}이에요`}

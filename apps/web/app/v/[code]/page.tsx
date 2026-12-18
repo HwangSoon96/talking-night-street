@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { SessionGate } from "@/app/_shared/session/SessionGate";
-import { LoadingScreen } from "@/app/_shared/ui";
+import { LoadingScreen, PageTransition } from "@/app/_shared/ui";
 import { ArrivalScreen } from "./ArrivalScreen";
 import { arrivalShop } from "./arrivalShop";
 import { UnknownCode } from "./UnknownCode";
@@ -24,8 +24,10 @@ async function Visit({ params }: { params: Promise<{ code: string }> }) {
 
 export default function Page({ params }: { params: Promise<{ code: string }> }) {
   return (
-    <Suspense fallback={<LoadingScreen />}>
-      <Visit params={params} />
-    </Suspense>
+    <PageTransition>
+      <Suspense fallback={<LoadingScreen />}>
+        <Visit params={params} />
+      </Suspense>
+    </PageTransition>
   );
 }

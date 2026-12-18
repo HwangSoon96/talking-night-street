@@ -4,7 +4,7 @@ import Link from "next/link";
 import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useNightSummary } from "@/app/_shared/api/queries";
 import type { Envelope, Report } from "@/app/_shared/api/types";
-import { LoadingScreen, RetryNotice, StaleNotice } from "@/app/_shared/ui";
+import { ContentSwap, LoadingScreen, RetryNotice, StaleNotice } from "@/app/_shared/ui";
 import { ArrivalSection } from "./ArrivalSection";
 import { ConfirmedList } from "./ConfirmedList";
 import { alleySays, defaultTab, OFFICE_TABS, type OfficeTab } from "./headline";
@@ -69,13 +69,15 @@ function ReportBody({
     <>
       <Tabs current={tab} onSelect={onSelect} />
       <AlleyHeadline title={says.title} sub={says.sub} />
-      {tab === "plan" ? <PlanBody report={report} /> : null}
-      {tab === "live" ? (
-        <NightBody report={report} now={envelope.now} withShare withRoster={false} />
-      ) : null}
-      {tab === "morning" ? (
-        <NightBody report={report} now={envelope.now} withShare={false} withRoster />
-      ) : null}
+      <ContentSwap contentKey={tab}>
+        {tab === "plan" ? <PlanBody report={report} /> : null}
+        {tab === "live" ? (
+          <NightBody report={report} now={envelope.now} withShare withRoster={false} />
+        ) : null}
+        {tab === "morning" ? (
+          <NightBody report={report} now={envelope.now} withShare={false} withRoster />
+        ) : null}
+      </ContentSwap>
     </>
   );
 }

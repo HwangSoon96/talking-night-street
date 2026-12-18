@@ -4,13 +4,13 @@ import { useState } from "react";
 import { PledgeFlow } from "@/app/owner/_pledge/PledgeFlow";
 import { useOwner } from "@/app/_shared/api/queries";
 import { AskAlley, type PledgeSuggestion } from "@/app/_shared/ask/AskAlley";
-import { LoadingScreen, RetryNotice } from "@/app/_shared/ui";
+import { LoadingScreen, RetryNotice, ScreenSwap } from "@/app/_shared/ui";
 import { AnsweredMessageProvider } from "./AnsweredMessage";
 import { OwnerConfirmed } from "./OwnerConfirmed";
 import { OwnerFinished } from "./OwnerFinished";
 import { OwnerNotTogether } from "./OwnerNotTogether";
 import { OwnerOperating } from "./OwnerOperating";
-import { resolveOwnerView } from "./resolveOwnerView";
+import { resolveOwnerView, stageOf } from "./resolveOwnerView";
 import { useShopStateChange } from "./useShopStateChange";
 
 export function OwnerScreen() {
@@ -59,37 +59,47 @@ function OwnerScreenBody() {
     />
   );
 
-  if (view === "pledge") {
+  const screenOf = () => {
+    if (view === "pledge") {
+      return (
+        <PledgeFlow
+          owner={owner}
+          now={now}
+          actions={actions}
+          suggestion={suggestion}
+          failing={failing}
+        />
+      );
+    }
+    if (view === "operating") {
+      return (
+        <OwnerOperating
+          owner={owner}
+          now={now}
+          actions={actions}
+          change={change}
+          failing={failing}
+        />
+      );
+    }
+    if (view === "finished-short") {
+      return <OwnerNotTogether owner={owner} now={now} actions={actions} failing={failing} />;
+    }
+    if (view === "finished") {
+      return <OwnerFinished owner={owner} now={now} actions={actions} failing={failing} />;
+    }
     return (
-      <PledgeFlow
+      <OwnerConfirmed
+        view={view}
         owner={owner}
         now={now}
         actions={actions}
-        suggestion={suggestion}
+        change={change}
         failing={failing}
+        onKeepOpen={() => setRainAnswered(true)}
       />
     );
-  }
-  if (view === "operating") {
-    return (
-      <OwnerOperating owner={owner} now={now} actions={actions} change={change} failing={failing} />
-    );
-  }
-  if (view === "finished-short") {
-    return <OwnerNotTogether owner={owner} now={now} actions={actions} failing={failing} />;
-  }
-  if (view === "finished") {
-    return <OwnerFinished owner={owner} now={now} actions={actions} failing={failing} />;
-  }
-  return (
-    <OwnerConfirmed
-      view={view}
-      owner={owner}
-      now={now}
-      actions={actions}
-      change={change}
-      failing={failing}
-      onKeepOpen={() => setRainAnswered(true)}
-    />
-  );
+  };
+
+  return <ScreenSwap screenKey={stageOf(view)}>{screenOf()}</ScreenSwap>;
 }

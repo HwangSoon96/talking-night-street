@@ -59,8 +59,6 @@ export const SHOP_UNAVAILABLE_COPY = {
   body: "다른 가게를 골라 주세요.",
 };
 
-export const PICK_LAYOUT_ID = "guest-picked-shop";
-
 export const REASON_SHORT: Record<string, string> = {
   full: "만석",
   soldout: "재료 소진",
