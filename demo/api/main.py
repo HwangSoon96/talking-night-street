@@ -29,6 +29,11 @@ async def lifespan(app):
                 await task
 
 
+def cors_origins(value):
+    origins = [o.strip().rstrip("/") for o in (value or "").split(",") if o.strip()]
+    return origins or ["http://localhost:3000"]
+
+
 app = FastAPI(title="말하는 밤골목 API", version="2.2", lifespan=lifespan)
 
 
@@ -38,7 +43,7 @@ async def problem(request, exc):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[o.strip() for o in os.environ.get("CORS_ORIGINS", "http://localhost:3000").split(",") if o.strip()],
+    allow_origins=cors_origins(os.environ.get("CORS_ORIGINS")),
     allow_methods=["*"],
     allow_headers=["*"],
     expose_headers=["X-Agent-Trace-Id"],
