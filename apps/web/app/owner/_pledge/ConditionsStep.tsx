@@ -5,6 +5,7 @@ import {
   AlleySays,
   Button,
   ButtonRow,
+  GlassCard,
   Icon,
   RetryNotice,
   Stepper,
@@ -25,6 +26,8 @@ type ConditionsBodyProps = {
   stale: boolean;
   notice: string | null;
   retry: RetryState | null;
+  need: number;
+  onNeedChange: (need: number) => void;
   onEdited: () => void;
   onCommit: () => void;
 };
@@ -36,6 +39,8 @@ export function ConditionsBody({
   stale,
   notice,
   retry,
+  need,
+  onNeedChange,
   onEdited,
   onCommit,
 }: ConditionsBodyProps) {
@@ -74,6 +79,18 @@ export function ConditionsBody({
         </p>
       ) : null}
       <EstimateCard estimate={estimate} kind={kind} stale={stale} />
+      <GlassCard>
+        <p>몇 집이 함께 열면 여실까요?</p>
+        <Stepper
+          label="함께 열 집"
+          value={need}
+          min={NEED_RANGE.min}
+          max={NEED_RANGE.max}
+          unit="집 이상"
+          onChange={onNeedChange}
+        />
+        <p className={styles.small}>한 집이 빠질 때를 대비해 {need + 1}집이 모이면 정해져요.</p>
+      </GlassCard>
       <button type="button" className={styles.terms} onClick={openTerms}>
         <span>
           <b>우리 가게 조건</b>
@@ -101,44 +118,25 @@ export function ConditionsBody({
 type ConditionsDockProps = {
   need: number;
   status: PledgeStatus;
-  onNeedChange: (need: number) => void;
   onRest: () => void;
   onSave: () => void;
 };
 
-export function ConditionsDock({
-  need,
-  status,
-  onNeedChange,
-  onRest,
-  onSave,
-}: ConditionsDockProps) {
+export function ConditionsDock({ need, status, onRest, onSave }: ConditionsDockProps) {
   return (
-    <>
-      <p>몇 집이 함께 열면 여실까요?</p>
-      <Stepper
-        label="함께 열 집"
-        value={need}
-        min={NEED_RANGE.min}
-        max={NEED_RANGE.max}
-        unit="집 이상"
-        onChange={onNeedChange}
-      />
-      <p className={styles.small}>한 집이 빠질 때를 대비해 {need + 1}집이 모이면 정해져요.</p>
-      <ButtonRow weights="wide-last">
-        <Button onClick={onRest} disabled={status === "saving"}>
-          쉴게요
-        </Button>
-        <Button
-          variant="main"
-          disabled={status !== "reviewing"}
-          pending={status === "saving"}
-          pendingLabel="저장하고 있어요"
-          onClick={onSave}
-        >
-          {need}집 이상이면 열게요
-        </Button>
-      </ButtonRow>
-    </>
+    <ButtonRow weights="wide-last">
+      <Button onClick={onRest} disabled={status === "saving"}>
+        쉴게요
+      </Button>
+      <Button
+        variant="main"
+        disabled={status !== "reviewing"}
+        pending={status === "saving"}
+        pendingLabel="저장하고 있어요"
+        onClick={onSave}
+      >
+        {need}집 이상이면 열게요
+      </Button>
+    </ButtonRow>
   );
 }

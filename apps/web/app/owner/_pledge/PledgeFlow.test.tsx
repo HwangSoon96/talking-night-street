@@ -92,6 +92,18 @@ describe("미리 보기", () => {
     expect(screen.getByText(/사장님 노동/)).toBeInTheDocument();
   });
 
+  it("집 수 단추와 안내는 본문에 있고 아래 고정 칸에는 큰 단추만 남는다", async () => {
+    const { user } = await setup();
+    await openCalculation(user);
+    const body = screen.getByRole("main", { name: "오늘 밤 조건" });
+    expect(within(body).getByRole("group", { name: "함께 열 집" })).toBeInTheDocument();
+    expect(within(body).getByText(/집이 모이면 정해져요/)).toBeInTheDocument();
+    const save = screen.getByRole("button", { name: /집 이상이면 열게요/ });
+    const dock = save.parentElement?.parentElement as HTMLElement;
+    expect(within(dock).queryByRole("group", { name: "함께 열 집" })).toBeNull();
+    expect(within(dock).queryByText(/집이 모이면 정해져요/)).toBeNull();
+  });
+
   it("집 수를 4에서 3으로 줄이면 0곳이 4곳으로 바뀐다", async () => {
     const { user } = await setup();
     await openCalculation(user);

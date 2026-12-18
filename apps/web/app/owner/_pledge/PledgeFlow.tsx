@@ -175,7 +175,6 @@ export function PledgeFlow({ owner, now, actions, suggestion, failing = false }:
           <ConditionsDock
             need={need}
             status={status}
-            onNeedChange={changeNeed}
             onRest={() => dispatch("rest")}
             onSave={() => void save()}
           />
@@ -197,6 +196,8 @@ export function PledgeFlow({ owner, now, actions, suggestion, failing = false }:
           stale={status !== "reviewing"}
           notice={notice}
           retry={retry}
+          need={need}
+          onNeedChange={changeNeed}
           onEdited={markEdited}
           onCommit={() => void requestPreview()}
         />
