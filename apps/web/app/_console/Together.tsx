@@ -233,15 +233,14 @@ export function Together({
   useEffect(() => {
     if (pressedBeforePoll) void queryClient.invalidateQueries({ queryKey: [spaceId] });
   }, [pressedBeforePoll, queryClient, spaceId]);
-  const { resting, ready, peek, leave } = useRestingPhone(
+  const { blocked, resting, ready } = useRestingPhone(
     turn,
     guidance.target === null || targetSpot !== null,
   );
   const focusOf = (role: Turn) => ({
-    resting: resting === role,
+    blocked: tabletScreen && blocked === role,
+    resting: tabletScreen && resting === role,
     spot: ready && turn === role ? targetSpot : null,
-    onPeek: () => peek(role),
-    onLeave: leave,
   });
   const choose = (id: SceneId) => {
     if (losesRecord(snapshot, planScene(snapshot, id))) setAsking({ scene: id });

@@ -101,6 +101,10 @@
     visibility 0s 0.45s;
 }
 
+.phone[data-blocked] {
+  cursor: not-allowed;
+}
+
 .phone[data-resting] .veil {
   opacity: 1;
   visibility: visible;
@@ -282,12 +286,6 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-@media (max-width: 820px) {
-  .phone[data-resting] .veil {
-    opacity: 0;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
