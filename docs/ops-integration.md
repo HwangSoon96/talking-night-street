@@ -6,6 +6,8 @@ B가 만든 것을 A(나경)와 C(정민)가 이어 붙일 때 필요한 내용�
 
 ## 1. A가 할 일
 
+PR #12에서 A가 반영했습니다(인증 세션 주입, `/link` 409 두 종류, 공유 링크, `lost` 알림, `set_state` 호출).
+
 ### 1.1 라우터에 DB와 토큰 결과 넣기
 
 `demo/api/ops/router.py`는 `ops_session` 의존성에서 `conn`, `ctx`, `NightPort`를 받습니다. 기본값이 `None`이면 지금처럼 `fixtures/api.json`의 예시 응답을 돌려줍니다. 그래서 C의 mock 화면과 `test_contract.py`가 깨지지 않습니다.
@@ -69,9 +71,9 @@ app.dependency_overrides[ops_session] = real_ops_session
 | 6 | 가게별 `confirmed_at` | 가게가 `open`이 된 시연 시각(`HH:MM`). 같은 밤에 다시 열면 그 시각으로 바뀜 | C |
 | 7 | `POST /link`의 `map_url` | 가상 점포라 null. 화면은 지금처럼 약도·카카오 링크를 직접 만듦 | C |
 | 8 | `docker-compose.yml`(A 파일)에 `003_lost_shop.sql` 마운트를 더함 | 이미 반영 | A |
-| 9 | 골목 중심 좌표 | 서버는 공식 상권 중심(37.5463, 127.068213)으로 200m 가게를 셈(=106곳). 웹 지도 중심은 동쪽으로 약 280m. 지도를 옮길지는 [data-sources 8장](data-sources.md#8-발표-전에-채울-것) | C·전원 |
-| 10 | 실제 가게 목록을 화면에 보일지 | 지금은 API 경로 없음. 보이려면 `GET /night-summary`(office)나 새 경로에 넣고 PRD·스키마를 함께 바꿈 | C |
-| 11 | 도시데이터 주기 수집(PRD: 15분) | 수집 함수만 있고 스케줄러는 없음. 서버 시작 때 백그라운드로 돌릴지, 시연 직전 한 번 받을지 | A |
+| 9 | 골목 중심 좌표 | **정함(B 방식).** 서버는 공식 상권 중심(37.5463, 127.068213)으로 200m 가게를 셈(=106곳). 웹 지도 중심은 화면을 보여 주는 위치라 따로 둠. 서로 영향 없음 | C·전원 |
+| 10 | 실제 가게 목록을 화면에 보일지 | **정함(README).** "시연 점포는 가상 점포"에 따라 화면에 보이지 않음. API 경로 없음 | C |
+| 11 | 도시데이터 주기 수집(PRD: 15분) | **정함(B 방식).** 시연 기본값은 `DATA_MODE=snapshot`. 실시간으로 보일 때만 서버 밖에서 아래 4장의 반복 명령으로 15분마다 받음. 서버 시작 코드(`api/main.py`)에는 넣지 않음 | A |
 
 ## 3. C가 잇는 곳
 
@@ -97,8 +99,41 @@ python -m api.collect.sales data/raw/sales26.csv data/raw/store26.csv "$DATABASE
 python -m api.collect.manifest "$DATABASE_URL" data/manifest.json
 ```
 
-나머지 8종의 수집 명령과 적재 결과는 [data-sources 9장](data-sources.md#9-서버-적재-기록-2026-12-18-b)에 있습니다.
+나머지 8종의 수집 명령과 적재 결과는 아래 5장에 있습니다.
+
+실시간 도시데이터를 15분마다 받으려면 `demo/`에서 따로 돌립니다.
+
+```bash
+while true; do python -m api.collect.citydata "$DATABASE_URL"; sleep 900; done
+```
 
 시험용 DB(`night_test`)는 실제 자료를 넣는 DB와 따로 둡니다. 시험은 롤백하지만 이미 들어 있는 실제 승차·매출 자료를 읽어 기대값이 달라지기 때문입니다. 빈 DB를 만들고 001 → 002 → 003 마이그레이션만 적용합니다.
 
 원본 CSV는 `demo/data/raw/`(올리지 않음)에 둡니다. 받는 법은 [data-analysis/collect.py](data-analysis/collect.py)와 같습니다.
+
+## 5. 서버 적재 기록 (2026-12-18, B)
+
+`demo/api/collect/`의 수집기로 10종을 `public_data` 스키마에 넣었습니다. 기간과 행 수는 [`demo/data/manifest.json`](../demo/data/manifest.json)이 DB에서 다시 뽑은 값입니다. 인증키는 `.env`의 `SEOUL_OPENDATA_KEY`만 쓰고, 오류 메시지에는 서비스 이름과 날짜만 남깁니다. 요청 사이에 1.5초를 쉽니다.
+
+| 데이터 | 명령 (`demo/`에서) | 적재 결과 |
+|---|---|---|
+| 지하철 승차 OA-21224 | `python -m api.collect.subway data/raw/sub.csv $DATABASE_URL` | 화양동 283일. 금 1.247배, 토 1.236배 재현(2026-11-29 기준 8주) |
+| 추정매출 OA-15572 · 점포 OA-15577 | `python -m api.collect.sales data/raw/sales26.csv data/raw/store26.csv $DATABASE_URL` | 41행·60행. 2026년 2분기 한식 밤 4.11억 원 ÷ 6,138건 = 66,980원 |
+| 영역 OA-15560 | `python -m api.collect.areas 2026-12-18 $DATABASE_URL` | 1,650곳. 화양사거리(3110142) 중심 37.5463, 127.068213 (EPSG:5181 변환) |
+| 인허가 OA-18656 · OA-18681 | `python -m api.collect.licenses 2026-12-18 $DATABASE_URL` | 화양사거리 중심 200m 안 영업 중 일반음식점 106곳, 휴게음식점 23곳 |
+| 도시데이터 OA-21285 | `python -m api.collect.citydata $DATABASE_URL` | POI015, 받을 때마다 1행. 주기는 위 4장의 반복 명령 |
+| 문화행사 OA-15486 | `python -m api.collect.events 2026-12-18 2026-12-31 $DATABASE_URL` | 193건 |
+| 생활인구 OA-23016 | `python -m api.collect.living 2026-06-01 2026-07-31 $DATABASE_URL` | 화양동(11215710) 61일. 밤 21~23시 평균 금·토가 다른 요일의 약 1.05배 |
+| 체류인구 OA-22892 | `python -m api.collect.stay $DATABASE_URL` | 2026-12-12 화양동 18~23시 709행, 27격자 중 6격자가 골목 중심 300m 안 |
+| manifest | `python -m api.collect.manifest $DATABASE_URL data/manifest.json` | 위 10종의 기간·행 수 |
+
+### 5.1 수집하며 확인한 것
+
+- **인허가와 상권 영역의 페이지 응답은 순서가 고정되지 않습니다.** 일반음식점 18,354행을 한 번 훑으면 관리번호가 1,300개 안팎 빠지거나 겹쳤고, 골목 안 가게 수가 93~102곳으로 매번 달랐습니다. 여러 번 받아 관리번호로 합치면 18,354개 전부와 골목 106곳에 닿습니다. 기획안의 106곳과 같습니다.
+- 휴게음식점(4,961행)은 8번을 합쳐도 고유 관리번호가 4,946개에서 더 늘지 않았습니다. 원본에 같은 번호가 실제로 있는지, 끝까지 안 나온 행이 있는지는 가리지 못했습니다. 두 번 연속 늘지 않으면 멈춥니다. 골목 23곳은 견줄 외부 수치가 없습니다.
+- EPSG:5174 변환은 pyproj 기본 정의와 웹 코드의 towgs84 문자열이 5cm 안에서 같습니다.
+- 생활인구 Open API는 최근 2개월만 줍니다. 12-18에 확인한 범위는 06-01~07-31이고, 05-31과 08-01은 자료가 없다(INFO-200)고 답했습니다. 다른 기간은 파일 내려받기로만 받을 수 있습니다.
+- 결과 코드가 `INFO-000`이 아니면(예: HTTP 200에 `ERROR-500`) 수집을 멈추고 오류를 냅니다. 첫 페이지의 `INFO-200`(자료 없음)만 빈 결과로 받습니다. 페이지 행 수가 요청보다 적거나, 받는 도중 전체 건수가 바뀌어도 멈춥니다. 오류 응답이나 잘린 페이지를 자료 끝으로 읽어 일부만 적재하는 일을 막기 위함입니다.
+- 여러 번 합치는 수집은 전체 건수에 닿거나, 두 번 연속 늘지 않으면서 99% 이상 모였을 때만 끝냅니다. 그 밖에는 오류로 멈춥니다. 생활인구는 24시간이 다 있는 날만 넣고, 빠진 날은 manifest의 `errors`에 남깁니다.
+- 같은 날짜를 다시 적재하면 그 날짜분을 통째로 바꿉니다. 모집 대상 가게 목록은 수집 기록(`ingest_manifest`)의 최신 날짜만 읽어, 최신 적재가 0곳이어도 지난 날짜의 가게가 되살아나지 않습니다.
+- 체류인구 Open API는 최신 하루치 전체(약 67만 행)만 주고 날짜·동 필터가 없습니다. 행정동 코드 순으로 정렬되어 있어 이분 탐색으로 화양동 구간만 읽습니다.

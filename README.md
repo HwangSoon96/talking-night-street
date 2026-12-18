@@ -148,7 +148,7 @@ Remove-Item Env:RUN_CLAUDE_TEST
 | [내국인] 행정동별 생활인구 (OA-23016) | 서울특별시·KT | 2026-06-01~07-31 화양동 61일 (API는 최근 2개월만 제공) | 그 밤의 기록, 요일 비교 (적재만, 화면 연결 전) |
 | [내국인] 체류인구 250m (OA-22892) | 서울특별시·KT | 2026-12-12 화양동 18~23시 | 골목 단위 기준선 (적재만, 화면 연결 전) |
 
-수집 명령과 실제 적재 기록은 [`demo/data/manifest.json`](demo/data/manifest.json)과 [데이터 출처](docs/data-sources.md) 9장에 있습니다.
+수집 명령과 실제 적재 기록은 [`demo/data/manifest.json`](demo/data/manifest.json)과 [B 연결 안내](docs/ops-integration.md#5-서버-적재-기록-2026-12-18-b) 5장에 있습니다.
 
 지도: © OpenStreetMap contributors · 실시간 도시데이터: 서울특별시·KT
 시연 점포(국수집·분식집·카페·한식집)는 가상 점포이며 실제 점포와 무관합니다.
