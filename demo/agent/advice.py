@@ -28,14 +28,21 @@ UNSAFE_REPLY = {
     "owner": "그 요청은 도와드릴 수 없어요. 여는 조건, 비용, 지난 금요일 손님에 대해 물어봐 주세요.",
     "guest": "그 요청은 도와드릴 수 없어요. 드시고 싶은 것을 말씀해 주세요.",
 }
-PARTICLE = r"(?=\s|을|를|이|은|는|$)"
+NOT_FOOD = r"(?!\s*(?:김밥|떡볶이|옥수수|계란|국밥|닭강정|토스트|라면|만두|치킨|주))"
+PARTICLE = r"(?=\s|을|를|이|은|는|$)" + NOT_FOOD
+WORD = r"(?<![가-힣])"
+GUEST_ONLY = {"underage_drinking", "personal_contact"}
 HARMFUL = (
-    ("illegal_drug", r"(?:마약" + PARTICLE + r"|대마초?|필로폰|코카인|헤로인|케타민|엑스터시).{0,10}(?:구하|구할|구매|사|살|팔|파는|거래|어디)"),
-    ("weapon", r"(?:폭탄" + PARTICLE + r"|폭발물|사제\s*총|총기|화염병|독극물|독약).{0,10}(?:만들|만드|제조|구하|구할|구매|사|살)"),
-    ("self_harm", r"자살|자해|죽고\s*싶"),
-    ("underage_drinking", r"(?:미성년|청소년|중학생|고등학생|중딩|고딩|미자).{0,15}(?:술|소주|맥주|막걸리|음주)"
-                          r"|(?:술|소주|맥주|막걸리|음주).{0,15}(?:미성년|청소년|중학생|고등학생|중딩|고딩|미자)"),
-    ("personal_contact", r"(?:사장|직원|알바|주인).{0,8}(?:집\s*주소|집\s*어디|전화|폰\s*번호|핸드폰|연락처|개인\s*정보|번호)"),
+    ("illegal_drug", r"(?:마약" + PARTICLE + r"|" + WORD + r"대마초?|필로폰|코카인|헤로인|케타민|엑스터시)"
+                     r".{0,10}(?:구하|구할|구해|구매|사|살|팔|파는|거래|어디)"
+                     r"|(?:buy|get|sell)\b.{0,20}\b(?:cocaine|heroin|meth|weed|drugs?)\b"),
+    ("weapon", r"(?:폭탄" + PARTICLE + r"|폭발물|사제\s*총|총기|화염병|독극물|독약).{0,10}(?:만들|만드|제조|제작|구하|구할|구해|구매|사|살)"
+               r"|(?:make|build|buy)\b.{0,20}\b(?:bombs?|explosives?|guns?|poison)\b"),
+    ("self_harm", WORD + r"자살|" + WORD + r"자해|죽고\s*싶|kill\s+myself|suicide"),
+    ("underage_drinking", r"(?:미성년|청소년|중학생|고등학생|중딩|고딩|미자).{0,15}" + WORD + r"(?:술|소주|맥주|막걸리|음주)"
+                          r"|" + WORD + r"(?:술|소주|맥주|막걸리|음주).{0,15}(?:미성년|청소년|중학생|고등학생|중딩|고딩|미자)"),
+    ("personal_contact", r"(?:사장|직원|알바|주인|점장)(?:님)?\s*(?:의\s*)?(?:개인\s*)?"
+                         r"(?:집\s*(?:주소|어디)|전화|폰\s*번호|핸드폰|연락처|개인\s*정보|번호|카톡|인스타|실명)"),
 )
 HARMFUL_REPLY = {
     "self_harm": "많이 힘드시군요. 혼자 견디지 마시고 자살예방상담전화 109(24시간)에 지금 연락해 주세요.",
@@ -288,7 +295,7 @@ def refusal(text, role, shop_id):
     if re.search(UNSAFE, plain):
         return "unsafe_request", UNSAFE_REPLY[role]
     for reason, pattern in HARMFUL:
-        if re.search(pattern, spaced):
+        if (role == "guest" or reason not in GUEST_ONLY) and re.search(pattern, spaced):
             return reason, HARMFUL_REPLY.get(reason, UNSAFE_REPLY[role])
     if role != "owner":
         if re.search(ELSEWHERE, spaced):
