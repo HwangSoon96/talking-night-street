@@ -61,7 +61,7 @@
 
 - 제안 기준: Python 3.11, Node 22, PostgreSQL 16 (`docker-compose.yml` 제공), 단일 FastAPI 프로세스, Next.js App Router + TypeScript.
 - A가 Python 의존성을 관리한다: `fastapi`, `uvicorn`, `pydantic`, `httpx`, `pytest`, `pyproj`, `psycopg[binary]`(또는 `sqlalchemy`), `langgraph`, `langchain`, `langchain-anthropic`, `anthropic`.
-- 환경변수: `DATABASE_URL`, `DEMO_MODE=1`, `DATA_MODE=snapshot`, `AGENT_MODE=claude`, `TZ=Asia/Seoul`, `SEOUL_API_KEY`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`. 키 누락 시 `AGENT_MODE=template` 고정 문구로 자동 전환하고 화면에 표시한다.
+- 환경변수: `DATABASE_URL`, `DEMO_MODE=1`, `DATA_MODE=snapshot`, `AGENT_MODE=claude`, `TZ=Asia/Seoul`, `SEOUL_API_KEY`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `ANTHROPIC_REWRITE_MODEL`(검증된 문구를 한 번 다듬는 호출에 쓸 모델, 비우면 `ANTHROPIC_MODEL`). 키 누락 시 `AGENT_MODE=template` 고정 문구로 자동 전환하고 화면에 표시한다.
 
 ```bash
 # 로컬 DB 기동 (프로젝트 루트)

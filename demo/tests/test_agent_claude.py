@@ -111,6 +111,34 @@ def test_A_02_one_call(monkeypatch, alternative, answer):
     model.bind_tools.assert_not_called()
 
 
+def test_A_02_rewrite_model_only_for_direct(monkeypatch):
+    main, fast = Mock(), Mock()
+    fast.ainvoke = AsyncMock(return_value=SimpleNamespace(text="국수집까지 8분이에요."))
+    monkeypatch.setattr(claude, "client", lambda: main)
+    monkeypatch.setattr(claude, "build", lambda name: fast if name == "fast-model" else None)
+    monkeypatch.setenv("ANTHROPIC_REWRITE_MODEL", "fast-model")
+    reply = Reply(text="국수집까지 8분이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
+    evidence = {"find_available_stores": ["국수집"], "get_crowd_status": "여유"}
+    assert asyncio.run(claude.render("따뜻한 국물 추천해 줘", reply, evidence)).fallback is False
+    fast.ainvoke.assert_awaited_once()
+    main.ainvoke.assert_not_called()
+    asyncio.run(claude.render("혼잡도와 가게 추천", reply, evidence))
+    main.bind_tools.assert_called_once()
+
+
+def test_A_02_tools_limited_to_asked_topics(monkeypatch):
+    model = Mock()
+    model.bind_tools.return_value.ainvoke = AsyncMock(return_value=SimpleNamespace(tool_calls=[]))
+    monkeypatch.setattr(claude, "client", lambda: model)
+    reply = Reply(text="성사 4곳이에요.", fallback=True, extracted_intent={}, facts=[], actions=[])
+    owner_tools = ("calculate_break_even", "simulate_pledge", "get_unmet_demand",
+                   "get_candidate_nights", "get_store_history", "get_weather_forecast")
+    evidence = dict.fromkeys(owner_tools, "x")
+    asyncio.run(claude.render("3곳으로 낮추고 알바 1명 쓰면? 지난번 한식 미충족은?", reply, evidence))
+    names = [t["name"] for t in model.bind_tools.call_args.args[0]]
+    assert names == ["calculate_break_even", "simulate_pledge", "get_unmet_demand"]
+
+
 def test_owner_questions():
     evidence = dict.fromkeys(claude.TOPICS)
     assert claude.needs_tools("3곳으로 낮추고 알바 1명 쓰면? 지난번 한식 미충족은?", evidence)

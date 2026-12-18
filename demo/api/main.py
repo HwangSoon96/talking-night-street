@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from agent.router import router as agent_router
 from api.ops.router import router as ops_router
 
+from agent.claude import warm
 from agent.events import worker
 from agent.operations import install
 from core.storage import Problem
@@ -17,9 +18,11 @@ from core.storage import Problem
 @asynccontextmanager
 async def lifespan(app):
     task = asyncio.create_task(worker()) if os.getenv("DATABASE_URL") else None
+    warming = asyncio.create_task(warm())
     try:
         yield
     finally:
+        warming.cancel()
         if task:
             task.cancel()
             with suppress(asyncio.CancelledError):
