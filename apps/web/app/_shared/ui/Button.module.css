@@ -9,6 +9,7 @@
   letter-spacing: -0.025em;
   line-height: 1.25;
   text-align: center;
+  white-space: nowrap;
   transition: scale 0.15s ease-out;
 }
 
@@ -40,11 +41,16 @@
 }
 
 .row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 9px;
 }
 
-.wideLast {
-  grid-template-columns: 1fr 1.7fr;
+.row > * {
+  flex: 1 1 auto;
+  width: auto;
+}
+
+.wideLast > :last-child {
+  flex-grow: 1.7;
 }

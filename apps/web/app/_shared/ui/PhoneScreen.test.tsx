@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSession } from "@/app/_shared/session/store";
@@ -28,9 +28,21 @@ describe("PhoneScreen", () => {
         <p>안내</p>
       </PhoneScreen>,
     );
-    await userEvent.click(screen.getByRole("button", { name: "밝은 화면으로 바꾸기" }));
+    const toggle = screen.getByRole("button", { name: "밝게" });
+    expect(toggle).not.toHaveAttribute("aria-label");
+    expect(toggle).not.toHaveAttribute("aria-pressed");
+    await userEvent.click(toggle);
     expect(useSession.getState().light).toBe(true);
-    expect(screen.getByRole("button", { name: "어두운 화면으로 바꾸기" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "어둡게" })).toBeInTheDocument();
+  });
+
+  it("날씨와 시각 줄은 banner 랜드마크 안에 있다", () => {
+    render(
+      <PhoneScreen time="night" weather="sun" now={NIGHT} label="화면">
+        <p>안내</p>
+      </PhoneScreen>,
+    );
+    expect(within(screen.getByRole("banner")).getByText("11시 31분")).toBeInTheDocument();
   });
 
   it("낮에는 밝게 보기 버튼이 없다", () => {
@@ -39,7 +51,7 @@ describe("PhoneScreen", () => {
         <p>안내</p>
       </PhoneScreen>,
     );
-    expect(screen.queryByRole("button", { name: /화면으로 바꾸기/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /밝게|어둡게/ })).not.toBeInTheDocument();
   });
 
   it("actions, dock, map을 각자 자리에 놓는다", () => {

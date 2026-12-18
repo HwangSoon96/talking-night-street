@@ -29,8 +29,8 @@ export function ShopRow({
       <button type="button" className={styles.row} onClick={onSelect}>
         <ShopWindow kind={item.kind} lit={!leaving} labelled={false} />
         <span className={styles.main}>
-          <b>
-            {item.name}
+          <b className={styles.name}>
+            <span>{item.name}</span>
             {item.dalbit_voucher ? <span className={styles.gift}>상품권</span> : null}
           </b>
           {item.perk}

@@ -46,8 +46,20 @@
   line-height: 1.4;
 }
 
+.name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.name > span:first-child {
+  min-width: 0;
+}
+
 .end {
+  flex: none;
   text-align: right;
+  white-space: nowrap;
 }
 
 .end b {
@@ -63,9 +75,9 @@
 }
 
 .gift {
-  display: inline-block;
-  margin-left: 6px;
+  flex: none;
   padding: 0 6px;
+  white-space: nowrap;
   border-radius: 7px;
   font-size: 16px;
   font-weight: 600;
@@ -79,4 +91,27 @@
   padding-left: 65px;
   font-size: 16px;
   font-weight: 600;
+}
+
+@media (max-width: 389px) {
+  .row {
+    gap: 8px;
+  }
+
+  .chevron {
+    display: none;
+  }
+
+  .main b {
+    font-size: 17px;
+  }
+
+  .gift {
+    padding: 0 4px;
+    font-size: 14px;
+  }
+
+  .end b {
+    font-size: 16px;
+  }
 }

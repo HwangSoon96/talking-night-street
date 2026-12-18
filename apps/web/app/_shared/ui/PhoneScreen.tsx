@@ -28,12 +28,7 @@ function LightToggle() {
   const light = useSession((state) => state.light);
   const toggleLight = useSession((state) => state.toggleLight);
   return (
-    <button
-      type="button"
-      className={`${glass.glass} ${styles.pill}`}
-      aria-label={light ? "어두운 화면으로 바꾸기" : "밝은 화면으로 바꾸기"}
-      onClick={toggleLight}
-    >
+    <button type="button" className={`${glass.glass} ${styles.pill}`} onClick={toggleLight}>
       <Icon name={light ? "달" : "해"} />
       {light ? "어둡게" : "밝게"}
     </button>
@@ -95,7 +90,7 @@ export function PhoneScreen({
           <i />
         </div>
         {map ? <div className={styles.map}>{map}</div> : null}
-        <div className={styles.top}>
+        <header className={styles.top}>
           <span className={styles.weather}>
             <Icon name={weatherIcon(time, weather)} />
             {WEATHER_WORDS[weather]}
@@ -105,7 +100,7 @@ export function PhoneScreen({
             {time === "night" ? <LightToggle /> : null}
             {actions}
           </div>
-        </div>
+        </header>
         <main aria-label={label} className={styles.body}>
           <AnimatePresence mode="wait" initial={false}>
             <m.div
