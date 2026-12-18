@@ -14,7 +14,7 @@ def test_chat_is_limited_per_ip_and_recovers():
 
 
 def test_total_ai_cap(monkeypatch):
-    monkeypatch.setattr(limits, "TOTAL_AI_PER_HOUR", 3)
+    monkeypatch.setitem(limits.TOTALS, "ai", 3)
     assert [limits.blocked("/api/agent/chat", f"9.9.9.{i}", 0) for i in range(4)] == [False, False, False, True]
 
 
@@ -29,3 +29,23 @@ def test_rate_limited_response_keeps_cors(monkeypatch):
     res = TestClient(app).post("/api/agent/chat", json={}, headers={"Origin": "http://localhost:3000"})
     assert res.status_code == 429 and res.json()["code"] == "RATE_LIMITED"
     assert res.headers.get("access-control-allow-origin") == "http://localhost:3000"
+
+
+def test_space_creation_has_total_cap(monkeypatch):
+    monkeypatch.setitem(limits.TOTALS, "space", 2)
+    assert [limits.blocked("/api/demo/spaces", f"8.8.8.{i}", 0) for i in range(3)] == [False, False, True]
+
+
+def test_many_keys_never_reset_existing_limits(monkeypatch):
+    monkeypatch.setattr(limits, "MAX_KEYS", 3)
+    assert not any(limits.blocked("/api/agent/chat", "1.1.1.1", 0) for _ in range(12))
+    limits.blocked("/api/agent/chat", "2.2.2.2", 0)
+    limits.blocked("/api/agent/chat", "3.3.3.3", 0)
+    assert limits.blocked("/api/agent/chat", "4.4.4.4", 1)
+    assert limits.blocked("/api/agent/chat", "1.1.1.1", 1)
+
+
+def test_ip_is_last_forwarded_hop():
+    from types import SimpleNamespace
+    request = SimpleNamespace(headers={"x-forwarded-for": "6.6.6.6, 203.0.113.9"}, client=SimpleNamespace(host="10.0.0.1"))
+    assert limits.client_ip(request) == "203.0.113.9"
