@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>말하는 밤골목</title>
+<style>
+@page{size:1280px 720px;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo",sans-serif;word-break:keep-all;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.slide{position:relative;width:1280px;height:720px;overflow:hidden;break-after:page;color:var(--ink)}
+.slide:last-child{break-after:auto}
+.light{--ink:#10192B;--sub:#26334f;--line:rgb(16 25 43/.2);--card:rgb(255 255 255/.62)}
+.dark{--ink:#fff;--sub:#d3dbf5;--line:rgb(255 255 255/.28);--card:rgb(5 10 30/.35)}
+h1{position:absolute;left:72px;top:124px;font-size:54px;font-weight:750;letter-spacing:-.035em;line-height:1.22}
+.lead{font-size:23px;line-height:1.55;color:var(--sub)}
+.slide>.lead{position:absolute;left:72px}
+.brand{position:absolute;left:72px;top:50px;display:flex;align-items:center;gap:12px;font-size:22px;font-weight:650;letter-spacing:-.02em}
+.brand svg{width:34px;height:34px}
+.note{position:absolute;left:72px;right:72px;bottom:32px;font-size:14px;line-height:1.5;color:var(--sub)}
+.clock{position:absolute;right:72px;top:50px;width:300px}
+.clock .bar{position:relative;height:10px;display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.clock u{border-radius:5px;border:1px solid rgb(255 255 255/.7);background:#6FB4F2}.clock u:nth-child(2){background:#F39C86}.clock u:nth-child(3){background:#0B1A4A}.clock u:nth-child(4){background:#D9D5F7}
+.clock i{position:absolute;top:-5px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:#fff;border:5px solid #10192B}
+.clock ol{display:grid;grid-template-columns:repeat(4,1fr);list-style:none;margin-top:11px;font-size:15px;color:var(--sub);text-align:center}
+.clock .now{font-weight:750;color:var(--ink)}
+.card{background:var(--card);border:1.5px solid rgb(255 255 255/.8);border-radius:28px;padding:26px 30px}
+.card svg{display:block;width:100%;overflow:visible}
+figcaption{font-size:21px;font-weight:700;letter-spacing:-.02em}
+.card small{display:block;font-size:16px;font-weight:450;color:var(--sub);letter-spacing:0;margin:4px 0 14px}
+svg text{font-family:inherit;fill:#10192B}
+.tick{font-size:17px;fill:#26334f}.lab{font-size:19px}.lab.strong,.val{font-weight:750}.val{font-size:22px}
+.grid{stroke:rgb(16 25 43/.16);stroke-width:1}.axis{stroke:#26334f;stroke-width:1.5}
+.phone{--w:291px;position:relative;flex:none;border-radius:calc(var(--w)*.15);width:var(--w);aspect-ratio:362/790;box-shadow:0 0 0 8px #0b0b0e,0 0 0 10px #8fa0dc}
+.phone img{display:block;width:100%;height:100%;border-radius:inherit}
+.cover h1{top:120px;font-size:80px}
+.cover .team{position:absolute;right:72px;top:54px;font-size:18px;color:#fff}
+.cover .lead{top:336px;font-size:25px}
+.cover .road{position:absolute;left:0;top:462px;width:1280px}
+.cover .lit{position:absolute;left:920px;top:296px;width:180px;height:180px}
+.lit,.sign{border-radius:34px;border:1.5px solid #ffd27a;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;color:#fff;background:radial-gradient(circle at 50% 22%,rgb(255 210 122/.55),rgb(255 210 122/.12) 78%)}
+.lit svg,.sign svg{width:60px;height:60px;margin-bottom:10px;color:#ffd27a}
+.lit b,.sign b{font-size:23px}
+.moments{list-style:none}.moments li{position:absolute;top:560px;font-size:20px;white-space:nowrap}
+.moments b{display:block;font-size:26px;margin-bottom:4px}.moments li:last-child{color:#fff}
+.cover .note{right:auto}
+.split .lead{top:330px;width:440px}
+.big{position:absolute;left:72px;top:276px;font-size:24px}.big b{font-size:36px;letter-spacing:-.02em}
+.sales .lead{top:356px}
+.split .card{position:absolute;right:72px;top:136px;width:640px}
+.split h1{font-size:46px;top:196px}.split.sales h1{top:146px}
+.two .cards{position:absolute;left:72px;right:72px;top:216px;display:grid;grid-template-columns:1.45fr 1fr;gap:24px}
+.two .card{height:340px}.two .lead{top:580px;right:72px;font-size:21px}
+.pledge h1{font-size:46px}.pledge .lead{top:250px;width:640px}
+.pledge .card{position:absolute;left:72px;top:344px;width:640px;padding:22px 30px 16px}.pledge .card svg{width:540px}
+.pledge .phone{position:absolute;right:130px;top:122px;--w:258px}
+.pledge .note{width:640px}
+.way h1{top:140px;font-size:58px}.way .lead{top:304px;width:600px}
+.way .phone{position:absolute;right:130px;top:122px;--w:258px}
+.time{position:absolute;left:72px;top:440px;width:640px;height:150px}
+.time i{position:absolute;top:70px;height:12px}
+.time .walkbar{left:0;width:84px;background:#8db0ff;border-radius:6px 0 0 6px}
+.time .open{left:86px;width:554px;background:#ffd27a;border-radius:0 6px 6px 0}
+.time p{position:absolute;white-space:nowrap;font-size:19px;color:var(--sub)}
+.time p b{font-size:32px;color:#fff;letter-spacing:-.02em;margin-right:8px}
+.next h1{top:140px;font-size:58px}
+.steps{position:absolute;left:72px;top:330px;width:470px;list-style:none;display:grid;gap:24px}
+.steps li{display:grid;grid-template-columns:104px 1fr;font-size:24px;line-height:1.45}.steps span{color:var(--sub)}
+.pair{position:absolute;right:72px;top:40px;display:flex;align-items:center;gap:74px}
+.pair figure{display:grid;gap:20px;justify-items:center}.pair .phone{--w:264px}
+.hop{position:absolute;left:50%;top:50%;width:38px;transform:translate(-50%,0)}
+.next .note{width:480px;right:auto}
+.ai h1{font-size:52px}
+.flow{position:absolute;left:72px;right:72px;top:290px;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;list-style:none}
+.flow li{position:relative;height:218px;padding:24px;border-radius:24px;border:1.5px solid var(--line);background:rgb(255 255 255/.07)}
+.flow .code{background:#fff;color:#10192B}
+.flow em{font-style:normal;font-size:16px;opacity:.85}.flow b{display:block;font-size:28px;margin:4px 0 12px;letter-spacing:-.02em}.flow p{font-size:18px;line-height:1.5}
+.ai .lead{top:540px;right:72px;font-size:21px}
+.report h1{font-size:46px}.report .lead{left:auto;right:72px;top:146px;width:480px;font-size:20px}
+.sheet{position:absolute;left:200px;top:244px;width:880px;border-radius:26px}
+.plan h1{font-size:46px}
+table{border-collapse:collapse;text-align:left}th,td{border-bottom:1px solid var(--line);vertical-align:top}thead th{font-weight:500;color:var(--sub)}
+.plan table{position:absolute;left:72px;top:276px;width:720px;font-size:22px}.plan th,.plan td{padding:25px 16px 25px 0;line-height:1.4}.plan thead th{font-size:16px;padding:0 0 8px}.plan tbody th{width:150px}.plan td:last-child{width:210px;font-weight:650}
+.pilot{position:absolute;right:72px;top:276px;width:360px;padding:34px 30px;border-radius:28px;background:#10192B;color:#fff}
+.pilot b{font-size:24px;line-height:1.35;display:block;letter-spacing:-.02em}.pilot ul{list-style:none;margin-top:18px;display:grid;gap:20px;font-size:20px;line-height:1.45}
+.end h1{font-size:80px;top:120px}
+.lane{position:absolute;left:72px;right:72px;top:420px;display:grid;grid-template-columns:repeat(4,1fr);list-style:none}
+.sign{justify-self:center;width:176px;height:176px}
+.src h1{font-size:40px;top:104px}.src table{position:absolute;left:72px;top:176px;width:1136px;font-size:17px}.src td,.src th{padding:15px 20px 15px 0;line-height:1.45}.src td:first-child{width:270px;font-weight:650}.src thead th{font-size:15px}
+</style></head><body>
+<section class="slide light cover" style="background:linear-gradient(97deg,#6FB4F2 0,#A9D3F7 20%,#FFE3B8 40%,#FFC08E 49%,#F39C86 57%,#8B6AA6 65%,#2A3179 73%,#0B1A4A 88%)"><div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>말하는 밤골목</div><p class="team">팀 킴초이죽순</p>
+<h1>한 가게가 놓친 손님을<br>골목이 이어받습니다</h1>
+<p class="lead">야장에서 자리를 못 찾은 손님을 걸어서 8분,<br>지금 주문할 수 있는 화양사거리 가게로 잇습니다.</p>
+<div class="lit"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,120a96,96,0,0,1-56,87.3V216a8,8,0,0,1-8,8H96a8,8,0,0,1-8-8v-8.7A96,96,0,0,1,32,120Z" opacity="0.32"/><path d="M232,120a104.35,104.35,0,0,1-56,92.28V216a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-3.72A104.35,104.35,0,0,1,24,120a8,8,0,0,1,8-8H224A8,8,0,0,1,232,120Zm-16.37,8H40.37a88.29,88.29,0,0,0,51,72A8,8,0,0,1,96,207.29V216h64v-8.71a8,8,0,0,1,4.66-7.27A88.29,88.29,0,0,0,215.63,128Z"/><path d="M44 88 204 60M52 48 204 24" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg><b>밤골국수</b><span>켜짐</span></div>
+<svg class="road" viewBox="0 0 1280 160" fill="none" aria-hidden="true"><defs><linearGradient id="r1" gradientUnits="userSpaceOnUse" x1="0" x2="1010" y1="0" y2="0"><stop stop-color="#274690"/><stop offset=".55" stop-color="#274690"/><stop offset=".78" stop-color="#fff"/><stop offset="1" stop-color="#ffd27a"/></linearGradient></defs><path d="M-10 92C60 92 60 60 90 60S300 120 470 60S800 10 1010 60" stroke="url(#r1)" stroke-width="10" stroke-linecap="round"/><circle cx="90" cy="60" r="13" fill="#fff" stroke="#274690" stroke-width="6"/><circle cx="470" cy="60" r="13" fill="#fff" stroke="#274690" stroke-width="6"/><circle cx="1010" cy="60" r="15" fill="#ffd27a" stroke="#10192b" stroke-width="5"/></svg>
+<ol class="moments"><li style="left:72px"><b>낮</b>자료로 함께 열 밤을 고르고</li><li style="left:452px"><b>저녁</b>사장님들이 조건을 걸어 약속하고</li><li style="left:986px"><b>밤</b>놓친 손님을 옆집이 받습니다</li></ol>
+<p class="note">2026 서울 야간경제 활성화 해커톤, 01 골목 연결. 가게 이름은 시연용 가상 자료예요.</p></section>
+<section class="slide light split sales" style="background:linear-gradient(170deg,#6FB4F2,#A9D3F7 50%,#E6F2FB)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>문제</div><div class="clock" aria-label="낮"><div class="bar"><u></u><u></u><u></u><u></u><i style="left:8%"></i></div><ol><li class="now">낮</li><li>저녁</li><li>밤</li><li>다음 날</li></ol></div>
+<h1>화양사거리 밤 매출이<br>4년 사이 37% 줄었습니다</h1><p class="big"><b>7.80억</b>에서 <b>4.95억 원</b>으로</p>
+<p class="lead">2023년에서 2024년 사이 건대입구역은 그대로였는데, 걸어서 8분 거리인 이 골목은 34% 떨어졌습니다.</p>
+<figure class="card"><figcaption>밤 9시~자정 외식 매출<small>2022년 2분기 = 100, 해마다 2분기</small></figcaption><svg viewBox="0 0 760 390" role="img" aria-label="2022년 2분기를 100으로 본 밤 매출. 화양사거리 63, 건대입구역 70">
+<line x1="56" x2="584" y1="342" y2="342" class="grid"/><text x="40" y="348" text-anchor="end" class="tick">50</text><line x1="56" x2="584" y1="212" y2="212" class="grid"/><text x="40" y="218" text-anchor="end" class="tick">75</text><line x1="56" x2="584" y1="82" y2="82" class="grid"/><text x="40" y="88" text-anchor="end" class="tick">100</text>
+<text x="56" y="378" text-anchor="middle" class="tick">2022</text><text x="188" y="378" text-anchor="middle" class="tick">2023</text><text x="320" y="378" text-anchor="middle" class="tick">2024</text><text x="452" y="378" text-anchor="middle" class="tick">2025</text><text x="584" y="378" text-anchor="middle" class="tick">2026</text>
+<polyline points="56,82.0 188,157.8 320,156.3 452,230.9 584,237.7" fill="none" stroke="#6b7a94" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="56" cy="82.0" r="6" fill="#6b7a94" stroke="#f3f8fd" stroke-width="2"/><circle cx="188" cy="157.8" r="6" fill="#6b7a94" stroke="#f3f8fd" stroke-width="2"/><circle cx="320" cy="156.3" r="6" fill="#6b7a94" stroke="#f3f8fd" stroke-width="2"/><circle cx="452" cy="230.9" r="6" fill="#6b7a94" stroke="#f3f8fd" stroke-width="2"/><circle cx="584" cy="237.7" r="6" fill="#6b7a94" stroke="#f3f8fd" stroke-width="2"/><polyline points="56,82.0 188,80.0 320,258.7 452,265.3 584,272.0" fill="none" stroke="#274690" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="56" cy="82.0" r="6" fill="#274690" stroke="#f3f8fd" stroke-width="2"/><circle cx="188" cy="80.0" r="6" fill="#274690" stroke="#f3f8fd" stroke-width="2"/><circle cx="320" cy="258.7" r="6" fill="#274690" stroke="#f3f8fd" stroke-width="2"/><circle cx="452" cy="265.3" r="6" fill="#274690" stroke="#f3f8fd" stroke-width="2"/><circle cx="584" cy="272.0" r="6" fill="#274690" stroke="#f3f8fd" stroke-width="2"/>
+<text x="606" y="235.69985569985576" class="lab">건대입구역 70</text><text x="606" y="290" class="lab strong">화양사거리 63</text></svg></figure>
+<p class="note">서울 열린데이터광장 추정매출-상권(OA-15572), 외식 10개 업종, 팀 계산. 금액은 2분기 석 달 합계</p></section>
+<section class="slide light two" style="background:linear-gradient(170deg,#6FB4F2,#cfe3f5 50%,#FFE3B8)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>문제</div><div class="clock" aria-label="낮"><div class="bar"><u></u><u></u><u></u><u></u><i style="left:20%"></i></div><ol><li class="now">낮</li><li>저녁</li><li>밤</li><li>다음 날</li></ol></div>
+<h1>가게는 남아 있는데 밤 결제가 줄었습니다</h1>
+<div class="cards"><figure class="card"><figcaption>밤 매출을 나눠 보면<small>2022년 → 2026년 2분기 변화</small></figcaption><svg viewBox="0 0 640 250" role="img" aria-label="점포 수 +5.7%, 점포당 밤 결제 건수 −41.8%, 결제 1건 금액 +3.1%"><text x="0" y="44" class="lab">점포 수</text><path d="M540 24h21.10192307692308q4 0 4 4v16q0 4-4 4h-21.10192307692308z" fill="#6b7a94"/><text x="577.1019230769231" y="45"  class="val">+5.7%</text><text x="0" y="128" class="lab">점포당 밤 결제 건수</text><path d="M540 108h-180.08076923076922q-4 0-4 4v16q0 4 4 4h180.08076923076922z" fill="#C8402F"/><text x="343.9192307692308" y="129" text-anchor="end" class="val">−41.8%</text><text x="0" y="212" class="lab">결제 1건 금액</text><path d="M540 192h9.651923076923078q4 0 4 4v16q0 4-4 4h-9.651923076923078z" fill="#6b7a94"/><text x="565.651923076923" y="213"  class="val">+3.1%</text><line x1="540" x2="540" y1="10" y2="242" class="axis"/></svg></figure>
+<figure class="card"><figcaption>저녁과 밤의 결제 건수<small>저녁 5~9시, 밤 9시~자정</small></figcaption><svg viewBox="0 0 440 170" role="img" aria-label="결제 건수 변화. 저녁 +13.4%, 밤 −38.5%"><text x="0" y="44" class="lab">저녁</text><path d="M290 24h54.90943396226415q4 0 4 4v16q0 4-4 4h-54.90943396226415z" fill="#6b7a94"/><text x="360.90943396226413" y="45"  class="val">+13.4%</text><text x="0" y="128" class="lab">밤</text><path d="M290 108h-165.25471698113208q-4 0-4 4v16q0 4 4 4h165.25471698113208z" fill="#C8402F"/><text x="108.74528301886792" y="129" text-anchor="end" class="val">−38.5%</text><line x1="290" x2="290" y1="10" y2="158" class="axis"/></svg></figure></div>
+<p class="lead">함께 열 가게는 123곳에서 130곳으로 늘었습니다. 일찍 닫아서인지 손님이 줄어서인지는 이 자료로 알 수 없어, 시범에서 확인하겠습니다.</p>
+<p class="note">서울 열린데이터광장 추정매출-상권(OA-15572), 점포-상권(OA-15577), 팀 계산</p></section>
+<section class="slide light split" style="background:linear-gradient(170deg,#b9c4ea,#f6d3bd 50%,#FFC08E)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>함께 열 밤 고르기</div><div class="clock" aria-label="저녁"><div class="bar"><u></u><u></u><u></u><u></u><i style="left:30%"></i></div><ol><li>낮</li><li class="now">저녁</li><li>밤</li><li>다음 날</li></ol></div>
+<h1>매일이 아니라<br>금·토 밤에만 엽니다</h1>
+<p class="lead">밤 지하철 승차가 요일 평균의 1.1배를 넘는 날만 후보로 올립니다. 화양동에서는 금요일과 토요일입니다.</p>
+<figure class="card"><figcaption>화양동 밤 9시~자정 지하철 승차<small>전체 요일 평균 = 1</small></figcaption><svg viewBox="0 0 720 390" role="img" aria-label="요일별 밤 승차 배수. 금 1.25배, 토 1.24배, 나머지는 1.06배 이하">
+<path d="M40 330v-187.35999999999999q0-4 4-4h32q4 0 4 4v187.35999999999999z" fill="#6b7a94"/><text x="60" y="360" text-anchor="middle" class="lab">월</text><text x="60" y="162.64000000000001" text-anchor="middle" style="font-size:16px;fill:#fff">0.83</text><path d="M128 330v-204.38q0-4 4-4h32q4 0 4 4v204.38z" fill="#6b7a94"/><text x="148" y="360" text-anchor="middle" class="lab">화</text><text x="148" y="145.62" text-anchor="middle" style="font-size:16px;fill:#fff">0.91</text><path d="M216 330v-219.79q0-4 4-4h32q4 0 4 4v219.79z" fill="#6b7a94"/><text x="236" y="360" text-anchor="middle" class="lab">수</text><text x="236" y="130.21" text-anchor="middle" style="font-size:16px;fill:#fff">0.97</text><path d="M304 330v-238.64999999999998q0-4 4-4h32q4 0 4 4v238.64999999999998z" fill="#6b7a94"/><text x="324" y="360" text-anchor="middle" class="lab">목</text><text x="324" y="111.35000000000002" text-anchor="middle" style="font-size:16px;fill:#fff">1.06</text><path d="M392 330v-282.81q0-4 4-4h32q4 0 4 4v282.81z" fill="#274690"/><text x="412" y="360" text-anchor="middle" class="lab strong">금</text><text x="412" y="31.189999999999998" text-anchor="middle" class="val">1.25</text><path d="M480 330v-280.28q0-4 4-4h32q4 0 4 4v280.28z" fill="#274690"/><text x="500" y="360" text-anchor="middle" class="lab strong">토</text><text x="500" y="33.72000000000003" text-anchor="middle" class="val">1.24</text><path d="M568 330v-168.5q0-4 4-4h32q4 0 4 4v168.5z" fill="#6b7a94"/><text x="588" y="360" text-anchor="middle" class="lab">일</text><text x="588" y="181.5" text-anchor="middle" style="font-size:16px;fill:#fff">0.75</text>
+<line x1="20" x2="640" y1="330" y2="330" class="axis"/><line x1="20" x2="640" y1="76.99999999999997" y2="76.99999999999997" stroke="#10192B" stroke-width="1.5" stroke-dasharray="6 4"/><text x="648" y="82.99999999999997" class="tick">기준 1.1</text></svg></figure>
+<p class="note">서울 열린데이터광장 행정동별 지하철 총 승차 승객수(OA-21224), 2026년 11월 29일까지 8주, 팀 계산. 승차 수이며 식당 손님 수가 아닙니다.</p></section>
+<section class="slide light pledge" style="background:linear-gradient(170deg,#F39C86,#FFC08E 50%,#E3CBEA)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>사장님</div><div class="clock" aria-label="저녁"><div class="bar"><u></u><u></u><u></u><u></u><i style="left:44%"></i></div><ol><li>낮</li><li class="now">저녁</li><li>밤</li><li>다음 날</li></ol></div>
+<h1>혼자 열지 않습니다.<br>조건이 맞을 때만 함께 엽니다</h1>
+<p class="lead">“3집 이상이면 열게요”처럼 조건을 걸면, 한 집이 빠져도 괜찮을 만큼 모였을 때만 정해집니다.</p>
+<figure class="card"><figcaption>한식집이 2시간 더 열 때<small>직원 1명</small></figcaption><svg viewBox="0 0 560 190" role="img" aria-label="필요한 추가 매출 36,088원, 한식 밤 결제 1건 평균 약 67,000원">
+<text x="0" y="22" class="lab">2시간 더 열 때 더 팔아야 하는 금액</text><path d="M0 38h211.51507912809794q4 0 4 4v16q0 4-4 4H0z" fill="#6b7a94"/><text x="229.51507912809794" y="58" class="val">3만 6천 원</text><text x="0" y="118" class="lab">화양사거리 한식 밤 결제 1건 평균</text><path d="M0 134h396q4 0 4 4v16q0 4-4 4H0z" fill="#274690"/><text x="414" y="154" class="val">6만 7천 원</text></svg></figure>
+<div class="phone" style=""><img src="owner-dusk.jpg" alt="지난 금요일 밤에 4팀을 돌려보냈다고 알리고 3집 조건을 권하는 사장님 화면"></div>
+<p class="note">시급 10,700원, 재료비 40.7% 기준. 카드 수수료와 공과금은 빠져 있고, 결제가 늘어난다는 보장은 아닙니다.</p></section>
+<section class="slide dark way" style="background:linear-gradient(170deg,#0B1A4A,#172966 50%,#1C2F73)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>손님</div><div class="clock" aria-label="밤"><div class="bar"><u></u><u></u><u></u><u></u><i style="left:60%"></i></div><ol><li>낮</li><li>저녁</li><li class="now">밤</li><li>다음 날</li></ol></div>
+<h1>지금 출발해도<br>주문되는 집만 안내해요</h1>
+<p class="lead">걷는 시간을 더해 도착 시각을 구하고, 가게마다 다른 마지막 주문 시각과 비교해요.</p>
+<div class="time"><i class="walkbar"></i><i class="open"></i><p style="left:0;top:96px"><b>10:30</b>출발</p><p style="left:85px;top:16px"><b>10:38</b>도착</p><p style="right:0;top:96px"><b>11:30</b>마지막 주문</p><p style="right:0;top:30px;color:#ffd27a">도착 뒤 주문할 수 있는 시간 52분</p></div>
+<div class="phone" style=""><img src="guest-route.jpg" alt="달밤한식당까지 걸어서 8분, 570m, 10시 38분 도착을 안내하는 손님 화면"></div>
+<p class="note">가게 이름, 위치, 영업 상태는 시연용 가상 자료예요. 지도: 카카오맵, © OpenStreetMap contributors</p></section>
+<section class="slide dark next" style="background:linear-gradient(170deg,#0B1A4A,#172966 50%,#1C2F73)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>골목 연결</div>
+<h1>만석이 되면<br>다음 집을 권해요</h1>
+<ol class="steps"><li><b>사장님</b><span>“만석이에요”를 한 번 눌러요</span></li><li><b>골목</b><span>지금 주문할 수 있는 집을 찾아요</span></li><li><b>손님</b><span>밤골국수로 갈지 직접 골라요</span></li></ol>
+<div class="pair"><figure><figcaption>달밤한식당 사장님</figcaption><div class="phone" style=""><img src="owner-full.jpg" alt="간판을 만석으로 끈 사장님 화면"></div></figure><svg class="hop" viewBox="0 0 54 40" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h44M34 6l14 14-14 14"/></svg><figure><figcaption>가고 있던 손님</figcaption><div class="phone" style=""><img src="guest-next.jpg" alt="달밤한식당이 만석이라 밤골국수를 권하는 손님 화면"></div></figure></div>
+<p class="note">가게 이름, 위치, 영업 상태는 시연용 가상 자료예요. 지도: 카카오맵, © OpenStreetMap contributors</p></section>
+<section class="slide dark ai" style="background:linear-gradient(170deg,#08122e,#0B1A4A 50%,#13245e)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>골목이 말하는 법</div><div class="clock" aria-label="밤"><div class="bar"><u></u><u></u><u></u><u></u><i style="left:70%"></i></div><ol><li>낮</li><li>저녁</li><li class="now">밤</li><li>다음 날</li></ol></div>
+<h1>말은 AI가 다듬고,<br>숫자는 코드가 정합니다</h1>
+<ol class="flow"><li><em>규칙, Claude</em><b>알아듣기</b><p>“따뜻한 국물, 분식은 별로”에서 찾는 것과 싫은 것을 기억해요</p></li><li class="code"><em>Python</em><b>계산하기</b><p>비용, 도착 시각, 주문할 수 있는 집을 가게 기록과 공공데이터로 구해요</p></li><li><em>Claude</em><b>말하기</b><p>계산한 값만 받아 짧은 문장으로 설명해요</p></li><li class="code"><em>Python</em><b>대조하기</b><p>기록에 없는 숫자나 가게 이름이 나오면 그 문장을 버려요</p></li></ol>
+<p class="lead">AI가 늦거나 멈추면 정해 둔 문장으로 이어집니다. 영업을 바꾸는 일은 사장님이 버튼을 눌러야만 기록됩니다.</p>
+<p class="note">LangGraph로 사장님용과 손님용 에이전트를 나눴고, 서울 공공데이터 10종을 모아 두고 씁니다.</p></section>
+<section class="slide light report" style="background:linear-gradient(170deg,#BFC6F5,#D9D5F7 50%,#FFE3B8)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>상인회</div><div class="clock" aria-label="다음 날"><div class="bar"><u></u><u></u><u></u><u></u><i style="left:80%"></i></div><ol><li>낮</li><li>저녁</li><li>밤</li><li class="now">다음 날</li></ol></div>
+<h1>다음 날, 이어진 손님이<br>기록으로 남습니다</h1>
+<p class="lead">어느 집이 언제 찼고 손님이 어디로 갔는지 봅니다. 가게별 매출은 보이지 않습니다.</p>
+<img class="sheet" src="office-night.jpg" alt="밤 10시부터 자정까지 네 가게의 주문 가능 시간과, 달밤한식당이 놓친 손님을 밤골국수가 이어받은 기록">
+<p class="note">가게와 손님 수는 시연용 가상 자료예요. 도착은 가게 QR로 확인하며 결제 여부는 알 수 없습니다.</p></section>
+<section class="slide light plan" style="background:linear-gradient(170deg,#94c7f6,#bfdef9 50%,#ecf5fc)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>확산</div><div class="clock" aria-label="다음 날"><div class="bar"><u></u><u></u><u></u><u></u><i style="left:92%"></i></div><ol><li>낮</li><li>저녁</li><li>밤</li><li class="now">다음 날</li></ol></div>
+<h1>가게와 손님은 무료,<br>상인회와 자치구가 함께 씁니다</h1>
+<table><thead><tr><th></th><th>얻는 것</th><th>비용</th></tr></thead><tbody><tr><th>사장님</th><td>함께 열 밤과 비용 계산, 놓친 손님 기록</td><td>무료</td></tr><tr><th>손님</th><td>지금 주문할 수 있는 집과 가는 길</td><td>무료</td></tr><tr><th>상인회, 자치구</th><td>참여 명단, 손님 안내, 다음 날 보고서</td><td>연 100만~300만 원 (가정)</td></tr></tbody></table>
+<div class="pilot"><b>네 번의 밤으로 먼저 확인합니다</b><ul><li>약속한 가게가 실제로 열었는가</li><li>야장 손님이 골목까지 걸어왔는가</li><li>더 연 비용을 채웠는가</li></ul></div>
+<p class="note">이용료는 예선 견적 가정입니다. 시범 상권, 지도 서비스, 카드사와의 협력은 아직 정해지지 않았습니다.</p></section>
+<section class="slide dark end" style="background:linear-gradient(170deg,#0B1A4A,#172966 50%,#1C2F73)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>말하는 밤골목</div>
+<h1>다음 금요일 밤,<br>골목을 함께 켜겠습니다</h1><ul class="lane"><li class="sign"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M224,120a96,96,0,0,1-56,87.3V216a8,8,0,0,1-8,8H96a8,8,0,0,1-8-8v-8.7A96,96,0,0,1,32,120Z" opacity="0.32"/><path d="M232,120a104.35,104.35,0,0,1-56,92.28V216a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-3.72A104.35,104.35,0,0,1,24,120a8,8,0,0,1,8-8H224A8,8,0,0,1,232,120Zm-16.37,8H40.37a88.29,88.29,0,0,0,51,72A8,8,0,0,1,96,207.29V216h64v-8.71a8,8,0,0,1,4.66-7.27A88.29,88.29,0,0,0,215.63,128Z"/><path d="M44 88 204 60M52 48 204 24" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg><b>밤골국수</b><span>켜짐</span></li><li class="sign"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M168,168v56H88V168a8,8,0,0,1,8-8h64A8,8,0,0,1,168,168Z" opacity="0.32"/><path d="M231.53,146.57,175.68,50.66l-.11-.19a56,56,0,0,0-95.14,0l-.11.19L24.47,146.57A56,56,0,0,0,72.09,232H183.91a56,56,0,0,0,47.62-85.43ZM160,216H96V168h64Zm58.86-20.55A39.49,39.49,0,0,1,183.91,216H176V168a16,16,0,0,0-16-16H96a16,16,0,0,0-16,16v48H72.09a40,40,0,0,1-34-61.09,2,2,0,0,0,.11-.2l55.85-95.9a40,40,0,0,1,67.84,0l55.85,95.9a2,2,0,0,0,.11.2A39.5,39.5,0,0,1,218.85,195.45Z"/></svg><b>골목분식점</b><span>켜짐</span></li><li class="sign"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M208,88v48a88,88,0,0,1-51.3,80H83.3A88,88,0,0,1,32,136V88Z" opacity="0.32"/><path d="M80,56V24a8,8,0,0,1,16,0V56a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,120,64Zm32,0a8,8,0,0,0,8-8V24a8,8,0,0,0-16,0V56A8,8,0,0,0,152,64Zm96,56v8a40,40,0,0,1-37.51,39.91,96.59,96.59,0,0,1-27,40.09H208a8,8,0,0,1,0,16H32a8,8,0,0,1,0-16H56.54A96.3,96.3,0,0,1,24,136V88a8,8,0,0,1,8-8H208A40,40,0,0,1,248,120ZM200,96H40v40a80.27,80.27,0,0,0,45.12,72h69.76A80.27,80.27,0,0,0,200,136Zm32,24a24,24,0,0,0-16-22.62V136a95.78,95.78,0,0,1-1.2,15A24,24,0,0,0,232,128Z"/></svg><b>늦은밤카페</b><span>켜짐</span></li><li class="sign"><svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M216,80V184a24,24,0,0,1-24,24H64a24,24,0,0,1-24-24V80Z" opacity="0.32"/><path d="M88,48V16a8,8,0,0,1,16,0V48a8,8,0,0,1-16,0Zm40,8a8,8,0,0,0,8-8V16a8,8,0,0,0-16,0V48A8,8,0,0,0,128,56Zm32,0a8,8,0,0,0,8-8V16a8,8,0,0,0-16,0V48A8,8,0,0,0,160,56Zm92.8,46.4L224,124v60a32,32,0,0,1-32,32H64a32,32,0,0,1-32-32V124L3.2,102.4a8,8,0,0,1,9.6-12.8L32,104V80a8,8,0,0,1,8-8H216a8,8,0,0,1,8,8v24l19.2-14.4a8,8,0,0,1,9.6,12.8ZM208,88H48v96a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16Z"/></svg><b>달밤한식당</b><span>켜짐</span></li></ul>
+<p class="note">팀 킴초이죽순. 가게 이름은 시연용 가상 자료예요.</p></section>
+<section class="slide light src" style="background:linear-gradient(170deg,#F1F4F8,#F1F4F8 50%,#F1F4F8)">
+<div class="brand"><svg viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linejoin="round" aria-hidden="true"><path d="M68 40h120a36 36 0 0136 36v76a36 36 0 01-36 36h-62l-42 34v-34H68a36 36 0 01-36-36V76a36 36 0 0136-36z"/><path d="M84 88h28v52H84zM144 88h28v52h-28z" fill="currentColor" stroke="none"/></svg>자료와 계산</div>
+<h1>발표에 쓴 자료</h1>
+<table><thead><tr><th>발표 내용</th><th>자료</th><th>기간</th><th>읽을 때 주의할 점</th></tr></thead><tbody>
+<tr><td>밤 매출 37% 감소, 결제 건수, 1건 6만 7천 원</td><td>서울시 상권분석서비스(추정매출-상권)<br><span style="white-space:nowrap">OA-15572</span></td><td>2022~2026년 각 2분기</td><td>카드 자료로 추정한 값. 건대도 30%, 서울 골목상권도 15% 감소</td></tr>
+<tr><td>점포 123곳 → 130곳</td><td>서울시 상권분석서비스(점포-상권)<br><span style="white-space:nowrap">OA-15577</span></td><td>2022, 2026년 2분기</td><td>외식 10개 업종</td></tr>
+<tr><td>금 1.25배, 토 1.24배</td><td>행정동별 지하철 총 승차 승객수<br><span style="white-space:nowrap">OA-21224</span></td><td>2026년 11월 29일까지 8주</td><td>집에 가는 승객도 포함. 금요일은 다른 동도 비슷함</td></tr>
+<tr><td>필요한 추가 매출 36,088원</td><td>10,700원 × 2시간 ÷ (1 − 0.407)</td><td>2027년 최저임금, 2024년 재료비</td><td>밤 10시 이후 가산 수당은 넣지 않음</td></tr>
+<tr><td>가게, 손님, 매출, 혼잡 화면</td><td>시연용 가상 자료</td><td>2026년 12월 25일로 가정</td><td>실제 운영 결과가 아님</td></tr></tbody></table>
+<p class="note">자료: 서울 열린데이터광장, 팀 계산. 지도: 카카오맵, © OpenStreetMap contributors. 재료비: 세계일보 2026-09-14 보도(농식품부 조사 인용)</p></section>
+</body></html>
