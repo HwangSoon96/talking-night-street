@@ -1,172 +1,109 @@
-.door {
-  display: flex;
-  flex-direction: column;
-  min-height: calc(100dvh - 120px);
-  padding-bottom: 12px;
-}
-
-.small {
-  margin: 10px 8px 0;
-  font-size: 15px;
+.stage {
+  display: contents;
 }
 
 .talk {
-  margin-top: auto;
-  padding: 28px 0 0;
+  margin: auto 0 0;
+  padding: 14px 8px 0;
 }
 
 .talk:focus {
   outline: none;
 }
 
-.speaks {
-  padding: 0 8px;
+.mine > p {
+  margin: 0 0 20px auto;
 }
 
-.mark {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  border-radius: 19px;
-  background: var(--glass);
-  box-shadow: inset 0 0 0 1px var(--rim);
-  color: var(--cardInk);
-  animation: appear 0.35s ease-out both;
-  animation-delay: var(--lead);
+.wait {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 46px;
 }
 
-.mark svg {
-  width: 56%;
-  height: 56%;
+.wait p {
+  font-size: 18px;
+  font-weight: 600;
 }
 
-.title {
-  padding-top: 14px;
-  font-size: 30px;
+.sp {
+  position: relative;
+}
+
+.first .markSlot > span {
+  transition-delay: 0.65s;
+}
+
+.ttl {
+  padding: 14px 0 0;
+  font-size: 31px;
   font-weight: 700;
   letter-spacing: -0.035em;
   line-height: 1.28;
 }
 
-.sub {
+.u {
   margin-top: 8px;
-  font-size: 18px;
+  font-size: 19px;
   font-weight: 500;
   line-height: 1.45;
   letter-spacing: -0.025em;
 }
 
-.question {
+.q1 {
   margin-top: 14px;
-  font-size: 22px;
+  font-size: 23px;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: -0.035em;
 }
 
-.word {
-  display: inline-block;
-  animation: rise 0.3s ease-out both;
-  animation-delay: calc(var(--lead) + 0.25s + var(--w) * 70ms);
-}
-
-.thinking {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 4px 8px 20px;
-  font-size: 18px;
-  font-weight: 600;
-}
-
-.dots {
-  display: inline-flex;
-  gap: 5px;
-}
-
-.dots i {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: currentColor;
-  animation: pulse 0.9s ease-in-out infinite;
-}
-
-.dots i:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.dots i:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-.replies {
-  display: grid;
-  justify-items: end;
-  gap: 8px;
-  margin-top: 22px;
-}
-
-.replies li {
+.choices,
+.choices li {
   display: contents;
 }
 
-.reply {
-  min-height: 52px;
-  max-width: 88%;
-  padding: 10px 20px;
-  border-radius: 26px 26px 8px 26px;
-  background: var(--btn);
-  color: var(--btnInk);
-  font-size: 18px;
-  font-weight: 650;
-  line-height: 1.35;
-  letter-spacing: -0.03em;
-  text-align: right;
-  animation: rise 0.3s ease-out both;
-  animation-delay: calc(0.2s + var(--i) * 90ms);
-}
+@media (max-height: 730px) {
+  .talk {
+    padding-top: 8px;
+  }
 
-.reply:active {
-  scale: 0.96;
-}
+  .ttl {
+    padding-top: 9px;
+    font-size: 28px;
+  }
 
-.alt {
-  background: var(--card);
-  color: var(--cardInk);
-  box-shadow: inset 0 0 0 1.5px var(--rim);
-}
+  .u {
+    margin-top: 5px;
+    font-size: 18px;
+  }
 
-.instant :is(.word, .mark, .reply) {
-  animation: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .word,
-  .mark,
-  .reply,
-  .dots i {
-    animation: none;
+  .q1 {
+    margin-top: 9px;
+    font-size: 21px;
   }
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    translate: 0 6px;
-  }
+:global([data-screen="door"][data-kind]) .ttl {
+  font-size: 42px;
 }
 
-@keyframes appear {
-  from {
-    opacity: 0;
-    scale: 0.7;
-  }
+:global([data-screen="door"][data-kind]) .u {
+  font-size: 23px;
 }
 
-@keyframes pulse {
-  50% {
-    opacity: 0.35;
+:global([data-screen="door"][data-kind]) .q1 {
+  margin-top: 20px;
+  font-size: 28px;
+}
+
+:global([data-screen="door"][data-kind="wide"]) .talk {
+  margin-top: auto;
+}
+
+@media (max-height: 680px) {
+  :global([data-screen="door"][data-kind="wide"]) .ttl {
+    font-size: 34px;
   }
 }

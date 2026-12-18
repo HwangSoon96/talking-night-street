@@ -1,0 +1,233 @@
+.column {
+  display: block;
+  min-width: 0;
+}
+
+.name {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.phone {
+  position: relative;
+  display: grid;
+  grid-template-rows: 36px minmax(0, 1fr);
+  width: 362px;
+  height: 790px;
+  margin: 10px;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 54px;
+  background: var(--top);
+  box-shadow:
+    0 0 0 9px #0b0b0e,
+    0 0 0 10px #3a3a42,
+    0 34px 60px -18px rgb(20 20 40 / 0.38);
+}
+
+.phone::before {
+  content: "";
+  position: absolute;
+  z-index: 9;
+  top: 13px;
+  left: 50%;
+  width: 108px;
+  height: 31px;
+  border-radius: 16px;
+  background: #000;
+  transform: translateX(-50%);
+}
+
+.tall,
+.wide {
+  border-radius: 40px;
+}
+
+.tall::before,
+.wide::before {
+  display: none;
+}
+
+.tall {
+  width: 768px;
+  height: 1024px;
+}
+
+.wide {
+  width: 1024px;
+  height: 768px;
+}
+
+.bar {
+  position: relative;
+  z-index: 2;
+  padding: 16px 34px 0;
+  color: var(--top-ink);
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.gray {
+  filter: grayscale(1);
+}
+
+.dim {
+  filter: blur(1.5px) contrast(0.72) sepia(0.28);
+}
+
+.frame {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  mask-image: linear-gradient(transparent, #000 16px);
+}
+
+.standby {
+  --dimmed: color-mix(in oklab, var(--top) 34%, #020206);
+  position: absolute;
+  z-index: 8;
+  inset: 0;
+  padding-top: 84px;
+  overflow: hidden;
+  border-radius: inherit;
+  color: rgb(255 255 255 / 0.66);
+  text-align: center;
+  background:
+    radial-gradient(90% 40% at 96% 58%, color-mix(in oklab, var(--near) 30%, transparent), transparent),
+    radial-gradient(100% 42% at 0 86%, color-mix(in oklab, var(--far) 32%, transparent), transparent),
+    linear-gradient(170deg, var(--dimmed), #020206 88%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.09),
+    inset 0 1.5px 0 rgb(255 255 255 / 0.2);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.standby::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    116deg,
+    rgb(255 255 255 / 0.13),
+    rgb(255 255 255 / 0.035) 27%,
+    transparent 27.4% 62%,
+    rgb(255 255 255 / 0.03) 62.4%,
+    transparent 84%
+  );
+}
+
+.standby::after {
+  content: "";
+  position: absolute;
+  bottom: 9px;
+  left: 50%;
+  width: 132px;
+  height: 5px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.3);
+  translate: -50% 0;
+}
+
+.date {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.time {
+  font-size: 96px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.phone[data-power="off"] .standby {
+  opacity: 1;
+  transition: opacity 0.45s ease-out;
+}
+
+.phone[data-power="waking"] {
+  --beam-arrival: 0.32s;
+}
+
+.phone[data-power="waking"] .standby {
+  animation: standby-lights-up 1.05s ease-in-out var(--beam-arrival) both;
+}
+
+.phone[data-power="waking"] :is(.date, .time) {
+  animation: standby-clock-lifts 1.05s ease-in-out var(--beam-arrival) both;
+}
+
+.phone[data-power="waking"] .frame {
+  animation: picture-settles 1s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--beam-arrival) + 0.45s) both;
+}
+
+.phone[data-power="waking"] .bar {
+  animation: clock-appears 0.45s ease-out calc(var(--beam-arrival) + 0.75s) both;
+}
+
+@keyframes standby-lights-up {
+  from {
+    opacity: 1;
+    filter: brightness(1);
+  }
+  45% {
+    opacity: 1;
+    filter: brightness(1.9);
+  }
+  to {
+    opacity: 0;
+    filter: brightness(2.1);
+  }
+}
+
+@keyframes standby-clock-lifts {
+  45% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  72%,
+  to {
+    opacity: 0;
+    translate: 0 -26px;
+  }
+}
+
+@keyframes picture-settles {
+  from {
+    filter: brightness(0.6) blur(8px);
+    transform: scale(1.07);
+  }
+  to {
+    filter: brightness(1) blur(0);
+    transform: scale(1);
+  }
+}
+
+@keyframes clock-appears {
+  from {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+
+.standbyNote {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone[data-power="waking"] :is(.standby, .date, .time, .frame, .bar) {
+    animation: none;
+  }
+}

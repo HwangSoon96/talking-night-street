@@ -110,6 +110,7 @@ export function replyFor(choice: Choice, phase: Phase | undefined, stopped = fal
 export const THINKING_MS = 1500;
 const MS_PER_WORD = 70;
 const SETTLE_MS = 1300;
+const WORDS_OF_PAUSE = 6;
 const CALM_READ_MS = 1800;
 
 export function wordsOf(text: string | undefined): string[] {
@@ -118,8 +119,8 @@ export function wordsOf(text: string | undefined): string[] {
 
 export function readingMs(line: AlleyLine, calm: boolean): number {
   if (calm) return CALM_READ_MS;
-  const count = wordsOf(line.title).length + wordsOf(line.sub).length;
+  const count = wordsOf(line.title).length + wordsOf(line.sub).length + WORDS_OF_PAUSE;
   return count * MS_PER_WORD + SETTLE_MS;
 }
 
-export const NEW_SPACE_NOW = "2026-12-22T18:00:00+09:00";
+export const NEW_SPACE_NOW = "2026-12-22T22:31:00+09:00";

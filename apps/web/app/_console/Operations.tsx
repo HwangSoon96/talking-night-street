@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useStep } from "@/app/_shared/api/mutations";
 import type { Snapshot, Step } from "@/app/_shared/api/types";
 import { Button, RetryNotice, clockLabel } from "@/app/_shared/ui";
-import { CROWD_BUSY, NEXT_STEP } from "./phase";
+import { CROWD_BUSY, NEXT_STEP, canWait } from "./phase";
 import { PhaseStrip } from "./PhaseStrip";
 import { ResetControls } from "./ResetControls";
 import { ShopStatus } from "./ShopStatus";
@@ -82,6 +82,15 @@ export function Operations({
           disabled={step.isPending}
           onClick={() => send("crowd")}
         />
+        {snapshot.phase === "operating" ? (
+          <Toggle
+            label="30분 뒤로"
+            value={`지금 ${clockLabel(now)}이에요`}
+            pressed={!canWait(snapshot.phase, now)}
+            disabled={step.isPending || !canWait(snapshot.phase, now)}
+            onClick={() => send("wait")}
+          />
+        ) : null}
         {snapshot.phase === "confirmed" ? (
           <Toggle
             label="비 예보"

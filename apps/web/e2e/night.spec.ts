@@ -2,6 +2,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 
 async function openConsole(context: BrowserContext): Promise<Page> {
   const page = await context.newPage();
+  await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await expect(page.getByRole("button", { name: "2차 갈 데 찾고 있어요" })).toBeVisible();
   const fold = page.getByText("시연 조작판 열기");
@@ -17,7 +18,8 @@ async function pledgeThreeShops(owner: Page) {
   await expect(owner.getByText("(36,088원)")).toBeVisible();
   await owner.getByRole("button", { name: "함께 열 집 줄이기" }).click();
   await owner.getByRole("button", { name: "3집 이상이면 열게요" }).click();
-  await expect(owner.getByText("저장했어요. 수요일 밤 9시에 알려 드릴게요")).toBeVisible();
+  await owner.getByRole("button", { name: "저장할게요" }).click();
+  await expect(owner.getByText("저장했어요. 수요일 밤 9시에 정해져요")).toBeVisible();
 }
 
 async function runNight(host: Page, owner: Page, guest: Page) {
@@ -87,6 +89,17 @@ test("ABC-01 T0부터 T7까지 초기화하고 두 번 반복한다", async ({ c
       await host.getByRole("button", { name: "처음부터 다시" }).click();
       await host.getByRole("button", { name: "처음부터 하기" }).click();
       await expect(host.getByRole("button", { name: "함께 열기 확정하기" })).toBeVisible();
+
+      await office.bringToFront();
+      await office.goto("/office");
+      await office
+        .getByRole("combobox", { name: "보고서 고르기" })
+        .selectOption({ label: `12월 25일 금요일 밤, ${round}회차` });
+      await expect(office.getByTestId("report-period")).toHaveText(
+        `12월 25일 금요일 밤, ${round}회차`,
+      );
+      await expect(office.getByText("1팀 중 1팀")).toBeVisible();
+      await host.bringToFront();
     });
   }
 });
@@ -107,7 +120,7 @@ test("인터넷이 끊겨도 가상 자료로 시연이 이어진다", async ({ 
   const host = await openConsole(context);
   const guest = await context.newPage();
   await guest.goto("/guest?from=Y01");
-  await expect(guest.getByRole("heading", { name: "아직 안내 전이에요" })).toBeVisible();
+  await expect(guest.getByRole("heading", { name: /함께 열지 정하고 있어요/ })).toBeVisible();
   await context.setOffline(true);
   await host.bringToFront();
   await host.getByRole("button", { name: "함께 열기 확정하기" }).click();

@@ -8,6 +8,7 @@ import { useCreateSpace } from "@/app/_shared/session/useCreateSpace";
 import { Console } from "./Console";
 import { DoorTalk } from "./DoorTalk";
 import { VISITOR_HREF, type Visitor } from "./doorScript";
+import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 
 const subscribeNothing = () => () => undefined;
 
@@ -19,12 +20,15 @@ function useIsClient(): boolean {
   );
 }
 
+const TOGETHER_HREF = "/?view=together";
+
 const hasSpaceNow = () => Boolean(useSession.getState().spaceId);
 
 export function Landing() {
   const isClient = useIsClient();
   const start = useCreateSpace();
   const router = useRouter();
+  const desktop = useMediaQuery(DESKTOP_QUERY);
   const entering = useRef<Visitor | null>(null);
   const [waitingToEnter, setWaitingToEnter] = useState(false);
   const [visit, setVisit] = useState(0);
@@ -40,10 +44,13 @@ export function Landing() {
 
   if (!isClient) return <LoadingScreen />;
 
+  const hrefOf = (visitor: Visitor) =>
+    desktop && visitor !== "office" ? TOGETHER_HREF : VISITOR_HREF[visitor];
+
   const createSpace = () =>
     start.mutate(undefined, {
       onSuccess: () => {
-        if (entering.current) router.push(VISITOR_HREF[entering.current]);
+        if (entering.current) router.push(hrefOf(entering.current));
       },
     });
 
@@ -54,7 +61,7 @@ export function Landing() {
   const enter = (visitor: Visitor) => {
     entering.current = visitor;
     setWaitingToEnter(true);
-    if (hasSpaceNow()) router.push(VISITOR_HREF[visitor]);
+    if (hasSpaceNow()) router.push(hrefOf(visitor));
     else if (!start.isPending) createSpace();
   };
 
@@ -62,18 +69,26 @@ export function Landing() {
 
   return (
     <Console
-      talk={(night) => (
-        <DoorTalk key={visit} night={night} onChoose={prepareSpace} onEnter={enter} />
+      door={({ night, time, weather, now }) => (
+        <DoorTalk
+          key={visit}
+          night={night}
+          time={time}
+          weather={weather}
+          now={now}
+          notice={
+            startFailed && waitingToEnter ? (
+              <RetryNotice
+                message="골목을 열지 못했어요. 인터넷을 확인해 주세요."
+                onRetry={createSpace}
+                pending={start.isPending}
+              />
+            ) : undefined
+          }
+          onChoose={prepareSpace}
+          onEnter={enter}
+        />
       )}
-      dock={
-        startFailed && waitingToEnter ? (
-          <RetryNotice
-            message="골목을 열지 못했어요. 인터넷을 확인해 주세요."
-            onRetry={createSpace}
-            pending={start.isPending}
-          />
-        ) : undefined
-      }
       creatingSpace={start.isPending}
       startFailed={startFailed}
       onStart={createSpace}

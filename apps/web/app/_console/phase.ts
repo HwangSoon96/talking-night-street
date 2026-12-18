@@ -24,4 +24,10 @@ export const SHOP_STATE_WORDS: Record<Shop["state"], string> = {
   cancelled: "오늘은 열지 않아요",
 };
 
+const LAST_WAIT_AT = "22:30";
+
+export function canWait(phase: Phase, now: string): boolean {
+  return phase === "operating" && now.slice(11, 16) <= LAST_WAIT_AT;
+}
+
 export const CROWD_BUSY = "보통";

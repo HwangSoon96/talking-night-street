@@ -3,10 +3,8 @@ import { Button, RetryNotice } from "@/app/_shared/ui";
 import { Footnote } from "./Footnote";
 import { JoinQr } from "./JoinQr";
 import { Operations } from "./Operations";
-import { SideBySide } from "./SideBySide";
-import { SIDE_BY_SIDE_QUERY, useMediaQuery } from "./useMediaQuery";
 
-function StartSpace({
+export function StartSpace({
   pending,
   failed,
   onStart,
@@ -54,7 +52,6 @@ export function PanelBody({
   onStart: () => void;
   onNewSpace: (done: () => void) => void;
 }) {
-  const sideBySide = useMediaQuery(SIDE_BY_SIDE_QUERY);
   if (!hasSpace) {
     return (
       <>
@@ -81,7 +78,6 @@ export function PanelBody({
       ) : (
         <p role="status">밤의 상태를 불러오고 있어요</p>
       )}
-      {sideBySide ? <SideBySide /> : null}
       {snapshot ? <JoinQr snapshot={snapshot} /> : null}
       <Footnote />
     </>

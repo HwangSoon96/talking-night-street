@@ -1,25 +1,33 @@
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { useState, type ReactNode } from "react";
 import { useDemoState } from "@/app/_shared/api/queries";
 import type { Snapshot } from "@/app/_shared/api/types";
 import { useSession } from "@/app/_shared/session/store";
-import { PhoneScreen, skyTimeOf, skyVars } from "@/app/_shared/ui";
+import { skyTimeOf, type SkyTime, type Weather } from "@/app/_shared/ui";
 import { NEW_SPACE_NOW } from "./doorScript";
-import { PanelBody } from "./PanelBody";
-import { useMediaQuery, WIDE_PANEL_QUERY } from "./useMediaQuery";
+import { PanelBody, StartSpace } from "./PanelBody";
+import { Together } from "./Together";
+import { DoorJoin } from "./DoorJoin";
+import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 import styles from "./Console.module.css";
 
-const PANEL_ID = "console-panel";
+const TOGETHER = "together";
+
+export type DoorScene = {
+  night: Snapshot | undefined;
+  time: SkyTime;
+  weather: Weather;
+  now: string;
+};
 
 export function Console({
-  talk,
-  dock,
+  door,
   creatingSpace,
   startFailed,
   onStart,
   onNewSpace,
 }: {
-  talk: (night: Snapshot | undefined) => ReactNode;
-  dock?: ReactNode;
+  door: (scene: DoorScene) => ReactNode;
   creatingSpace: boolean;
   startFailed: boolean;
   onStart: () => void;
@@ -27,8 +35,12 @@ export function Console({
 }) {
   const state = useDemoState();
   const hasSpace = useSession((session) => Boolean(session.spaceId));
-  const light = useSession((session) => session.light);
-  const wide = useMediaQuery(WIDE_PANEL_QUERY);
+  const desktop = useMediaQuery(DESKTOP_QUERY);
+  const isHost = useSession((session) => Boolean(session.sessions.host));
+  const [view, setView] = useQueryState(
+    "view",
+    parseAsStringLiteral([TOGETHER]).withOptions({ history: "push" }),
+  );
   const [panelOpen, setPanelOpen] = useState(false);
 
   const snapshot = state.data?.data;
@@ -51,47 +63,58 @@ export function Console({
     />
   );
 
-  const phone = (
-    <PhoneScreen time={time} weather={weather} now={now} label="말하는 밤골목 첫 화면" dock={dock}>
-      {talk(snapshot)}
-      {wide ? null : (
-        <details
-          className={styles.fold}
-          open={panelOpen}
-          onToggle={(event) => setPanelOpen(event.currentTarget.open)}
-        >
-          <summary className={styles.summary}>
-            {panelOpen ? "시연 조작판 닫기" : "시연 조작판 열기"}
-          </summary>
-          {panel}
-        </details>
-      )}
-    </PhoneScreen>
+  const fold = desktop ? null : (
+    <details open={panelOpen} onToggle={(event) => setPanelOpen(event.currentTarget.open)}>
+      <summary className={styles.summary}>
+        {panelOpen ? "시연 조작판 닫기" : "시연 조작판 열기"}
+      </summary>
+      {panel}
+    </details>
   );
 
-  if (!wide) return phone;
+  const phone = door({ night: snapshot, time, weather, now });
+
+  if (view === TOGETHER) {
+    return snapshot && isHost ? (
+      <Together
+        snapshot={snapshot}
+        now={now}
+        creatingSpace={creatingSpace}
+        onNewSpace={onNewSpace}
+        onDoor={() => void setView(null)}
+      />
+    ) : (
+      <main className={styles.waiting} aria-label="시연 조작판">
+        {isHost ? (
+          panel
+        ) : (
+          <StartSpace pending={creatingSpace} failed={startFailed} onStart={onStart} />
+        )}
+      </main>
+    );
+  }
+
+  const openTogether = () => {
+    void setView(TOGETHER);
+    if (!isHost && !creatingSpace) onStart();
+  };
+
+  if (!desktop) {
+    return (
+      <>
+        {phone}
+        <div className={styles.below}>{fold}</div>
+      </>
+    );
+  }
 
   return (
-    <div
-      className={`${styles.wide} ${panelOpen ? styles.withPanel : ""}`}
-      style={skyVars(time, weather, light)}
-    >
-      <button
-        type="button"
-        className={styles.panelToggle}
-        aria-expanded={panelOpen}
-        aria-controls={PANEL_ID}
-        onClick={() => setPanelOpen((open) => !open)}
-      >
-        {panelOpen ? "시연 조작판 닫기" : "시연 조작판 열기"}
+    <div className={styles.door}>
+      <button type="button" className={styles.panelToggle} onClick={openTogether}>
+        한 번에 보기
       </button>
-      <div className={styles.phone}>{phone}</div>
-      {panelOpen ? (
-        <section id={PANEL_ID} className={styles.panel} aria-label="시연 조작판">
-          <h2 className={styles.title}>시연 조작판</h2>
-          {panel}
-        </section>
-      ) : null}
+      {phone}
+      <DoorJoin />
     </div>
   );
 }

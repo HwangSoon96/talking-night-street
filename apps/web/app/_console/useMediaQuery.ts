@@ -12,5 +12,4 @@ export function useMediaQuery(query: string): boolean {
   );
 }
 
-export const WIDE_PANEL_QUERY = "(min-width: 821px)";
-export const SIDE_BY_SIDE_QUERY = "(min-width: 960px)";
+export const DESKTOP_QUERY = "(min-width: 821px) and ((min-width: 1400px) or (pointer: fine))";
