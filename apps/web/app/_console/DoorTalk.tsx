@@ -17,12 +17,12 @@ import {
   type Weather,
 } from "@/app/_shared/ui";
 import {
-  AGAIN_CHOICES,
   CHOICE_WORDS,
-  FIRST_CHOICES,
   THINKING_MS,
   THINKING_WORDS,
+  choicesFor,
   greetingFor,
+  isQuietChoice,
   readingMs,
   replyFor,
   type AlleyLine,
@@ -93,6 +93,7 @@ export function DoorTalk({
   time,
   weather,
   now,
+  sideBySide,
   notice,
   onChoose,
   onEnter,
@@ -101,6 +102,7 @@ export function DoorTalk({
   time: SkyTime;
   weather: Weather;
   now: string;
+  sideBySide: boolean;
   notice?: ReactNode;
   onChoose: (choice: Choice) => void;
   onEnter: (visitor: Visitor) => void;
@@ -157,7 +159,7 @@ export function DoorTalk({
   const asking = said === null;
   const asksAgain = said === "who" && reply !== null;
   const line = asking ? greetingFor(night) : reply;
-  const choices = asksAgain ? AGAIN_CHOICES : FIRST_CHOICES;
+  const choices = choicesFor(sideBySide, asksAgain);
   const answered = !asking && !asksAgain;
   const flyingOut = said !== null && said !== "who";
 
@@ -189,7 +191,7 @@ export function DoorTalk({
                 <li key={choice}>
                   <QuickReply
                     index={index}
-                    alt={choice === "who"}
+                    alt={isQuietChoice(choice)}
                     shared
                     sharedId={sharedIdOf(choice)}
                     onClick={() => choose(choice)}

@@ -20,8 +20,6 @@ function useIsClient(): boolean {
   );
 }
 
-const TOGETHER_HREF = "/?view=together";
-
 const hasSpaceNow = () => Boolean(useSession.getState().spaceId);
 
 export function Landing() {
@@ -44,13 +42,10 @@ export function Landing() {
 
   if (!isClient) return <LoadingScreen />;
 
-  const hrefOf = (visitor: Visitor) =>
-    desktop && visitor !== "office" ? TOGETHER_HREF : VISITOR_HREF[visitor];
-
   const createSpace = () =>
     start.mutate(undefined, {
       onSuccess: () => {
-        if (entering.current) router.push(hrefOf(entering.current));
+        if (entering.current) router.push(VISITOR_HREF[entering.current]);
       },
     });
 
@@ -61,7 +56,7 @@ export function Landing() {
   const enter = (visitor: Visitor) => {
     entering.current = visitor;
     setWaitingToEnter(true);
-    if (hasSpaceNow()) router.push(hrefOf(visitor));
+    if (hasSpaceNow()) router.push(VISITOR_HREF[visitor]);
     else if (!start.isPending) createSpace();
   };
 
@@ -76,6 +71,7 @@ export function Landing() {
           time={time}
           weather={weather}
           now={now}
+          sideBySide={desktop}
           notice={
             startFailed && waitingToEnter ? (
               <RetryNotice

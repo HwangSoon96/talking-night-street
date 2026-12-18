@@ -94,11 +94,6 @@ export function Console({
     );
   }
 
-  const openTogether = () => {
-    void setView(TOGETHER);
-    if (!isHost && !creatingSpace) onStart();
-  };
-
   if (!desktop) {
     return (
       <>
@@ -110,9 +105,6 @@ export function Console({
 
   return (
     <div className={styles.door}>
-      <button type="button" className={styles.panelToggle} onClick={openTogether}>
-        한 번에 보기
-      </button>
       {phone}
       <DoorJoin />
     </div>

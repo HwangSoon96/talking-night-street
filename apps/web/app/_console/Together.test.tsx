@@ -36,9 +36,13 @@ const time = (name: string) => times().getByRole("button", { name });
 describe("사장님과 손님, 한 번에 보기", () => {
   it("첫 화면에서 열면 공간을 만들고, 시연에 쓰는 버튼만 보인다", async () => {
     const { user } = renderApp(<Landing />);
-    await user.click(await screen.findByRole("button", { name: "한 번에 보기" }));
+    await user.click(await screen.findByRole("button", { name: "오늘 밤 골목을 보여 주세요" }));
     expect(
-      await screen.findByRole("heading", { name: "사장님과 손님, 한 번에 보기" }),
+      await screen.findByRole(
+        "heading",
+        { name: "사장님과 손님, 한 번에 보기" },
+        { timeout: 6000 },
+      ),
     ).toBeInTheDocument();
     expect(useSession.getState().spaceId).not.toBeNull();
     const tools = within(screen.getByRole("group", { name: "시연 조작" }));
@@ -59,7 +63,7 @@ describe("사장님과 손님, 한 번에 보기", () => {
       "처음부터",
       "새 공간",
     ]);
-  });
+  }, 15_000);
 
   it("두 휴대폰에 실제 화면을 띄우고 때를 순서대로 늘어놓는다", async () => {
     await openTogether();

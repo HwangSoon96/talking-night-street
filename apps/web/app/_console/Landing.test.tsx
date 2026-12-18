@@ -107,7 +107,6 @@ describe("넓은 화면의 첫 화면", () => {
       await screen.findByRole("complementary", { name: "휴대폰으로 함께 보기" }),
     ).toBeVisible();
     expect(screen.getByRole("img", { name: "휴대폰으로 함께 보기 QR" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "한 번에 보기" })).toBeInTheDocument();
     expect(screen.queryByText("시연 조작판 열기")).not.toBeInTheDocument();
   });
 
@@ -118,6 +117,29 @@ describe("넓은 화면의 첫 화면", () => {
     const aside = await screen.findByRole("complementary", { name: "휴대폰으로 함께 보기" });
     expect(within(aside).getByText(/손님 화면이 열려요/)).toBeInTheDocument();
   });
+});
+
+describe("넓은 화면의 대답", () => {
+  const replies = () =>
+    within(screen.getByRole("list", { name: "대답 고르기" }))
+      .getAllByRole("button")
+      .map((button) => button.textContent);
+
+  it("같은 화면으로 가는 손님과 사장님을 하나로 묻고, 되물을 때도 그대로다", async () => {
+    setScreenWidth(1440);
+    const { user } = renderApp(<Landing />);
+    await screen.findByRole("heading", { name: /화양사거리 골목이에요/ });
+    expect(replies()).toEqual([
+      "오늘 밤 골목을 보여 주세요",
+      "상인회 기록만 볼게요",
+      "골목이 말을 해요?",
+    ]);
+    expect(screen.queryByRole("button", { name: "한 번에 보기" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "골목이 말을 해요?" }));
+    await screen.findByRole("heading", { name: /알려 준 것만 말해요/ }, TALK_WAIT);
+    expect(replies()).toEqual(["오늘 밤 골목을 보여 주세요", "상인회 기록만 볼게요"]);
+  }, 15_000);
 });
 
 describe("골목과 나누는 첫 대화", () => {
