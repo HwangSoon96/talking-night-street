@@ -170,3 +170,9 @@ def test_full_is_offered_as_a_button_only_while_open(ask, phase, state, actions)
 def test_analysis_never_reaches_the_rewriting_model(ask):
     found = ask("우리 조건을 비교해 주고 지난번에 돌아간 사람도 알려 줘")
     assert found.skip == "answered_from_records" and "2팀" in found.reply.text
+
+
+@pytest.mark.parametrize("text,shop", [("2명 3명 분석해 줘", "N"), ("1명 3명 분석해 줘", "C"), ("2명 3명 분석해 줘", "H")])
+def test_overview_answers_when_the_spoken_staff_counts_leave_out_the_current_one(ask, text, shop):
+    reply = ask(text, shop=shop).reply
+    assert reply.sections and not reply.fallback
