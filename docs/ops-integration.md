@@ -99,7 +99,7 @@ python -m api.collect.sales data/raw/sales26.csv data/raw/store26.csv "$DATABASE
 python -m api.collect.manifest "$DATABASE_URL" data/manifest.json
 ```
 
-나머지 8종의 수집 명령과 적재 결과는 아래 5장에 있습니다.
+10종 전체의 수집 명령과 적재 결과는 아래 5장에 있습니다.
 
 실시간 도시데이터를 15분마다 받으려면 `demo/`에서 따로 돌립니다.
 
@@ -117,15 +117,15 @@ while true; do python -m api.collect.citydata "$DATABASE_URL"; sleep 900; done
 
 | 데이터 | 명령 (`demo/`에서) | 적재 결과 |
 |---|---|---|
-| 지하철 승차 OA-21224 | `python -m api.collect.subway data/raw/sub.csv $DATABASE_URL` | 화양동 283일. 금 1.247배, 토 1.236배 재현(2026-11-29 기준 8주) |
-| 추정매출 OA-15572 · 점포 OA-15577 | `python -m api.collect.sales data/raw/sales26.csv data/raw/store26.csv $DATABASE_URL` | 41행·60행. 2026년 2분기 한식 밤 4.11억 원 ÷ 6,138건 = 66,980원 |
-| 영역 OA-15560 | `python -m api.collect.areas 2026-12-18 $DATABASE_URL` | 1,650곳. 화양사거리(3110142) 중심 37.5463, 127.068213 (EPSG:5181 변환) |
-| 인허가 OA-18656 · OA-18681 | `python -m api.collect.licenses 2026-12-18 $DATABASE_URL` | 화양사거리 중심 200m 안 영업 중 일반음식점 106곳, 휴게음식점 23곳 |
-| 도시데이터 OA-21285 | `python -m api.collect.citydata $DATABASE_URL` | POI015, 받을 때마다 1행. 주기는 위 4장의 반복 명령 |
-| 문화행사 OA-15486 | `python -m api.collect.events 2026-12-18 2026-12-31 $DATABASE_URL` | 193건 |
-| 생활인구 OA-23016 | `python -m api.collect.living 2026-06-01 2026-07-31 $DATABASE_URL` | 화양동(11215710) 61일. 밤 21~23시 평균 금·토가 다른 요일의 약 1.05배 |
-| 체류인구 OA-22892 | `python -m api.collect.stay $DATABASE_URL` | 2026-12-12 화양동 18~23시 709행, 27격자 중 6격자가 골목 중심 300m 안 |
-| manifest | `python -m api.collect.manifest $DATABASE_URL data/manifest.json` | 위 10종의 기간·행 수 |
+| 지하철 승차 OA-21224 | `python -m api.collect.subway data/raw/sub.csv "$DATABASE_URL"` | 화양동 283일. 금 1.247배, 토 1.236배 재현(2026-11-29 기준 8주) |
+| 추정매출 OA-15572 · 점포 OA-15577 | `python -m api.collect.sales data/raw/sales26.csv data/raw/store26.csv "$DATABASE_URL"` | 41행·60행. 2026년 2분기 한식 밤 4.11억 원 ÷ 6,138건 = 66,980원 |
+| 영역 OA-15560 | `python -m api.collect.areas 2026-12-18 "$DATABASE_URL"` | 1,650곳. 화양사거리(3110142) 중심 37.5463, 127.068213 (EPSG:5181 변환) |
+| 인허가 OA-18656 · OA-18681 | `python -m api.collect.licenses 2026-12-18 "$DATABASE_URL"` | 화양사거리 중심 200m 안 영업 중 일반음식점 106곳, 휴게음식점 23곳 |
+| 도시데이터 OA-21285 | `python -m api.collect.citydata "$DATABASE_URL"` | POI015, 받을 때마다 1행. 주기는 위 4장의 반복 명령 |
+| 문화행사 OA-15486 | `python -m api.collect.events 2026-12-18 2026-12-31 "$DATABASE_URL"` | 193건 |
+| 생활인구 OA-23016 | `python -m api.collect.living 2026-06-01 2026-07-31 "$DATABASE_URL"` | 화양동(11215710) 61일. 밤 21~23시 평균 금·토가 다른 요일의 약 1.05배 |
+| 체류인구 OA-22892 | `python -m api.collect.stay "$DATABASE_URL"` | 2026-12-12 화양동 18~23시 709행, 27격자 중 6격자가 골목 중심 300m 안 |
+| manifest | `python -m api.collect.manifest "$DATABASE_URL" data/manifest.json` | 위 10종의 기간·행 수 |
 
 ### 5.1 수집하며 확인한 것
 
