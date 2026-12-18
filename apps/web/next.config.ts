@@ -17,5 +17,8 @@ export default function config(phase: string): NextConfig {
     allowedDevOrigins: lanHost ? [lanHost] : [],
     env: { NEXT_PUBLIC_LAN_HOST: lanHost ?? "" },
     reactCompiler: true,
+    experimental: {
+      instantInsights: { validationLevel: "manual-warning" },
+    },
   };
 }
