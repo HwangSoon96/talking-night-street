@@ -219,7 +219,7 @@ npm run dev
 
 - 상태 전이: `unknown → open/cancelled`, `open → full/soldout/closed`, `full/soldout → open/closed`, `closed/cancelled → 변경 불가`.
 - `POST /shop-state`는 `expected_version`을 검사해 불일치 시 `409 STALE_VERSION`을 반환한다.
-- `available(conn, ctx, from_code, kind, exclude_id, exclude_kinds)`는 `kind`와 `tags` 매칭, `exclude_kinds` 제외, 마감 시간 경계(`도착 예상 + 5분 <= last_order`, 초 단위 버림 금지)를 계산해 여유 시간이 긴 순으로 반환하며 `dalbit_voucher`와 `perk`을 포함한다.
+- `available(conn, ctx, from_code, kind, exclude_id, exclude_kinds)`는 `kind`와 `tags` 매칭, `exclude_kinds` 제외, 마감 시간 경계(`도착 예상 + 5분 <= last_order`, 초 단위 버림 금지)를 계산해 여유 시간이 긴 순으로 반환하며 `dalbit_voucher`와 `perk`을 포함한다. `exclude_id`가 있으면(선택 가게 만석 대안) 그 가게와 같은 업종, 겹치는 `tags`가 많은 순, 여유 시간이 긴 순으로 반환한다. 혜택과 상품권은 순서에 쓰지 않는다. 만석 제안 메시지의 `facts`에는 권한 이유를 `<가게>.same_kind`(같은 업종), `<가게>.shared_<태그>`(겹치는 태그마다 하나), `<가게>.most_time`(둘 다 없을 때 여유 시간) 중 하나의 종류로 넣고, 손님 카드는 이 값으로만 “추천한 이유”를 적는다.
 
 ### B3. 경로 기록과 보고서
 

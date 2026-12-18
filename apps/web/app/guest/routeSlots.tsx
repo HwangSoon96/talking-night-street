@@ -44,10 +44,7 @@ function reopenedTextOf(message: Message | undefined, shopId: string): string | 
 }
 
 export function reasonOf(message: Message | undefined, shopId: string): string | undefined {
-  const fact = message?.facts.find(
-    (entry) => entry.startsWith(`${shopId}.`) && !entry.endsWith(".open"),
-  );
-  return fact?.slice(shopId.length + 1);
+  return Object.keys(REASON_SHORT).find((reason) => message?.facts.includes(`${shopId}.${reason}`));
 }
 
 function failedFor(

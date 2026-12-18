@@ -371,6 +371,9 @@ describe("만석", () => {
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("밤골국수도 볼까요?"),
     );
     expect(screen.queryByRole("link", { name: "길 찾기" })).not.toBeInTheDocument();
+    expect(screen.getByText("추천한 이유").closest("p")).toHaveTextContent(
+      "달밤한식당처럼 따뜻한 국물, 해장을 찾는 분께 맞는 집이에요",
+    );
     await user.click(screen.getByRole("button", { name: "밤골국수 보기" }));
 
     await waitFor(() => expect(shopButton("밤골국수")).toBeInTheDocument());
@@ -409,6 +412,7 @@ describe("만석", () => {
         /자리가 나면\s*여기서 알려 드릴게요/,
       ),
     );
+    expect(screen.queryByText("추천한 이유")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: /달밤한식당 .*만석/ })).toBeDisabled();
   });
 

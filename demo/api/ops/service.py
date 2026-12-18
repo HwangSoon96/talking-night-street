@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from api.ops import store
+from api.ops import guide, store
 from core import ports
 from core.ports import Ctx
 
@@ -26,6 +26,11 @@ def available(conn: Any, ctx: Ctx, from_code: str, kind: str,
               exclude_id: str | None = None,
               exclude_kinds: list[str] | None = None) -> dict:
     return store.available(conn, ctx, PORT, from_code, kind, exclude_id, exclude_kinds)
+
+
+def recommendation_facts(shop_id: str, lost_id: str) -> list[str]:
+    shops = store.shop_infos()
+    return guide.recommendation_facts(shops[shop_id], shops[lost_id])
 
 
 def summary(conn: Any, ctx: Ctx) -> dict:

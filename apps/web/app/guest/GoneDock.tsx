@@ -90,6 +90,11 @@ export function GoneDock({
           <AlleySays title={card.title} sub={card.sub} focusOnChange />
         </div>
       </div>
+      {card.why ? (
+        <p className={styles.why} data-speak>
+          <b>추천한 이유</b> {card.why}
+        </p>
+      ) : null}
       {card.suggested && !dismissed ? (
         <Tiles
           walkMin={walkMin}

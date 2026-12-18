@@ -18,6 +18,7 @@ import type {
   Snapshot,
   Space,
 } from "@/app/_shared/api/types";
+import { buildGuide } from "./guide";
 import { dataOf, Harness } from "./harness";
 
 type Who = ReturnType<Harness["join"]>;
@@ -126,7 +127,7 @@ function playOneNight(night: ReturnType<typeof startNight>) {
   const card: Message = inbox.items[0];
   expect(card).toMatchObject({
     text: "밤골국수도 볼까요?",
-    facts: ["H.full", "N.open", "N.margin_62"],
+    facts: ["H.full", "N.open", "N.margin_62", "N.shared_따뜻한 국물", "N.shared_해장"],
     actions: ["show_alternative"],
   });
   expect(dataOf<Report>(h.read("/night-summary", office, { night: "2026-12-25" })).unmet).toEqual({
@@ -698,5 +699,21 @@ describe("쉬기와 30분 뒤로", () => {
     expect(h.step(host, "wait").status).toBe(200);
     expect(h.state.now).toBe("2026-12-25T23:00:00+09:00");
     expect(h.step(host, "wait").status).toBe(400);
+  });
+});
+
+describe("만석 대안의 순서", () => {
+  it("마감이 더 늦은 가게보다 고른 가게와 태그가 겹치는 가게를 먼저 둔다", () => {
+    const night = startNight();
+    const { h, host } = night;
+    confirmFourShops(night);
+    h.step(host, "settle");
+    h.step(host, "open");
+    h.state.shops.C.last_order = "23:55";
+
+    const ids = (excludeId?: string) =>
+      buildGuide(h.state, { from: "Y01", kind: "any", excludeId }).items.map((item) => item.id);
+    expect(ids("H")[0]).toBe("N");
+    expect(ids()[0]).toBe("C");
   });
 });

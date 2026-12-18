@@ -1,5 +1,5 @@
 import type { ShopState } from "@/app/_shared/api/types";
-import { buildGuide, unmetKindAfterChange } from "./guide";
+import { buildGuide, recommendationFacts, unmetKindAfterChange } from "./guide";
 import { DEFAULT_FROM } from "./night";
 import {
   nextOrder,
@@ -89,6 +89,7 @@ function alertUnavailable(state: MockState, device: string, guest: Guest, shop: 
         reason,
         `${alternative.id}.open`,
         `${alternative.id}.margin_${alternative.margin_min}`,
+        ...recommendationFacts(state.shops[alternative.id], shop),
       ],
       actions: ["show_alternative"],
     });

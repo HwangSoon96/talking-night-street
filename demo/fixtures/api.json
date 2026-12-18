@@ -387,7 +387,9 @@
             "facts": [
               "H.full",
               "N.open",
-              "N.margin_62"
+              "N.margin_62",
+              "N.shared_따뜻한 국물",
+              "N.shared_해장"
             ],
             "actions": [
               "show_alternative"
