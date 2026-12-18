@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import type { Item, Message } from "@/app/_shared/api/types";
 import { WalkMap } from "@/app/_shared/map/WalkMap";
 import { SHOP_NAMES } from "@/app/_shared/ui";
-import { ALTERNATIVE_ACTION, OTHER_HOUSES_NAME } from "./copy";
+import { ALTERNATIVE_ACTION, OTHER_HOUSES_NAME, REASON_SHORT, shopNameOf } from "./copy";
 import { GoneDock } from "./GoneDock";
 import type { Alternative } from "./goneCard";
 import type { useGuestFlow } from "./useGuestFlow";
@@ -43,11 +43,8 @@ function reopenedTextOf(message: Message | undefined, shopId: string): string | 
   return reopened ? message.text : null;
 }
 
-function reasonOf(message: Message | undefined, shopId: string): string | undefined {
-  const fact = message?.facts.find(
-    (entry) => entry.startsWith(`${shopId}.`) && !entry.endsWith(".open"),
-  );
-  return fact?.slice(shopId.length + 1);
+export function reasonOf(message: Message | undefined, shopId: string): string | undefined {
+  return Object.keys(REASON_SHORT).find((reason) => message?.facts.includes(`${shopId}.${reason}`));
 }
 
 function failedFor(
@@ -68,9 +65,18 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
   const item = items.find((candidate) => candidate.id === view.shopId);
 
   if (view.kind === "way" && item) {
-    const routeClosed = flow.routeUnorderable && flow.route.variables?.to_shop === item.id;
+    const routed = flow.route.variables?.to_shop === item.id && !flow.route.isPending;
+    const routeClosed = flow.routeUnorderable && routed;
     return {
-      map: <WalkMap from={from} target={item.id} openShops={openShops} light={light} />,
+      map: (
+        <WalkMap
+          from={from}
+          target={item.id}
+          lastOrder={item.last_order}
+          openShops={openShops}
+          light={light}
+        />
+      ),
       dock: (
         <WayDock
           item={item}
@@ -80,6 +86,7 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
           reopenedText={reopenedTextOf(message, view.shopId)}
           routeFailed={flow.route.isError && !routeClosed}
           routeClosed={routeClosed}
+          routed={routed}
           onBack={onBack}
           onRoute={() => flow.recordRoute(item.id)}
           onRetryRoute={() => flow.recordRoute(item.id)}
@@ -89,12 +96,21 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
   }
 
   const alternative = alternativeOf(message, view.shopId, items);
+  const reason = reasonOf(message, view.shopId);
+  const goneKind = SHOP_NAMES[view.shopId]?.kind ?? "any";
+  const closed = {
+    kind: goneKind,
+    name: shopNameOf(view.shopId),
+    status: (reason && REASON_SHORT[reason]) || "영업 끝",
+  };
   return {
     map: (
       <WalkMap
         from={from}
         target={alternative?.item?.id ?? view.shopId}
         goneShop={view.shopId}
+        goneReason={reason}
+        lastOrder={alternative?.item?.last_order}
         openShops={openShops}
         light={light}
       />
@@ -102,8 +118,8 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
     dock: (
       <GoneDock
         shopId={view.shopId}
-        goneKind={SHOP_NAMES[view.shopId]?.kind ?? "any"}
-        reason={reasonOf(message, view.shopId)}
+        goneKind={goneKind}
+        reason={reason}
         alternative={alternative}
         othersOpen={items.length > 0}
         dismissed={alternative !== undefined && flow.dismissedId === alternative.message.message_id}
@@ -114,7 +130,9 @@ export function routeSlots(args: RouteArgs): { map: ReactNode; dock: ReactNode }
         showFailed={failedFor(flow.showAlternative, alternative)}
         onBack={onBack}
         onKeepWaiting={() => alternative && flow.keepWaiting(alternative.message)}
-        onShow={() => alternative && flow.showAlternativeOf(alternative.message, alternative.name)}
+        onShow={() =>
+          alternative && flow.showAlternativeOf(alternative.message, alternative.name, closed)
+        }
       />
     ),
   };

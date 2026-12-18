@@ -6,6 +6,7 @@ from datetime import timedelta
 from psycopg.types.json import Jsonb
 
 from agent.advice import available
+from api.ops.service import recommendation_facts
 from core.ports import get_night, key
 from core.storage import SCOPE, SHOPS, context, database, token
 
@@ -51,10 +52,12 @@ def notify(db, ctx, event, payload):
                 continue
             items = {item["id"]: item for item in guide["items"]}
             if state in ("full", "soldout", "closed") and sid not in items:
-                if items:
-                    first = next(iter(items.values()))
+                alternatives = available(db, guest, night, user, exclude=sid)["items"]
+                if alternatives:
+                    first = alternatives[0]
                     send(db, ctx, device, role, f"선택한 가게는 지금 주문이 어려워요. {first['name']}도 볼까요?",
-                         ["show_alternative"], [f"{sid}.{state}", f"{first['id']}.open"])
+                         ["show_alternative"], [f"{sid}.{state}", f"{first['id']}.open",
+                                                *recommendation_facts(first["id"], sid)])
                 else:
                     send(db, ctx, device, role, "선택한 가게는 지금 주문이 어려워요.")
             elif state == "open" and sid in items:

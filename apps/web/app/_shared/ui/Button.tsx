@@ -1,6 +1,6 @@
 "use client";
 
-import type { ButtonHTMLAttributes } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import styles from "./Button.module.css";
 
 export type ButtonVariant = "main" | "plain" | "quiet";
@@ -10,6 +10,10 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   pending?: boolean;
   pendingLabel?: string;
 };
+
+function classesOf(variant: ButtonVariant, className?: string) {
+  return [styles.button, styles[variant], className].filter(Boolean).join(" ");
+}
 
 export function Button({
   variant = "plain",
@@ -21,11 +25,28 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const classes = [styles.button, styles[variant], className].filter(Boolean).join(" ");
   return (
-    <button {...rest} type={type} className={classes} disabled={disabled || pending}>
+    <button
+      {...rest}
+      type={type}
+      className={classesOf(variant, className)}
+      disabled={disabled || pending}
+    >
       {pending ? pendingLabel : children}
     </button>
+  );
+}
+
+export function ButtonLink({
+  variant = "main",
+  className,
+  children,
+  ...rest
+}: AnchorHTMLAttributes<HTMLAnchorElement> & { variant?: ButtonVariant }) {
+  return (
+    <a {...rest} className={`${classesOf(variant, className)} ${styles.link}`}>
+      {children}
+    </a>
   );
 }
 
@@ -34,7 +55,7 @@ export function ButtonRow({
   children,
 }: {
   weights?: "even" | "wide-last";
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
   return (
     <div className={`${styles.row} ${weights === "wide-last" ? styles.wideLast : ""}`}>

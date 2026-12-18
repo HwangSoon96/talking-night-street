@@ -2,32 +2,36 @@
 
 import { AnimatePresence, useIsPresent } from "motion/react";
 import * as m from "motion/react-m";
-import type { ReactNode, Ref } from "react";
-import { ENTER, LEAVE } from "./motion";
+import type { CSSProperties, ReactNode, Ref } from "react";
+import { ENTER, SWAP_EXIT, swapEnter } from "./motion";
 import styles from "./Swap.module.css";
 
 export function SwappedContent({
   ref,
-  pinned = false,
+  skyChanged = false,
   className,
+  style,
+  data,
   children,
 }: {
   ref?: Ref<HTMLDivElement>;
-  pinned?: boolean;
+  skyChanged?: boolean;
   className?: string;
+  style?: CSSProperties;
+  data?: Record<`data-${string}`, string>;
   children: ReactNode;
 }) {
   const present = useIsPresent();
   return (
     <m.div
       ref={ref}
-      layout={pinned ? "position" : undefined}
       inert={!present}
       className={className}
-      initial={{ opacity: 0, y: pinned ? 0 : 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, transition: LEAVE }}
-      transition={ENTER}
+      style={style}
+      {...data}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1, transition: swapEnter(skyChanged) }}
+      exit={{ opacity: 0, transition: SWAP_EXIT }}
     >
       {children}
     </m.div>

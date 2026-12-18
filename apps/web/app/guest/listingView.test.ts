@@ -4,7 +4,7 @@ import { describeListing, wasHeard } from "./listingView";
 
 const noodle: Item = {
   id: "N",
-  name: "국수집",
+  name: "밤골국수",
   kind: "noodle",
   dalbit_voucher: true,
   perk: "",
@@ -64,6 +64,18 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
     expect(view.sub).toBe("정해 둔 답");
   });
 
+  it("열린 집을 모두 보일 때는 말에 맞춰 고른 것처럼 적지 않는다", () => {
+    const cafe = { ...noodle, id: "C", name: "늦은밤카페", kind: "cafe" };
+    const titleFor = (items: Item[]) =>
+      describeListing(
+        { source: "wish", text: "파스타", reply: reply({ guide_items: items }) },
+        [noodle, cafe],
+        where,
+      ).title;
+    expect(titleFor([noodle, cafe])).toContain("지금 갈 수 있는 곳은");
+    expect(titleFor([cafe])).toContain("말씀하신 곳은");
+  });
+
   it("모델이 답한 말에는 표시를 달지 않는다", () => {
     const view = describeListing(
       { source: "wish", text: "국수", reply: reply({ fallback: false, guide_items: [noodle] }) },
@@ -78,11 +90,29 @@ describe("정해 둔 문장으로 답한 말의 목록", () => {
       source: "alternative" as const,
       items: [noodle],
       walkMin: 8,
-      label: "국수집",
+      label: "밤골국수",
+      closed: null,
     };
     expect(describeListing({ ...listing, fallback: true }, [noodle], where).footnote).toBe(
       "지금은 정해 둔 문장으로 답해 드려요",
     );
     expect(describeListing({ ...listing, fallback: false }, [noodle], where).footnote).toBeNull();
+  });
+
+  it("방금 닫힌 가게는 대안 목록 끝에 닫힌 줄로 남긴다", () => {
+    const closed = { kind: "korean", name: "달밤한식당", status: "만석" };
+    const view = describeListing(
+      {
+        source: "alternative",
+        items: [noodle],
+        walkMin: 8,
+        label: "밤골국수",
+        fallback: false,
+        closed,
+      },
+      [noodle],
+      where,
+    );
+    expect(view.closed).toEqual(closed);
   });
 });

@@ -69,7 +69,7 @@ class Space(Invites):
 
 
 class Step(Write):
-    step: Literal["settle", "open", "finish", "rain", "stop", "crowd"]
+    step: Literal["settle", "open", "finish", "rain", "stop", "crowd", "wait"]
 
 
 class Progress(Model):
@@ -99,6 +99,14 @@ class Pledge(Model):
 
 class Save(Pledge, Write):
     pass
+
+
+class Rest(Write):
+    expected_version: PositiveInt
+
+
+class Rested(Model):
+    resting: bool
 
 
 class Estimate(Model):
@@ -132,6 +140,7 @@ class Shop(Listing):
 class Snapshot(Progress):
     night: date
     expected_count: NonNegativeInt | None = None
+    pledged_ids: list[str]
     shops: list[Shop]
     guide_codes: list[str]
     arrival_codes: dict[str, str]
@@ -162,14 +171,28 @@ class History(SalesRange):
     target: NonNegativeInt
 
 
+class LastNight(Model):
+    night: date
+    turned_away: NonNegativeInt
+    unmet: NonNegativeInt
+
+
 class Owner(Model):
     shop: Shop
+    night: date
+    candidate_nights: list[date]
     cost: Cost
     candidate: Candidate
     pledge: Pledge | None
+    resting: bool = False
     phase: Phase
     briefing: str
     history: list[History]
+    last_night: LastNight | None = None
+    opening: Literal["turned_away", "all_served", "short_twice", "no_record"] = "no_record"
+    confirmed_ids: list[str]
+    rainy: bool
+    stopped: bool
 
 
 class Change(Write):
@@ -298,6 +321,31 @@ class ReportArchive(Model):
     items: list[FinishedNight]
 
 
+class OpenSpan(Model):
+    from_at: AwareDatetime = Field(alias="from")
+    to: AwareDatetime | None
+
+
+class ShopHours(Model):
+    id: Id
+    last_order: Clock
+    open_spans: list[OpenSpan]
+
+
+class TimelineEvent(Model):
+    at: AwareDatetime
+    type: Literal["unmet", "route", "arrive", "alternative_arrive"]
+    shop_id: Id
+    reason: Literal["full", "soldout", "closed"] | None
+
+
+class Timeline(Model):
+    from_at: AwareDatetime = Field(alias="from")
+    to: AwareDatetime
+    shops: list[ShopHours]
+    events: list[TimelineEvent]
+
+
 class Report(Metrics):
     phase: Phase
     confirmed_shops: list[Store]
@@ -311,3 +359,4 @@ class Report(Metrics):
     alley_sales_total: SalesRange | None
     night_crowd_summary: Crowd | None
     by_shop: dict[str, NonNegativeInt] | None
+    timeline: Timeline | None

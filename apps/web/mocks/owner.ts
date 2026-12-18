@@ -1,6 +1,7 @@
 import type { Answer, Cost, Estimate, Owner, Reply, Shop, ShopId } from "@/app/_shared/api/types";
+import { addMinutes, atClock, dateOf, parseIso } from "./clock";
 import { invalidPhase } from "./errors";
-import { CANDIDATE, DEFAULT_COST, KIND_NOUN, SHOP_ORDER } from "./night";
+import { CANDIDATE, DEFAULT_COST, KIND_NOUN, LAST_NIGHT, SHOP_ORDER } from "./night";
 import { settlementOf, type PledgeDraft } from "./operations";
 import { breakEvenTarget, judgeSettlement, laborCost, teamsFor } from "./pledge";
 import { shopList, type MockState, type ShopRecord } from "./state";
@@ -67,9 +68,20 @@ function unmetCount(state: MockState, shop: ShopRecord): number {
   return state.searches.filter((row) => row.unmet && row.kind === shop.kind).length;
 }
 
+function shortTwice(recent: Owner["history"]): boolean {
+  return recent.length === 2 && recent.every((row) => row.high < row.target);
+}
+
+function openingOf(state: MockState, shop: ShopRecord): Owner["opening"] {
+  if (shortTwice(ownHistory(state, shop.id).slice(-2))) return "short_twice";
+  const lastNight = LAST_NIGHT[shop.id];
+  if (!lastNight) return "no_record";
+  return lastNight.turned_away > 0 ? "turned_away" : "all_served";
+}
+
 function costWarning(state: MockState, shop: ShopRecord): string | null {
   const recent = ownHistory(state, shop.id).slice(-2);
-  if (recent.length < 2 || !recent.every((row) => row.high < row.target)) return null;
+  if (!shortTwice(recent)) return null;
   return `최근 2밤 모두 매출이 비용 기준 ${won(recent[1].target)}에 못 미쳤어요. 이번에도 같은지 확인해 보세요.`;
 }
 
@@ -86,15 +98,35 @@ export function briefing(state: MockState, shop: ShopRecord): string {
   return sentences.slice(0, 2).join(" ");
 }
 
+const CALENDAR_DAYS = 14;
+const DAY_MINUTES = 24 * 60;
+const CANDIDATE_WEEKDAYS = [5, 6];
+
+function candidateNights(now: string): string[] {
+  const noon = atClock(dateOf(now), "12:00");
+  const weekday = new Date(parseIso(noon)).getUTCDay();
+  const monday = addMinutes(noon, -((weekday + 6) % 7) * DAY_MINUTES);
+  return Array.from({ length: CALENDAR_DAYS }, (_day, index) =>
+    addMinutes(monday, index * DAY_MINUTES),
+  )
+    .filter((day) => CANDIDATE_WEEKDAYS.includes(new Date(parseIso(day)).getUTCDay()))
+    .map(dateOf);
+}
+
 export function ownerView(state: MockState, shop: ShopRecord): Owner {
   return {
     shop: shopView(shop),
     cost: costOf(shop),
     candidate: CANDIDATE,
     pledge: shop.pledge ? { ...shop.pledge, expected_version: state.version } : null,
+    night: state.night,
+    candidate_nights: candidateNights(state.now),
+    resting: shop.resting,
     phase: state.phase,
     briefing: briefing(state, shop),
     history: ownHistory(state, shop.id),
+    last_night: LAST_NIGHT[shop.id] ?? null,
+    opening: openingOf(state, shop),
     stopped: state.stopped,
     rainy: state.rainy,
     confirmed_ids: state.confirmed_ids,
@@ -165,6 +197,12 @@ export function ownerChat(state: MockState, shop: ShopRecord, text: string): Rep
       [`break_even.${target}`],
     );
   }
+  if (/후보/.test(text)) {
+    return plain(
+      "밤 9시부터 자정까지 화양동 지하철 승차(서울특별시 자료)가 평소의 1.1배 이상인 요일과, 근처에 하루짜리 행사가 있는 날을 후보로 올려요. 11월 29일까지 8주를 저장해 둔 시연값으로는 금요일 1.25배, 토요일 1.24배예요. 동네 전체 승차라 우리 골목 손님 수는 아니에요.",
+      ["candidate.threshold_1.1"],
+    );
+  }
   if (/왜|금요일/.test(text)) {
     return plain(
       `금요일은 21~23시 지하철 승차가 평소 평균의 ${CANDIDATE.ratio}배라 후보일이에요. 기준일은 ${CANDIDATE.as_of}이에요.`,
@@ -197,7 +235,7 @@ export function respondOwnerAction(state: MockState, shop: ShopRecord, action: s
     );
     state.confirmed_ids = SHOP_ORDER.filter((id) => settlement.ids.includes(id));
     state.version += 1;
-    return { status: "ok", text: "참여를 철회했어요.", facts: [], actions: [] };
+    return { status: "ok", text: "참여를 철회했어요.", facts: [], actions: [], fallback: false };
   }
-  return { status: "ok", text: "유지했어요.", facts: [], actions: [] };
+  return { status: "ok", text: "유지했어요.", facts: [], actions: [], fallback: false };
 }

@@ -12,16 +12,18 @@ function withOfficeStyles() {
 }
 
 describe("상인회 탭", () => {
-  it("탭 세 개를 줄바꿈 가능한 8px 간격 묶음으로 보인다", () => {
+  it("탭 세 개를 테두리가 있는 한 묶음으로 보이고 눌린 탭을 표시한다", () => {
     const removeStyles = withOfficeStyles();
-    render(<Tabs current="plan" onSelect={() => undefined} />);
+    render(<Tabs current="live" onSelect={() => undefined} />);
     const group = screen.getByRole("group", { name: "볼 화면 고르기" });
     const style = getComputedStyle(group);
 
     expect(screen.getAllByRole("button")).toHaveLength(3);
     expect(style.display).toBe("flex");
-    expect(style.flexWrap).toBe("wrap");
-    expect(style.gap).toBe("8px");
+    expect(screen.getByRole("button", { name: "금요일 밤, 영업 중" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
     removeStyles();
   });
 });

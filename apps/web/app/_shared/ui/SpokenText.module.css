@@ -1,0 +1,67 @@
+.spoken {
+  --wd0: 0.25s;
+  --wstep: 70ms;
+}
+
+:global([data-screen="guest"]) .spoken {
+  --wd0: 0.1s;
+  --wstep: 55ms;
+}
+
+:global([data-screen="door"]) .spoken {
+  --wd0: 0.1s;
+}
+
+.word {
+  display: inline;
+}
+
+:global([data-screen="door"]) .word,
+:global([data-screen="owner"][data-in="page"]) .word,
+:global(
+    [data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"], [data-in="told"])
+  )
+  .word {
+  display: inline-block;
+  transition:
+    opacity 0.3s ease-out,
+    translate 0.3s ease-out;
+  transition-delay: calc(var(--wd0) + var(--w) * var(--wstep));
+}
+
+:global(
+    [data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"], [data-in="told"])
+  )
+  .word {
+  transition-duration: 0.25s;
+}
+
+@starting-style {
+  :global([data-screen="door"]) .word,
+  :global([data-screen="owner"][data-in="page"]) .word,
+  :global(
+      [data-screen="guest"]:is(
+        [data-in="list"],
+        [data-in="here"],
+        [data-in="page"],
+        [data-in="told"]
+      )
+    )
+    .word {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+:global([data-now]) .word {
+  transition: none !important;
+}
+
+.plain {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

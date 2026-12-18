@@ -1,10 +1,19 @@
-export type PledgeStatus = "briefing" | "resting" | "editing" | "reviewing" | "saving" | "saved";
+export type PledgeStatus =
+  | "briefing"
+  | "resting"
+  | "editing"
+  | "reviewing"
+  | "looking"
+  | "saving"
+  | "saved";
 
 export type PledgeEvent =
   | "accept"
   | "rest"
   | "reconsider"
   | "previewed"
+  | "look"
+  | "back"
   | "edit"
   | "save"
   | "saved"
@@ -17,7 +26,8 @@ const NEXT: Record<PledgeStatus, Partial<Record<PledgeEvent, PledgeStatus>>> = {
   briefing: { accept: "editing", rest: "resting", suggest: "editing" },
   resting: { reconsider: "briefing", suggest: "editing" },
   editing: { previewed: "reviewing", suggest: "editing", edit: "editing" },
-  reviewing: { edit: "editing", save: "saving", suggest: "editing" },
+  reviewing: { edit: "editing", look: "looking", save: "saving", suggest: "editing" },
+  looking: { back: "reviewing", edit: "editing", save: "saving", suggest: "editing" },
   saving: { saved: "saved", conflict: "editing", failed: "reviewing" },
   saved: { revise: "editing", suggest: "editing" },
 };

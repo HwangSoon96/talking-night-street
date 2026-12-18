@@ -1,5 +1,6 @@
 import type { Changed, Cost, Progress, ShopId, ShopState, Step } from "@/app/_shared/api/types";
-import { notifyGuests, notifyOwnersOfRain } from "./alerts";
+import { notifyGuests, notifyOwnersOfRain, notifyOwnersStillFull } from "./alerts";
+import { addMinutes, atClock, parseIso } from "./clock";
 import { invalidPhase, invalidTransition, noConfirmedShops } from "./errors";
 import { FINISH_NOW, OPEN_NOW, RAIN_NOW, SETTLE_NOW, SHOP_ORDER, VIRTUAL_SALES } from "./night";
 import { judgeSettlement } from "./pledge";
@@ -23,11 +24,13 @@ export function progressOf(state: MockState): Progress {
 
 export function settlementOf(state: MockState, override?: { id: ShopId; need: number }) {
   return judgeSettlement(
-    shopList(state).map((shop) => ({
-      id: shop.id,
-      need: override && override.id === shop.id ? override.need : shop.need,
-      no_show_count: shop.no_show_count,
-    })),
+    shopList(state)
+      .filter((shop) => !shop.resting || override?.id === shop.id)
+      .map((shop) => ({
+        id: shop.id,
+        need: override && override.id === shop.id ? override.need : shop.need,
+        no_show_count: shop.no_show_count,
+      })),
   );
 }
 
@@ -97,18 +100,40 @@ function rain(state: MockState): void {
   notifyOwnersOfRain(state);
 }
 
+const WAIT_MINUTES = 30;
+const GUIDING_ENDS_AT = "23:30";
+
+function wait(state: MockState): void {
+  const later = addMinutes(state.now, WAIT_MINUTES);
+  if (
+    state.phase !== "operating" ||
+    parseIso(later) >= parseIso(atClock(state.night, GUIDING_ENDS_AT))
+  )
+    throw invalidPhase();
+  state.now = later;
+  notifyOwnersStillFull(state);
+}
+
 export function applyStep(state: MockState, step: Step): Progress {
   if (step === "settle") settle(state);
   else if (step === "open") open(state);
   else if (step === "finish") finish(state);
   else if (step === "rain") rain(state);
+  else if (step === "wait") wait(state);
   else if (step === "stop") state.stopped = true;
   else state.crowd_level = state.crowd_level === "여유" ? "보통" : "여유";
   state.version += 1;
   return progressOf(state);
 }
 
+export function restPledge(state: MockState, shop: ShopRecord): void {
+  shop.pledge = null;
+  shop.resting = true;
+  state.version += 1;
+}
+
 export function savePledge(state: MockState, shop: ShopRecord, draft: PledgeDraft): void {
+  shop.resting = false;
   shop.need = draft.need;
   shop.last_order = draft.last_order;
   shop.perk = draft.perk ?? shop.perk;

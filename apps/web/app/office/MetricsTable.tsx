@@ -5,7 +5,7 @@ import { Tag } from "./Tag";
 
 export function MetricsTable({ report }: { report: Report }) {
   return (
-    <section className={styles.section} aria-labelledby="metrics-title">
+    <section className={styles.sec} aria-labelledby="metrics-title">
       <h2 id="metrics-title">
         숫자와 다음에 할 일 <Tag kind="fake" />
       </h2>
@@ -13,7 +13,7 @@ export function MetricsTable({ report }: { report: Report }) {
         <thead>
           <tr>
             <th>항목</th>
-            <th>이번 밤</th>
+            <th>기록</th>
             <th>다음에 할 일</th>
           </tr>
         </thead>

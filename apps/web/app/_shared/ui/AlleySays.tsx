@@ -1,21 +1,32 @@
 "use client";
 
-import { Fragment, useEffect, useRef } from "react";
-import { AlleyIcon } from "./AlleyIcon";
+import { useEffect, useRef, type ReactNode } from "react";
+import { AlleyMark, type MarkSize } from "./AlleyIcon";
+import { SpokenText, wordCount } from "./SpokenText";
 import styles from "./AlleySays.module.css";
 
-const countWords = (text: string | undefined) => (text ? text.split(/\s+/).filter(Boolean).length : 0);
+const OWNER_VOICE = { delaySeconds: 0.25, blinks: 6 } as const;
 
 export function AlleySays({
   title,
   sub,
+  note,
   mark = false,
+  spokenSub = false,
   focusOnChange = false,
+  sharedMark = false,
+  markSize,
+  children,
 }: {
   title: string;
   sub?: string;
-  mark?: boolean;
+  note?: ReactNode;
+  mark?: boolean | "large";
+  spokenSub?: boolean;
   focusOnChange?: boolean;
+  sharedMark?: boolean;
+  markSize?: MarkSize;
+  children?: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const previous = useRef(title);
@@ -23,27 +34,48 @@ export function AlleySays({
   useEffect(() => {
     if (focusOnChange && previous.current !== title) heading.current?.focus();
     previous.current = title;
-  }, [title, focusOnChange]);
+  }, [focusOnChange, title]);
 
+  const titleNode = (
+    <h1 ref={heading} tabIndex={-1} className={styles.title}>
+      <SpokenText text={title} />
+    </h1>
+  );
+  const subNode = sub ? (
+    <p className={styles.sub}>
+      {spokenSub ? <SpokenText text={sub} start={wordCount(title) + 2} /> : sub}
+    </p>
+  ) : null;
+  const voice = mark === "large" ? OWNER_VOICE : { delaySeconds: 0.1, blinks: 4 };
+
+  if (mark === "large") {
+    return (
+      <header className={styles.large}>
+        <span className={styles.largeMark}>
+          <AlleyMark size={markSize ?? "lg"} speaking={voice} shared={sharedMark} />
+        </span>
+        {titleNode}
+        {subNode}
+        {children}
+      </header>
+    );
+  }
+  if (mark) {
+    return (
+      <header className={styles.talk} data-tk>
+        <AlleyMark size={markSize ?? "talk"} speaking={voice} shared={sharedMark} />
+        <div>
+          {titleNode}
+          {subNode}
+          {note}
+        </div>
+      </header>
+    );
+  }
   return (
     <header className={styles.says}>
-      {mark ? (
-        <span className={styles.mark} aria-hidden="true">
-          <AlleyIcon
-            key={title}
-            speaking={{ delaySeconds: 0.25, words: countWords(title) + countWords(sub) }}
-          />
-        </span>
-      ) : null}
-      <h1 ref={heading} tabIndex={-1} className={styles.title}>
-        {title.split("\n").map((line, index) => (
-          <Fragment key={`${index}-${line}`}>
-            {index > 0 ? <br /> : null}
-            {line}
-          </Fragment>
-        ))}
-      </h1>
-      {sub ? <p className={styles.sub}>{sub}</p> : null}
+      {titleNode}
+      {subNode}
     </header>
   );
 }

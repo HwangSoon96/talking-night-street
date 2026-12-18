@@ -65,8 +65,8 @@ type Rendered = ReturnType<typeof renderApp>;
 
 async function koreanFull(user: Rendered["user"]) {
   await screen.findByRole("heading", { level: 1 });
-  await user.click(shopButton("한식집"));
-  await screen.findByText(/한식집으로 안내할게요/);
+  await user.click(shopButton("달밤한식당"));
+  await screen.findByText(/달밤한식당으로 안내할게요/);
   driveShopState("H", "full");
   await pollOnce();
 }
@@ -113,7 +113,7 @@ describe("초기화", () => {
     );
     await koreanFull(user);
 
-    expect(await screen.findByText("국수집도 볼까요?")).toBeInTheDocument();
+    expect(await screen.findByText("밤골국수도 볼까요?")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "괜찮아요" })).toBeInTheDocument();
     expect(screen.queryByText(/자리가 나면/)).not.toBeInTheDocument();
     await waitFor(() => expect(window.location.search).toContain("shop=H"));
@@ -143,7 +143,7 @@ describe("권한 대안 집이 닫힌 뒤", () => {
     await startNight();
     const { user } = renderApp(<GuestScreen />);
     await koreanFull(user);
-    await screen.findByText("국수집도 볼까요?");
+    await screen.findByText("밤골국수도 볼까요?");
 
     driveShopState("N", "closed");
     await pollOnce();
@@ -151,7 +151,7 @@ describe("권한 대안 집이 닫힌 뒤", () => {
     await waitFor(() =>
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("다른 집도 볼까요?"),
     );
-    expect(screen.queryByRole("button", { name: /국수집/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /밤골국수/ })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "괜찮아요" })).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "다른 집 보기" }));
 
@@ -160,7 +160,7 @@ describe("권한 대안 집이 닫힌 뒤", () => {
         /대신 갈 수 있는\s*두 집이에요/,
       ),
     );
-    expect(shopButton("분식집")).toBeInTheDocument();
+    expect(shopButton("골목분식점")).toBeInTheDocument();
     expect(shopButton("카페.+확인")).toBeInTheDocument();
   });
 
@@ -168,7 +168,7 @@ describe("권한 대안 집이 닫힌 뒤", () => {
     await startNight();
     const { user } = renderApp(<GuestScreen />);
     await koreanFull(user);
-    await screen.findByText("국수집도 볼까요?");
+    await screen.findByText("밤골국수도 볼까요?");
 
     for (const id of ["N", "S", "C"]) driveShopState(id, "closed");
     await pollOnce();
@@ -180,7 +180,7 @@ describe("권한 대안 집이 닫힌 뒤", () => {
     );
     expect(screen.getByRole("button", { name: "괜찮아요" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /보기$/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /국수집/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /밤골국수/ })).not.toBeInTheDocument();
   });
 });
 
@@ -191,12 +191,12 @@ describe("만석 카드 전송 실패", () => {
     const bodies = recordPosts("/agent/respond");
     const { user } = renderApp(<GuestScreen />);
     await koreanFull(user);
-    await user.click(await screen.findByRole("button", { name: "국수집 보기" }));
+    await user.click(await screen.findByRole("button", { name: "밤골국수 보기" }));
 
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "다시 보내기" }));
 
-    await waitFor(() => expect(shopButton("국수집")).toBeInTheDocument());
+    await waitFor(() => expect(shopButton("밤골국수")).toBeInTheDocument());
     await waitFor(() => expect(bodies).toHaveLength(2));
     expect(bodies[1].message_id).toBe(bodies[0].message_id);
     expect(bodies[1].action).toBe("show_alternative");
@@ -269,7 +269,7 @@ describe("칩 지우기와 아무거나", () => {
       expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/),
     );
     expect(screen.queryByText("분식 빼고")).not.toBeInTheDocument();
-    expect(shopButton("분식집")).toBeInTheDocument();
+    expect(shopButton("골목분식점")).toBeInTheDocument();
   });
 
   it("조건이 쌓인 뒤 아무거나를 누르면 다시 처음부터 찾을게요를 보내고 전체 목록을 보인다", async () => {
@@ -284,7 +284,7 @@ describe("칩 지우기와 아무거나", () => {
 
     await waitFor(() => expect(bodies).toHaveLength(2));
     expect(bodies[1].text).toBe("다시 처음부터 찾을게요");
-    await waitFor(() => expect(shopButton("분식집")).toBeInTheDocument());
+    await waitFor(() => expect(shopButton("골목분식점")).toBeInTheDocument());
     expect(screen.queryByText("분식 빼고")).not.toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(/네 집이/);
   });

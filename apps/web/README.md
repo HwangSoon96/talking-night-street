@@ -37,7 +37,7 @@ Claude 키는 여기에 적지 않는다. FastAPI 서버에만 둔다.
 |-|-|
 | 밤의 단계, 가게 상태, 조건, 메시지 | TanStack Query (`app/_shared/api/`) |
 | 공간, 역할 토큰, 기기 번호, 화면 밝기 | Zustand (`app/_shared/session/store.ts`) |
-| 출발지, 고른 가게, 상인회 탭 | URL (nuqs) |
+| 출발지, 고른 가게, 상인회 탭, 고른 지난 보고서 | URL (nuqs) |
 | 저장 전 조건 | React Hook Form |
 
 서버 값은 Zustand에 복사하지 않는다. 성사, 금액, 주문 가능 여부는 화면에서 계산하지 않고 응답을 보여 준다.
@@ -54,8 +54,16 @@ Claude 키는 여기에 적지 않는다. FastAPI 서버에만 둔다.
 
 ## 확인
 
+고칠 때마다 테스트를 돌린다.
+
 ```bash
-npm run lint && npm test && npm run build
+npm test
+```
+
+push 전과 PR을 올리기 전에는 lint와 build도 돌린다.
+
+```bash
+npm run lint && npm run build
 ```
 
 ```bash

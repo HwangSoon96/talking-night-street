@@ -5,12 +5,16 @@ import { Tag } from "./Tag";
 
 export function HowCounted() {
   return (
-    <section className={styles.section}>
+    <section className={styles.sec}>
       <Fold summary="이렇게 세었어요">
         <ul className={styles.how}>
           <li>
             휴대폰 한 대를 손님 한 팀으로 어림해요. 같은 휴대폰이 같은 음식을 여러 번 찾아도
             하룻밤에 한 번만 세요.
+          </li>
+          <li>
+            골목의 길 찾기와 도착은 휴대폰마다 한 번만 세요. 한 휴대폰이 두 가게에 가면 가게별로는
+            한 번씩 적혀서, 가게별 도착을 더한 수가 골목 도착보다 클 수 있어요.
           </li>
           <li>
             놓친 손님은 고른 가게가 만석이나 마감이 됐는데 같은 음식을 파는 다른 가게가 없을 때

@@ -16,17 +16,19 @@ const REASON_SENTENCES: [string, RegExp][] = [
 
 describe("조건 사유", () => {
   it.each(REASON_SENTENCES)("%s 사유를 쉬운 말로 보인다", (reason, sentence) => {
-    render(<EstimateCard estimate={estimate(reason)} kind="korean" stale={false} />);
+    render(<EstimateCard estimate={estimate(reason)} kind="korean" close="22:00" stale={false} />);
     expect(screen.getByText(sentence)).toBeInTheDocument();
   });
 
   it("사유가 없으면 이유 줄을 그리지 않는다", () => {
-    render(<EstimateCard estimate={estimate(null)} kind="korean" stale={false} />);
+    render(<EstimateCard estimate={estimate(null)} kind="korean" close="22:00" stale={false} />);
     expect(screen.queryByText(/모자라요|빠지겠다고|이미 열려/)).not.toBeInTheDocument();
   });
 
   it("모르는 사유는 이유 줄을 그리지 않는다", () => {
-    render(<EstimateCard estimate={estimate("not_enough")} kind="korean" stale={false} />);
+    render(
+      <EstimateCard estimate={estimate("not_enough")} kind="korean" close="22:00" stale={false} />,
+    );
     expect(screen.queryByText(/모자라요/)).not.toBeInTheDocument();
   });
 });

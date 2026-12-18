@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useStep } from "@/app/_shared/api/mutations";
 import type { Snapshot, Step } from "@/app/_shared/api/types";
 import { Button, RetryNotice, clockLabel } from "@/app/_shared/ui";
-import { CROWD_BUSY, NEXT_STEP } from "./phase";
+import { CROWD_BUSY, NEXT_STEP, canWait } from "./phase";
 import { PhaseStrip } from "./PhaseStrip";
 import { ResetControls } from "./ResetControls";
 import { ShopStatus } from "./ShopStatus";
@@ -55,7 +55,7 @@ export function Operations({
         <div className={styles.advice}>
           <p>
             지금 확정하면 함께 열 집이 없어요. 사장님 화면에서 약속을 저장한 뒤 확정해 주세요. 시연
-            순서로는 한식집이 3집 이상이면 열겠다고 저장해요.
+            순서로는 달밤한식당이 3집 이상이면 열겠다고 저장해요.
           </p>
           <Link href="/owner" className={styles.ownerLink}>
             사장님 화면에서 약속하기
@@ -82,6 +82,15 @@ export function Operations({
           disabled={step.isPending}
           onClick={() => send("crowd")}
         />
+        {snapshot.phase === "operating" ? (
+          <Toggle
+            label="30분 뒤로"
+            value={`지금 ${clockLabel(now)}이에요`}
+            pressed={!canWait(snapshot.phase, now)}
+            disabled={step.isPending || !canWait(snapshot.phase, now)}
+            onClick={() => send("wait")}
+          />
+        ) : null}
         {snapshot.phase === "confirmed" ? (
           <Toggle
             label="비 예보"

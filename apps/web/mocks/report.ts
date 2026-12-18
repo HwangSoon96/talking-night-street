@@ -2,7 +2,7 @@ import type { Report, ShopSummary, Timeline } from "@/app/_shared/api/types";
 import { earlierOf } from "./clock";
 import { TIMELINE_FROM, TIMELINE_TO, SHOP_ORDER } from "./night";
 import { lastOrderAt } from "./rules";
-import type { LinkRow, MockState, SearchRow, Span } from "./state";
+import type { ArchivedReport, LinkRow, MockState, SearchRow, Span } from "./state";
 
 const MIN_SHOPS_FOR_SHOP_COUNTS = 3;
 const MIN_REPORTS_FOR_ALLEY_SALES = 3;
@@ -79,6 +79,10 @@ function timelineOf(state: MockState, hideShopCounts: boolean): Timeline {
   };
 }
 
+function phonesOf(links: MockState["links"], step: string): number {
+  return new Set(links.filter((link) => link.step === step).map((link) => link.device)).size;
+}
+
 export function officeReport(state: MockState): Report {
   const confirmed = state.confirmed_ids;
   const arrivals = state.links.filter((link) => link.step === "arrive");
@@ -92,8 +96,8 @@ export function officeReport(state: MockState): Report {
     phase: state.phase,
     confirmed_shops: confirmed.map((id) => ({ id, name: state.shops[id].name })),
     share_url: state.phase === "collecting" ? null : SHARE_PATH,
-    routes: state.links.filter((link) => link.step === "route").length,
-    arrivals: arrivals.length,
+    routes: phonesOf(state.links, "route"),
+    arrivals: phonesOf(state.links, "arrive"),
     unmet,
     unknown: state.searches.filter((row) => row.result === "unknown").length,
     lost_sessions: denominator,
@@ -114,11 +118,21 @@ export function officeReport(state: MockState): Report {
   };
 }
 
+export function finishedReports(state: MockState): ArchivedReport[] {
+  if (state.phase !== "finished") return state.archive;
+  const latest = {
+    epoch: state.epoch,
+    night: state.night,
+    report: { ...officeReport(state), share_url: null },
+  };
+  return [latest, ...state.archive];
+}
+
 export function shopSummary(state: MockState, shopId: string): ShopSummary {
   const mine = state.links.filter((link) => link.to_shop === shopId);
   return {
     shop_id: shopId,
-    routes: mine.filter((link) => link.step === "route").length,
-    arrivals: mine.filter((link) => link.step === "arrive").length,
+    routes: phonesOf(mine, "route"),
+    arrivals: phonesOf(mine, "arrive"),
   };
 }

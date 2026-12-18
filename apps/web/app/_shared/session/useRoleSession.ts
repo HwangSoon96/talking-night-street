@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ApiError, request } from "@/app/_shared/api/client";
 import { observeEpoch } from "@/app/_shared/api/epochGuard";
 import type { Joined, Role } from "@/app/_shared/api/types";
+import { forgetClosedSpace, joinOneAtATime, readSharedSession } from "./sharedSession";
 import { DEMO_OWNER_SHOP, inviteFor, useSession, type InviteBook, type RoleSession } from "./store";
 
 type Status = "joining" | "ready" | "missing" | "failed";
@@ -48,8 +49,16 @@ async function join(queryClient: QueryClient, target: JoinTarget): Promise<void>
   const inFlight = joinsOf(queryClient);
   const running = inFlight.get(key);
   if (running) return running;
-  const attempt = (async () => {
-    const { deviceId } = useSession.getState();
+  const attempt = joinOneAtATime(async () => {
+    const shared = readSharedSession();
+    const joinedElsewhere =
+      shared.spaceId === target.spaceId &&
+      hasUsableSession(shared.sessions[target.role], target.role, target.shopId ?? undefined);
+    if (joinedElsewhere) return;
+    const alreadyStored =
+      shared.spaceId === target.spaceId &&
+      inviteFor(shared, target.role, target.shopId ?? undefined) === target.invite;
+    const { deviceId } = shared;
     const joined = await request<Joined>("POST", "/demo/join", {
       credentials: { spaceId: target.spaceId, deviceId, token: "" },
       body: { invite: target.invite, role: target.role, shop_id: target.shopId },
@@ -59,9 +68,9 @@ async function join(queryClient: QueryClient, target: JoinTarget): Promise<void>
       token: joined.data.role_token,
       shopId: joined.data.shop_id,
     });
-    rememberInvite(target.role, joined.data.shop_id, target.invite);
+    if (!alreadyStored) rememberInvite(target.role, joined.data.shop_id, target.invite);
     observeEpoch(queryClient, joined.data.space, joined.epoch);
-  })().finally(() => inFlight.delete(key));
+  }).finally(() => inFlight.delete(key));
   inFlight.set(key, attempt);
   return attempt;
 }
@@ -127,7 +136,10 @@ export function useRoleSession(
     if (decision === "ready" || decision === "missing") return;
     join(queryClient, decision).then(
       () => window.history.replaceState(window.history.state, "", withoutJoinParams()),
-      (error: unknown) => setFailure({ runKey, expired: isRejectedInvite(error) }),
+      (error: unknown) => {
+        forgetClosedSpace(error);
+        setFailure({ runKey, expired: isRejectedInvite(error) });
+      },
     );
   }, [queryClient, decision, runKey]);
 

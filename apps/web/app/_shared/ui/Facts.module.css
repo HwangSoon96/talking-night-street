@@ -1,3 +1,16 @@
+.facts {
+  margin-top: 10px;
+  padding: 3px 20px;
+  border-radius: 28px;
+}
+
+.draft {
+  margin-top: 16px;
+  box-shadow: none;
+  outline: 2px dashed color-mix(in srgb, var(--cardInk) 65%, transparent);
+  outline-offset: -2px;
+}
+
 .row {
   display: flex;
   align-items: center;
@@ -16,4 +29,32 @@
   letter-spacing: -0.025em;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+:global([data-kind]) .facts {
+  font-size: 18px;
+}
+
+:global([data-kind]) .row {
+  min-height: 64px;
+}
+
+:global([data-kind]) .row dd {
+  font-size: 21px;
+}
+
+:global([data-screen="owner"][data-in="page"]) .facts,
+:global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .facts {
+  transition:
+    opacity 0.3s ease-out,
+    translate 0.3s ease-out;
+  transition-delay: 0.14s;
+}
+
+@starting-style {
+  :global([data-screen="owner"][data-in="page"]) .facts,
+  :global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .facts {
+    opacity: 0;
+    translate: 0 12px;
+  }
 }

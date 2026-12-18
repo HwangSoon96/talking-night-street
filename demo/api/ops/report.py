@@ -13,18 +13,17 @@ def later(row: dict, earlier: dict) -> bool:
     return row["created_at"] >= earlier["created_at"]
 
 
-def recovered(loss: dict, links: list[dict]) -> bool:
+def recovery_arrivals(loss: dict, links: list[dict]) -> list[dict]:
     device = loss["device_id"]
     routes = [r for r in links if r["device_id"] == device and r["step"] == "route"
               and r["to_shop"] != loss["lost_shop"] and later(r, loss)]
-    return any(a["device_id"] == device and a["step"] == "arrive"
-               and a["to_shop"] == r["to_shop"] and later(a, r)
-               for r in routes for a in links)
+    return [a for a in links if a["device_id"] == device and a["step"] == "arrive"
+            and any(a["to_shop"] == r["to_shop"] and later(a, r) for r in routes)]
 
 
 def alternative_sessions(lost: list[dict], links: list[dict]) -> tuple[int, int]:
     devices = {row["device_id"] for row in lost}
-    reached = {row["device_id"] for row in lost if recovered(row, links)}
+    reached = {row["device_id"] for row in lost if recovery_arrivals(row, links)}
     return len(devices), len(reached)
 
 
@@ -41,9 +40,14 @@ def fulfillment(phase: str, confirmed: list[str], states: dict[str, str]) -> flo
     return round(done / len(confirmed), 4)
 
 
+def phones(links: list[dict], step: str) -> int:
+    return len({row["device_id"] for row in links if row["step"] == step})
+
+
 def office_report(*, night: dict, shop_names: dict[str, str], states: dict[str, str],
                   searches: list[dict], links: list[dict], sales: list[dict],
-                  share_url: str | None, crowd: dict | None) -> dict:
+                  share_url: str | None, crowd: dict | None,
+                  timeline: dict | None = None) -> dict:
     confirmed = list(night.get("confirmed_ids") or [])
     arrivals = [row for row in links if row["step"] == "arrive"]
     lost = [row for row in searches if row.get("lost_shop")]
@@ -56,8 +60,8 @@ def office_report(*, night: dict, shop_names: dict[str, str], states: dict[str, 
         "phase": night["phase"],
         "confirmed_shops": [{"id": sid, "name": shop_names.get(sid, sid)} for sid in confirmed],
         "share_url": share_url,
-        "routes": sum(1 for row in links if row["step"] == "route"),
-        "arrivals": len(arrivals),
+        "routes": phones(links, "route"),
+        "arrivals": phones(links, "arrive"),
         "unmet": dict(sorted(Counter(r["kind"] for r in searches if r["unmet"]).items())),
         "unknown": sum(1 for r in searches if r["result"] == "unknown"),
         "lost_sessions": denominator,
@@ -67,6 +71,7 @@ def office_report(*, night: dict, shop_names: dict[str, str], states: dict[str, 
         "alley_sales_total": alley_sales(sales),
         "night_crowd_summary": crowd,
         "by_shop": by_shop,
+        "timeline": timeline,
     }
 
 
@@ -74,6 +79,6 @@ def owner_report(shop_id: str, links: list[dict]) -> dict:
     mine = [row for row in links if row["to_shop"] == shop_id]
     return {
         "shop_id": shop_id,
-        "routes": sum(1 for row in mine if row["step"] == "route"),
-        "arrivals": sum(1 for row in mine if row["step"] == "arrive"),
+        "routes": phones(mine, "route"),
+        "arrivals": phones(mine, "arrive"),
     }

@@ -138,6 +138,44 @@ describe("SessionGate", () => {
     ).toBeInTheDocument();
   });
 
+  const closedSpaceReply = () =>
+    HttpResponse.json({ code: "INVALID_SPACE", message: "INVALID_SPACE" }, { status: 403 });
+
+  it("저장된 공간이 서버에서 사라졌으면 공간을 버리고 시작 화면으로 안내한다", async () => {
+    server.use(http.post(`${BASE}/demo/join`, closedSpaceReply));
+    renderApp(
+      <SessionGate role="office">
+        <p>상인회 화면</p>
+      </SessionGate>,
+      { url: "/office", session: { ...signedIn, sessions: {} } },
+    );
+
+    expect(await screen.findByText("시연 시작 화면에서 시작해 주세요")).toBeInTheDocument();
+    expect(useSession.getState().spaceId).toBeNull();
+  });
+
+  it("찍은 QR의 공간이 사라졌으면 QR이 오래됐다고 알리고 쓰던 공간은 남긴다", async () => {
+    let joins = 0;
+    server.use(
+      http.post(`${BASE}/demo/join`, () => {
+        joins += 1;
+        return closedSpaceReply();
+      }),
+    );
+    renderApp(
+      <SessionGate role="guest">
+        <p>손님 화면</p>
+      </SessionGate>,
+      { url: "/guest?space=gone&invite=gone.guest", session: signedIn },
+    );
+
+    expect(
+      await screen.findByText("QR이 오래됐어요. 시연 화면의 QR을 다시 찍어 주세요"),
+    ).toBeInTheDocument();
+    expect(useSession.getState().spaceId).toBe("sp1");
+    expect(joins).toBe(1);
+  });
+
   it("실패한 뒤 세션이 생기면 실패 화면을 벗어나 화면을 보인다", async () => {
     server.use(
       http.post(`${BASE}/demo/join`, () =>

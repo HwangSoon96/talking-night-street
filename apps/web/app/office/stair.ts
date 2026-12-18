@@ -15,12 +15,15 @@ function windowStarts(timeline: Timeline): number[] {
 
 function limitOf(timeline: Timeline, until: string | undefined): number {
   const end = Date.parse(timeline.to);
-  return until === undefined ? end : Math.min(end, Date.parse(until));
+  if (until === undefined) return end;
+  const from = Date.parse(timeline.from);
+  const windowsSoFar = Math.floor((Date.parse(until) - from) / WINDOW_MS) + 1;
+  return Math.min(end, from + windowsSoFar * WINDOW_MS);
 }
 
 function covers(span: Span, start: number, limit: number): boolean {
   const end = span.to === null ? limit : Date.parse(span.to);
-  return Date.parse(span.from) <= start && start < end;
+  return Date.parse(span.from) < start + WINDOW_MS && start < end;
 }
 
 export function shopOpenWindows(
@@ -49,4 +52,15 @@ export function windowIndex(timeline: Timeline, at: string): number | null {
   const offset = Date.parse(at) - Date.parse(timeline.from);
   const index = Math.floor(offset / WINDOW_MS);
   return offset < 0 || index >= windowStarts(timeline).length ? null : index;
+}
+
+export function openShopCountAt(timeline: Timeline, atMs: number, limitMs: number): number | null {
+  if (atMs > limitMs) return null;
+  return timeline.shops.filter((shop) =>
+    shop.open_spans.some(
+      (span) =>
+        Date.parse(span.from) <= atMs &&
+        (span.to === null ? atMs <= limitMs : atMs < Date.parse(span.to)),
+    ),
+  ).length;
 }

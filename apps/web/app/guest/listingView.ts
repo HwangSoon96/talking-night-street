@@ -7,7 +7,16 @@ export type Listing =
   | { source: "all" }
   | { source: "kind"; kind: string; result: SearchResult }
   | { source: "wish"; text: string; reply: Reply }
-  | { source: "alternative"; items: Item[]; walkMin: number; label: string; fallback: boolean };
+  | {
+      source: "alternative";
+      items: Item[];
+      walkMin: number;
+      label: string;
+      fallback: boolean;
+      closed: ClosedShop | null;
+    };
+
+export type ClosedShop = { kind: string; name: string; status: string };
 
 export type WishChip = { key: string; label: string; kind: "tag" | "rejected"; value: string };
 
@@ -20,6 +29,7 @@ export type ListingView = {
   restHeading: string | null;
   rest: Item[];
   footnote: string | null;
+  closed: ClosedShop | null;
 };
 
 const REST_HEADING = "다른 집도 열려 있어요";
@@ -81,6 +91,7 @@ function allView(live: Item[], from: string, walkMin: number): ListingView {
     restHeading: null,
     rest: [],
     footnote: null,
+    closed: null,
   };
 }
 
@@ -94,7 +105,7 @@ function kindView(
   const word = kindWord(kind);
   const hits = liveCopies(result.items, live);
   const rest = without(live, hits);
-  const base = { me: wantedText(kind), chips: [], hits, rest, footnote: null };
+  const base = { me: wantedText(kind), chips: [], hits, rest, footnote: null, closed: null };
   if (hits.length > 0) {
     const amount = hits.length === 1 ? "한" : String(hits.length);
     return {
@@ -140,6 +151,7 @@ function wishView(
       restHeading: null,
       rest: [],
       footnote: null,
+      closed: null,
     };
   }
   const { rejectedKinds } = intentOf(reply);
@@ -155,7 +167,9 @@ function wishView(
     hits,
     rest,
     footnote: reply.fallback ? FALLBACK_NOTICE : null,
+    closed: null,
   };
+  const showsEverything = base.chips.length === 0 && live.length > 1 && hits.length === live.length;
   if (hits.length === 0) {
     return {
       ...base,
@@ -166,7 +180,7 @@ function wishView(
   }
   return {
     ...base,
-    title: `말씀하신 곳은\n${countWord(hits.length)} 집이에요`,
+    title: `${showsEverything ? "지금 갈 수 있는 곳은" : "말씀하신 곳은"}\n${countWord(hits.length)} 집이에요`,
     sub: `${walkSentence(from, walkMin)} ${less}`.trim() || null,
     restHeading: rest.length > 0 ? REST_HEADING : null,
   };
@@ -189,6 +203,7 @@ function alternativeView(
     restHeading: null,
     rest: [],
     footnote: listing.fallback ? FALLBACK_NOTICE : null,
+    closed: listing.closed,
   };
 }
 

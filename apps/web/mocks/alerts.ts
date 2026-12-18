@@ -1,5 +1,5 @@
 import type { ShopState } from "@/app/_shared/api/types";
-import { buildGuide, unmetKindAfterChange } from "./guide";
+import { buildGuide, recommendationFacts, unmetKindAfterChange } from "./guide";
 import { DEFAULT_FROM } from "./night";
 import {
   nextOrder,
@@ -89,6 +89,7 @@ function alertUnavailable(state: MockState, device: string, guest: Guest, shop: 
         reason,
         `${alternative.id}.open`,
         `${alternative.id}.margin_${alternative.margin_min}`,
+        ...recommendationFacts(state.shops[alternative.id], shop),
       ],
       actions: ["show_alternative"],
     });
@@ -129,6 +130,20 @@ export function notifyGuests(state: MockState, shop: ShopRecord, previous: ShopS
       alertReopened(state, device, guest, shop);
       forgetShop(guest, shop.id);
     }
+  }
+}
+
+export function notifyOwnersStillFull(state: MockState): void {
+  for (const [key, shopId] of Object.entries(state.devices)) {
+    const [device, role] = key.split("|");
+    if (role !== "owner" || shopId === null || state.shops[shopId].state !== "full") continue;
+    addOwnerMessage(state, device, {
+      kind: "still_full",
+      shop: shopId,
+      text: "만석 후 30분이 지났어요. 다시 받을 수 있나요?",
+      facts: [],
+      actions: [],
+    });
   }
 }
 

@@ -1,30 +1,36 @@
 "use client";
 
+import { useState, type CSSProperties } from "react";
 import type { Reply } from "@/app/_shared/api/types";
-import { Button, GlassCard } from "@/app/_shared/ui";
 import { FALLBACK_NOTICE } from "./fallbackNotice";
 import { factLabels } from "./facts";
 import { parsePledgeIntent, type PledgeSuggestion } from "./intent";
+import { Spoken } from "./Spoken";
+import { wordCount } from "./speech";
 import styles from "./AskAlley.module.css";
 
 export function ReplyBlock({
   reply,
+  fresh,
   onApplyPledge,
   onMarkFull,
 }: {
   reply: Reply;
+  fresh: boolean;
   onApplyPledge?: (suggestion: PledgeSuggestion) => void;
   onMarkFull?: () => void;
 }) {
+  const [declined, setDeclined] = useState(false);
   const labels = factLabels(reply.facts);
   const intent = reply.actions.includes("apply_pledge")
     ? parsePledgeIntent(reply.extracted_intent)
     : null;
   const canMarkFull = reply.actions.includes("mark_full") && onMarkFull;
+  const style = { "--n": wordCount(reply.text) } as CSSProperties;
 
   return (
-    <div className={styles.reply}>
-      <p className={styles.answer}>{reply.text}</p>
+    <div className={`${styles.it} ${fresh ? styles.fresh : ""}`} style={style}>
+      <p>{fresh ? <Spoken text={reply.text} /> : reply.text}</p>
       {labels.length > 0 ? (
         <details className={styles.evidence}>
           <summary>근거 보기</summary>
@@ -36,21 +42,47 @@ export function ReplyBlock({
         </details>
       ) : null}
       {intent && onApplyPledge ? (
-        <GlassCard tone="draft">
-          <b>이렇게 알아들었어요</b>
-          <ul className={styles.heard}>
-            {intent.need !== undefined ? <li>함께 열 곳: 우리 가게까지 {intent.need}곳</li> : null}
-            {intent.staff !== undefined ? <li>더 일할 직원: {intent.staff}명</li> : null}
-          </ul>
-          <Button variant="main" onClick={() => onApplyPledge(intent)}>
-            맞아요, 계산해 볼게요
-          </Button>
-        </GlassCard>
+        <div className={`${styles.prop} ${styles.draft}`}>
+          {declined ? null : <span className={styles.mark}>아직 저장 전</span>}
+          <h3>이렇게 알아들었어요</h3>
+          <dl>
+            {intent.need !== undefined ? (
+              <div>
+                <dt>함께 열 곳</dt>
+                <dd>우리 가게까지 {intent.need}곳</dd>
+              </div>
+            ) : null}
+            {intent.staff !== undefined ? (
+              <div>
+                <dt>더 일할 직원</dt>
+                <dd>{intent.staff}명</dd>
+              </div>
+            ) : null}
+          </dl>
+          {declined ? (
+            <p className={styles.done}>그대로 두었어요</p>
+          ) : (
+            <div className={styles.two}>
+              <button type="button" className={styles.bt} onClick={() => setDeclined(true)}>
+                아니에요
+              </button>
+              <button
+                type="button"
+                className={`${styles.bt} ${styles.main}`}
+                onClick={() => onApplyPledge(intent)}
+              >
+                맞아요, 계산해 볼게요
+              </button>
+            </div>
+          )}
+        </div>
       ) : null}
       {canMarkFull ? (
-        <Button variant="main" onClick={onMarkFull}>
-          만석이에요
-        </Button>
+        <div className={styles.acts}>
+          <button type="button" className={`${styles.bt} ${styles.main}`} onClick={onMarkFull}>
+            만석이에요
+          </button>
+        </div>
       ) : null}
       {reply.fallback ? <small className={styles.fallback}>{FALLBACK_NOTICE}</small> : null}
     </div>

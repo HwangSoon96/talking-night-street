@@ -4,30 +4,32 @@
   display: flex;
   flex-direction: column;
   width: 100%;
-  max-width: 480px;
   height: 100dvh;
-  margin: 0 auto;
   overflow: hidden;
-  background: var(--base);
   color: var(--ink);
   font-size: 17px;
   line-height: 1.45;
   text-align: left;
-  animation: screen-appear 0.2s ease-out;
 }
 
-@keyframes screen-appear {
-  from {
-    opacity: 0;
-  }
+.sky {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--base);
+  pointer-events: none;
 }
 
 .air {
   position: absolute;
   inset: 0;
-  z-index: -1;
   overflow: hidden;
   pointer-events: none;
+}
+
+.screen[data-live] .air {
+  display: none;
 }
 
 .air i {
@@ -90,24 +92,74 @@
 .map {
   position: absolute;
   inset: 0;
-  z-index: -1;
-  background: var(--solid);
+  z-index: 0;
+  background: var(--mapc);
 }
 
-.withMap .air {
-  visibility: hidden;
-  transition: visibility 0s 0.25s;
+.screen[data-live]::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 100%;
+  pointer-events: none;
+  background:
+    linear-gradient(rgb(11 18 46 / 0.8), transparent 150px),
+    radial-gradient(70% 42% at 50% 42%, transparent 60%, rgb(11 18 46 / 0.42));
+}
+
+.screen[data-live][data-lt]::after {
+  background: linear-gradient(rgb(244 242 255 / 0.88), transparent 150px);
+}
+
+.screen[data-live] :is(.status, .top, .dockSlot) {
+  position: relative;
+  z-index: 2;
+}
+
+.status {
+  display: none;
+  flex: none;
+  height: 50px;
+  padding: 16px 34px 0;
+  font-size: 16px;
+  font-weight: 600;
+  --t: var(--t1);
+  transition: --t 0.5s ease-in-out;
+}
+
+.status::before {
+  counter-reset: h calc(mod(round(down, var(--t) / 60, 1) - 1, 12) + 1) m mod(var(--t), 60);
+  content: counter(h) ":" counter(m, decimal-leading-zero);
+  font-variant-numeric: tabular-nums;
+}
+
+.screen[data-live] .status {
+  color: #fff;
+}
+
+.screen[data-live][data-lt] .status {
+  color: var(--ink);
 }
 
 .top {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 4px 8px;
-  min-height: 56px;
-  padding: max(4px, env(safe-area-inset-top)) 16px 0 22px;
+  gap: 8px;
+  min-height: 76px;
+  padding: max(14px, env(safe-area-inset-top)) 16px 0 22px;
   font-size: 17px;
   font-weight: 600;
+}
+
+.screen[data-live] .top {
+  margin-top: 6px;
+  color: #fff;
+}
+
+.screen[data-live][data-lt] .top {
+  color: var(--ink);
 }
 
 .weather {
@@ -123,51 +175,40 @@
   height: 28px;
 }
 
-.weather small {
-  font-size: 14px;
-  font-weight: 500;
-  opacity: 0.9;
+.weatherPill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin-left: -6px;
+  padding: 0 17px 0 9px;
+  border-radius: 24px;
+  color: #fff;
+}
+
+.screen[data-lt] .weatherPill {
+  color: var(--ink);
 }
 
 .actions {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 6px;
-  margin-left: auto;
+  gap: 8px;
   min-width: 0;
+  margin-left: auto;
 }
 
-.pill {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0 12px 0 10px;
-  white-space: nowrap;
-  border-radius: 24px;
-  font-size: 16px;
-  font-weight: 600;
-  transition: scale 0.15s ease-out;
-}
-
-.pill:active {
-  scale: 0.96;
-}
-
-.pill svg {
-  width: 20px;
-  height: 20px;
+.ownerLamp {
+  margin-left: 4px;
 }
 
 .body {
   position: relative;
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
   padding: 0 14px 20px;
+  overflow-y: auto;
   scrollbar-width: none;
   -webkit-mask: linear-gradient(#000 calc(100% - 18px), transparent);
   mask: linear-gradient(#000 calc(100% - 18px), transparent);
@@ -177,62 +218,245 @@
   display: none;
 }
 
-.dockContent {
-  display: grid;
-  gap: 9px;
+.screen[data-live] .body {
+  pointer-events: none;
+  -webkit-mask: none;
+  mask: none;
 }
 
-.dock {
+.content {
+  min-height: 0;
+}
+
+.fill {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.fill > * {
+  flex: none;
+}
+
+.dockSlot {
   position: relative;
   flex: none;
   margin: 0 12px max(16px, env(safe-area-inset-bottom));
+}
+
+.dock {
+  display: grid;
+  gap: 9px;
   padding: 9px;
+  border-radius: 40px;
 }
 
-.withMap .dock {
-  background:
-    linear-gradient(155deg, var(--spec), transparent 42%),
-    color-mix(in srgb, var(--solid) 86%, transparent);
+.bare {
+  padding: 0;
 }
 
-@media (max-width: 389px) {
-  .top {
-    padding-inline: 14px 10px;
+.sheet {
+  gap: 12px;
+  padding: 16px 12px 12px;
+  border-radius: 34px;
+}
+
+.split {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 5fr) minmax(0, 6fr);
+  gap: 40px;
+  overflow: hidden;
+  -webkit-mask: none;
+  mask: none;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: -8px -18px -28px;
+  padding: 8px 18px 28px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.column::-webkit-scrollbar {
+  display: none;
+}
+
+.column > * {
+  flex: none;
+}
+
+.column > :first-child {
+  margin-top: 8px;
+}
+
+.column > .dock {
+  margin: auto 0 0;
+}
+
+.screen[data-screen="door"] .column > .dock {
+  margin: 24px 0 0;
+}
+
+.screen[data-kind] {
+  font-size: 19px;
+}
+
+.screen[data-kind] .top {
+  min-height: 84px;
+  padding: 14px 28px 0;
+  font-size: 19px;
+}
+
+.screen[data-kind] .weatherPill {
+  min-height: 52px;
+  border-radius: 26px;
+}
+
+.screen[data-kind="tall"] .body {
+  padding: 8px 32px 24px;
+}
+
+.screen[data-kind="tall"] .dockSlot {
+  margin: 0 32px 32px;
+}
+
+.screen[data-kind="wide"] .body {
+  padding: 8px 32px 28px;
+}
+
+.screen[data-kind="wide"] .dockSlot {
+  margin: 0 32px 28px;
+}
+
+.screen[data-kind="wide"][data-live] .sheet {
+  position: absolute;
+  left: 28px;
+  bottom: 28px;
+  width: 420px;
+  margin: 0;
+  padding: 24px 20px 20px;
+  gap: 18px;
+}
+
+.screen[data-kind="wide"][data-live] .dockSlot {
+  position: static;
+  margin: 0;
+}
+
+.screen[data-kind="wide"][data-live] .sheet {
+  z-index: 2;
+}
+
+.screen[data-kind="tall"][data-live] .sheet {
+  align-self: center;
+  width: min(600px, calc(100% - 64px));
+}
+
+@media (min-width: 821px) and ((min-width: 1400px) or (pointer: fine)) {
+  .screen[data-framed] {
+    width: 362px;
+    height: 790px;
+    margin: 10px auto;
+    border-radius: 54px;
+    box-shadow:
+      0 0 0 9px #0b0b0e,
+      0 0 0 10px #3a3a42,
+      0 34px 60px -18px rgb(20 20 40 / 0.38);
   }
 
-  .weather {
-    gap: 6px;
+  .screen[data-framed]::before {
+    content: "";
+    position: absolute;
+    z-index: 9;
+    top: 13px;
+    left: 50%;
+    width: 108px;
+    height: 31px;
+    border-radius: 16px;
+    background: #000;
+    transform: translateX(-50%);
   }
 
-  .pill {
-    gap: 4px;
-    padding-inline: 8px;
+  .screen[data-framed] .status {
+    display: block;
+  }
+
+  .screen[data-framed] .top {
+    min-height: 56px;
+    padding: 4px 16px 0 22px;
+  }
+
+  .screen[data-framed][data-live] .top {
+    margin-top: 0;
   }
 }
 
-@media (min-width: 700px) {
-  .screen {
-    max-width: 600px;
-    font-size: 19px;
+@media (max-height: 680px) {
+  .screen[data-kind="wide"] .top {
+    min-height: 72px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .screen[data-docked]:not([data-live]):is([data-screen="owner"], [data-screen="door"]) {
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1.2fr) minmax(0, 1fr);
   }
 
-  .top {
-    min-height: 64px;
-    padding-inline: 32px;
-    font-size: 19px;
+  .screen[data-screen="door"] .top,
+  .screen[data-screen="owner"] .top {
+    display: none;
   }
 
-  .body {
-    padding: 0 28px 28px;
+  .screen[data-screen="owner"] .body {
+    padding: 8px 14px 20px 20px;
   }
 
-  .dock {
-    margin-inline: 24px;
+  .screen[data-screen="door"] .body {
+    padding-top: 12px;
+  }
+
+  .screen[data-docked][data-screen="owner"] .dockSlot {
+    align-self: center;
+    margin: 12px 20px 12px 6px;
+  }
+
+  .screen[data-docked][data-screen="door"] .dockSlot {
+    align-self: end;
+    margin: 12px 20px 16px 6px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .air i {
     animation: none;
+  }
+}
+
+:global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .dock {
+  transition: translate 0.3s ease-out 0.21s;
+}
+
+:global([data-screen="guest"][data-in="list"]) .dock {
+  transition-delay: 0s;
+}
+
+:global([data-screen="guest"][data-in="here"]) .dock {
+  transition-delay: 0.2s;
+}
+
+@starting-style {
+  :global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .dock {
+    translate: 0 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global([data-screen="guest"]) .dock {
+    transition: none;
   }
 }

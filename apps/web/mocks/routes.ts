@@ -3,6 +3,7 @@ import {
   forbidden,
   invalidInput,
   MockError,
+  nightNotFound,
   pledgeClosed,
   staleEpoch,
   staleVersion,
@@ -13,6 +14,7 @@ import {
   applyStep,
   changeShopState,
   progressOf,
+  restPledge,
   savePledge,
   settlementOf,
   type PledgeDraft,
@@ -20,7 +22,7 @@ import {
 import { costOf, estimate, ownerChat, ownerView, shopView } from "./owner";
 import { arrivalCodeOf } from "./night";
 import { breakEvenTarget } from "./pledge";
-import { officeReport, shopSummary } from "./report";
+import { finishedReports, officeReport, shopSummary } from "./report";
 import { salesOutcome } from "./rules";
 import { requireRole, type Auth } from "./space";
 import { shopList, type MockState, type ShopRecord } from "./state";
@@ -40,7 +42,7 @@ export type Context = { state: MockState; request: MockRequest; body: Body };
 export type AuthedContext = Context & { auth: Auth };
 
 const CHAT_LIMIT = 300;
-const STEPS: Step[] = ["settle", "open", "finish", "rain", "stop", "crowd"];
+const STEPS: Step[] = ["settle", "open", "finish", "rain", "stop", "crowd", "wait"];
 
 export function envelope(state: MockState, data: unknown, status = 200): MockResponse {
   return { status, body: { epoch: state.epoch, version: state.version, now: state.now, data } };
@@ -95,6 +97,9 @@ function snapshot(state: MockState): Snapshot {
     ...progressOf(state),
     night: state.night,
     expected_count: state.phase === "collecting" ? settlementOf(state).count : null,
+    pledged_ids: shopList(state)
+      .filter((shop) => shop.pledge)
+      .map((shop) => shop.id),
     shops: shopList(state).map(shopView),
     guide_codes: ["Y01"],
     arrival_codes: Object.fromEntries(
@@ -142,6 +147,14 @@ function ownerRoutes(ctx: AuthedContext, path: string): Outcome | null {
     const draft = draftOf(ctx.body);
     savePledge(state, shop, draft);
     return { data: estimate(state, shop, draft, true) };
+  }
+  if (path === "/pledge/rest") {
+    requireRole(auth, "owner");
+    checkEpoch(ctx);
+    checkVersion(ctx);
+    if (state.phase !== "collecting") throw pledgeClosed();
+    restPledge(state, ownShop(state, auth));
+    return { data: { resting: true } };
   }
   if (path === "/shop-state") {
     requireRole(auth, "owner");
@@ -196,6 +209,12 @@ function agentRoutes(ctx: AuthedContext, path: string): Outcome | null {
   return null;
 }
 
+function finishedReport(state: MockState, night: string, epoch: number) {
+  const found = finishedReports(state).find((row) => row.night === night && row.epoch === epoch);
+  if (!found) throw nightNotFound();
+  return found.report;
+}
+
 function guestRoutes(ctx: AuthedContext, path: string): Outcome | null {
   const { state, auth } = ctx;
   if (path === "/guide") {
@@ -216,10 +235,21 @@ function guestRoutes(ctx: AuthedContext, path: string): Outcome | null {
       data: recordLink(state, auth.device, step, text(ctx.body, "from"), text(ctx.body, "to_shop")),
     };
   }
+  if (path === "/night-reports") {
+    requireRole(auth, "office", "host");
+    return {
+      data: { items: finishedReports(state).map(({ epoch, night }) => ({ epoch, night })) },
+    };
+  }
   if (path === "/night-summary") {
     requireRole(auth, "owner", "office", "host");
     const night = ctx.request.query.get("night");
     if (!night) throw invalidInput("night is required");
+    const epoch = ctx.request.query.get("epoch");
+    if (epoch !== null) {
+      requireRole(auth, "office", "host");
+      return { data: finishedReport(state, night, Number(epoch)) };
+    }
     return {
       data:
         auth.role === "owner" ? shopSummary(state, ownShop(state, auth).id) : officeReport(state),

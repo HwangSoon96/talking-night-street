@@ -1,7 +1,9 @@
 import type {
   Message,
+  FinishedNight,
   Phase,
   Pledge,
+  Report,
   Role,
   Shop,
   ShopId,
@@ -21,6 +23,7 @@ import {
 export type ShopRecord = Shop & {
   changed_at: string | null;
   pledge: Pledge | null;
+  resting: boolean;
   was_unavailable: boolean;
 };
 
@@ -54,7 +57,7 @@ export type StoredMessage = Message & {
   device: string;
   role: "guest" | "owner";
   answered: boolean;
-  kind: "alternative" | "reopened" | "rain";
+  kind: "alternative" | "reopened" | "rain" | "still_full";
   shop: ShopId;
   rejected_kinds: string[];
   from: string;
@@ -64,7 +67,10 @@ export type Span = { from: string; to: string | null };
 
 export type Token = { role: Role; shopId: ShopId | null };
 
+export type ArchivedReport = FinishedNight & { report: Report };
+
 export type MockState = {
+  archive: ArchivedReport[];
   counter: number;
   space: string | null;
   epoch: number;
@@ -106,6 +112,7 @@ export function initialShops(): Record<ShopId, ShopRecord> {
       state: "unknown",
       changed_at: null,
       pledge: null,
+      resting: false,
       was_unavailable: false,
     };
   }
@@ -114,6 +121,7 @@ export function initialShops(): Record<ShopId, ShopRecord> {
 
 export function initialState(epoch = 1): MockState {
   return {
+    archive: [],
     counter: 0,
     space: null,
     epoch,

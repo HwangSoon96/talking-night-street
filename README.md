@@ -83,7 +83,7 @@ npm ci && npm run dev
 
 ## 독립 개발과 검증
 
-FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 18개 경로별 요청 본문과 성공 응답 예시다. 웹 mock 모드의 토큰은 실제 API에서 사용할 수 없다.
+FastAPI의 `/docs`와 `/openapi.json`에서 PRD 7.1 계약을 확인한다. `demo/core/schemas.py`가 요청·응답 모델이며 `demo/fixtures/api.json`은 20개 경로별 요청 본문과 성공 응답 예시다. 웹 mock 모드의 토큰은 실제 API에서 사용할 수 없다.
 
 ### A API 시연 순서
 
@@ -151,7 +151,7 @@ Remove-Item Env:RUN_CLAUDE_TEST
 수집 명령과 실제 적재 기록은 [`demo/data/manifest.json`](demo/data/manifest.json)과 [B 연결 안내](docs/ops-integration.md#5-서버-적재-기록-2026-12-18-b) 5장에 있습니다.
 
 지도: © OpenStreetMap contributors · 실시간 도시데이터: 서울특별시·KT
-시연 점포(국수집·분식집·카페·한식집)는 가상 점포이며 실제 점포와 무관합니다.
+시연 점포(밤골국수·골목분식점·늦은밤카페·달밤한식당)는 가상 점포이며 실제 점포와 무관합니다.
 
 ## 개발 기록
 

@@ -14,15 +14,16 @@ export type LinkStep = Schemas["Link"]["step"];
 export type OwnerInvites = Record<string, string>;
 type InviteFields = { owner_invites?: OwnerInvites; office_invite?: string };
 
-export type Space = Schemas["Space"] & InviteFields;
+export type Space = Omit<Schemas["Space"], keyof InviteFields> & InviteFields;
 export type Joined = Schemas["Joined"];
-export type Reset = Schemas["Reset"] & InviteFields;
-export type Snapshot = Schemas["Snapshot"];
+export type Reset = Omit<Schemas["Reset"], keyof InviteFields> & InviteFields;
+export type Snapshot = Omit<Schemas["Snapshot"], "pledged_ids"> & { pledged_ids?: ShopId[] };
 export type Progress = Schemas["Progress"];
 export type Shop = Schemas["Shop"];
 export type Cost = Schemas["Cost"];
 export type Pledge = Schemas["Pledge"];
 export type Estimate = Schemas["Estimate"];
+export type Rested = Schemas["Rested"];
 export type Changed = Schemas["Changed"];
 export type Item = Schemas["Item"];
 export type Guide = Schemas["Guide"];
@@ -32,32 +33,19 @@ export type Outcome = Schemas["Outcome"];
 export type Reply = Schemas["Reply"];
 export type Message = Schemas["Message"];
 export type Messages = Schemas["Messages"];
-export type Answer = Schemas["Answer"] & { fallback?: boolean };
+export type Answer = Schemas["Answer"];
 export type ShopSummary = Schemas["ShopSummary"];
 
 export type GuideStatus = "active" | "stopped" | "not_operating" | "outside_hours" | "blocked";
 
-export type Owner = Schemas["Owner"] & {
-  stopped?: boolean;
-  rainy?: boolean;
-  confirmed_ids?: string[];
-};
+export type Owner = Schemas["Owner"];
 
-export type TimelineEvent = {
-  at: string;
-  type: "unmet" | "route" | "arrive" | "alternative_arrive";
-  shop_id: string;
-  reason: "full" | "soldout" | "closed" | null;
-};
+export type TimelineEvent = Schemas["TimelineEvent"];
+export type Timeline = Schemas["Timeline"];
+export type Report = Schemas["Report"];
 
-export type Timeline = {
-  from: string;
-  to: string;
-  shops: { id: string; last_order: string; open_spans: { from: string; to: string | null }[] }[];
-  events: TimelineEvent[];
-};
-
-export type Report = Schemas["Report"] & { timeline?: Timeline };
+export type FinishedNight = Schemas["FinishedNight"];
+export type ReportArchive = Schemas["ReportArchive"];
 
 export type ErrorCode =
   | "STALE_VERSION"
@@ -69,6 +57,7 @@ export type ErrorCode =
   | "UNAUTHORIZED"
   | "INVALID_INVITE"
   | "INVALID_SHOP"
+  | "INVALID_SPACE"
   | "INVALID_TOKEN"
   | "DEVICE_IN_USE"
   | "ACTION_UNAVAILABLE"
@@ -77,5 +66,6 @@ export type ErrorCode =
   | "INVALID_PHASE"
   | "DUPLICATE_REQUEST"
   | "NO_CONFIRMED_SHOPS"
+  | "NIGHT_NOT_FOUND"
   | "NETWORK"
   | "HTTP_ERROR";

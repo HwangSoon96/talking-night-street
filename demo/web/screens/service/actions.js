@@ -138,7 +138,7 @@ export function startActions() {
       const w = { ...S };
       Object.assign(S, jump(d.jump));
       top = true;
-      if (!b.closest(".all") && !["hi", "ask"].includes(d.jump)) {
+      if (!["hi", "ask"].includes(d.jump)) {
         for (const k of ["last", "staff", "close", "five", "away", "perk", "miss"]) S[k] = w[k];
         if (live2()) S.stop = w.stop;
         if (["fix", "soon"].includes(d.jump)) {
@@ -153,7 +153,7 @@ export function startActions() {
         }
       }
       q = `[data-jump=${d.jump}]`;
-      if (innerWidth < 821 || b.closest(".all")) scrollTo({ top: 0 });
+      if (innerWidth < 821) scrollTo({ top: 0 });
     } else if (d.w) {
       S.w = d.w;
       q = `[data-w=${d.w}]`;

@@ -50,7 +50,7 @@ export const CANDIDATE = {
 export const SHOP_SEEDS: ShopSeed[] = [
   {
     id: "N",
-    name: "국수집",
+    name: "밤골국수",
     kind: "noodle",
     tags: ["따뜻한 국물", "가벼운 식사", "해장"],
     dalbit_voucher: true,
@@ -61,7 +61,7 @@ export const SHOP_SEEDS: ShopSeed[] = [
   },
   {
     id: "S",
-    name: "분식집",
+    name: "골목분식점",
     kind: "snack",
     tags: ["간단한 야식", "매콤한 음식"],
     dalbit_voucher: true,
@@ -72,7 +72,7 @@ export const SHOP_SEEDS: ShopSeed[] = [
   },
   {
     id: "C",
-    name: "카페",
+    name: "늦은밤카페",
     kind: "cafe",
     tags: ["디저트", "조용한 자리", "따뜻한 음료"],
     dalbit_voucher: false,
@@ -83,7 +83,7 @@ export const SHOP_SEEDS: ShopSeed[] = [
   },
   {
     id: "H",
-    name: "한식집",
+    name: "달밤한식당",
     kind: "korean",
     tags: ["따뜻한 국물", "든든한 식사", "해장"],
     dalbit_voucher: true,
@@ -98,6 +98,10 @@ export const SEED_HISTORY: History[] = [
   { shop: "C", night: "2026-12-11", low: 10000, high: 20000, target: 36088 },
   { shop: "C", night: "2026-12-18", low: 20000, high: 30000, target: 36088 },
 ];
+
+export const LAST_NIGHT: Record<ShopId, NonNullable<Owner["last_night"]>> = {
+  H: { night: "2026-12-18", turned_away: 4, unmet: 2 },
+};
 
 export const VIRTUAL_SALES: Record<string, { low: number; high: number }> = {
   N: { low: 60000, high: 80000 },

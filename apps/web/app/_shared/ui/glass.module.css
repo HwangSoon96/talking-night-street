@@ -9,8 +9,15 @@
     0 12px 30px -14px rgb(10 8 30 / 0.4);
 }
 
+:global([data-live]) .glass {
+  background:
+    linear-gradient(155deg, var(--spec), transparent 42%),
+    color-mix(in srgb, var(--solid) 86%, transparent);
+}
+
 @media (prefers-reduced-transparency: reduce) {
-  .glass {
+  .glass,
+  :global([data-live]) .glass {
     background: var(--solid);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

@@ -1,4 +1,11 @@
-export type Resource = "state" | "owner" | "guide" | "messages" | "summary";
+export type Resource =
+  | "state"
+  | "owner"
+  | "recommendation"
+  | "guide"
+  | "messages"
+  | "summary"
+  | "archive";
 
 export function queryKey(
   spaceId: string | null,

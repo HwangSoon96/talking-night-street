@@ -2,6 +2,8 @@ export type KakaoLatLng = object;
 
 export type KakaoOverlay = { setMap(map: KakaoMap | null): void };
 
+export type KakaoPolyline = KakaoOverlay & { setPath(path: KakaoLatLng[]): void };
+
 export type KakaoMap = {
   setBounds(
     bounds: object,
@@ -23,7 +25,7 @@ export type KakaoMapsApi = {
     strokeColor: string;
     strokeWeight: number;
     strokeOpacity: number;
-  }) => KakaoOverlay;
+  }) => KakaoPolyline;
   CustomOverlay: new (options: {
     position: KakaoLatLng;
     content: HTMLElement;

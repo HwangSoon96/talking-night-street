@@ -14,12 +14,13 @@ from psycopg.rows import dict_row, tuple_row
 from api.collect import citydata, events, licenses, sales, subway
 from api.ops import candidate as candidate_rules
 from api.ops import guide as guide_rules
-from api.ops import report, rules
+from api.ops import report, rules, timeline
 from api.ops.guide import ShopInfo, ShopState
 from core.ports import Ctx, NightPort
 
 FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "night.json"
 SEOUL = ZoneInfo("Asia/Seoul")
+VIRTUAL_SALES = "virtual"
 SCOPE = "space_id = %(space)s AND epoch = %(epoch)s AND night = %(night)s"
 
 
@@ -304,6 +305,17 @@ def record_sales(conn, ctx: Ctx, port: NightPort, *, low: int, high: int) -> dic
     return {"outcome": outcome}
 
 
+def fill_virtual_sales(conn, ctx: Ctx, confirmed: list[str]) -> None:
+    states = load_states(conn, ctx)
+    for shop_id, sales_range in fixture()["virtual_sales"].items():
+        if shop_id in confirmed and states[shop_id].state in report.FULFILLED_STATES:
+            changed(conn,
+                    "INSERT INTO app.sales_logs (space_id, epoch, night, shop_id, low, high, "
+                    "outcome) VALUES (%(space)s, %(epoch)s, %(night)s, %(shop)s, %(low)s, "
+                    "%(high)s, %(outcome)s) ON CONFLICT DO NOTHING",
+                    scope(ctx, shop=shop_id, outcome=VIRTUAL_SALES, **sales_range))
+
+
 def finished_nights(conn, ctx: Ctx) -> list[dict]:
     return rows(conn, """SELECT epoch, night FROM app.nights
         WHERE space_id = %(space)s AND phase = 'finished'
@@ -313,6 +325,11 @@ def finished_nights(conn, ctx: Ctx) -> list[dict]:
 def finished_night(conn, ctx: Ctx) -> dict | None:
     return next(iter(rows(conn, f"""SELECT demo_now, version FROM app.nights
         WHERE {SCOPE} AND phase = 'finished'""", scope(ctx))), None)
+
+
+def night_events(conn, ctx: Ctx) -> list[dict]:
+    return rows(conn, f"""SELECT event_type, payload, created_at FROM app.agent_events
+        WHERE {SCOPE} AND event_type IN ('opening', 'shop_state') ORDER BY id""", scope(ctx))
 
 
 def night_summary(conn, ctx: Ctx, port: NightPort, *, share_url: str | None = None,
@@ -331,7 +348,12 @@ def night_summary(conn, ctx: Ctx, port: NightPort, *, share_url: str | None = No
     return report.office_report(
         night=night, shop_names={k: v.name for k, v in shop_infos().items()},
         states=states, searches=searches, links=links, sales=sales_rows,
-        share_url=share_url, crowd=crowd)
+        share_url=share_url, crowd=crowd,
+        timeline=timeline.night_timeline(
+            night=ctx.night, phase=night["phase"], confirmed=list(night["confirmed_ids"] or []),
+            last_orders={p["shop_id"]: p["last_order"]
+                         for p in normalized_pledges(conn, ctx, port)},
+            events=night_events(conn, ctx), searches=searches, links=links))
 
 
 SUBWAY_SOURCE = "서울특별시 행정동별 지하철 총 승차 승객수(OA-21224), 화양동 21~24시"
@@ -365,13 +387,25 @@ def with_event(found: dict, conn, night: date) -> dict:
             "source": f"{found['source']}; 서울시 문화행사 정보(OA-15486) 건대입구역 1km 안 하루 행사: {titles}"}
 
 
+def reference_day(nights: dict[date, float], ctx: Ctx, mode: str) -> date | None:
+    if mode == "snapshot":
+        return date.fromisoformat(fixture()["candidate"]["as_of"])
+    return max((day for day in nights if day <= now_of(ctx).date()), default=None)
+
+
+def candidate_nights(conn, ctx: Ctx, mode: str = "snapshot") -> list[date]:
+    nights = subway_nights(conn, mode)
+    as_of = reference_day(nights, ctx, mode)
+    measured = None if as_of is None else candidate_rules.weekday_ratios(nights, as_of)
+    ratios = fixture()["weekday_ratios"] if measured is None else [round(r, 3) for r in measured]
+    days = candidate_rules.calendar_days(now_of(ctx).date())
+    event_days = {day for day in days if nearby_events(conn, day)}
+    return candidate_rules.candidate_nights(days, ratios, event_days)
+
+
 def candidate(conn, ctx: Ctx, mode: str = "snapshot") -> dict:
     nights = subway_nights(conn, mode)
-    if mode == "snapshot":
-        as_of = date.fromisoformat(fixture()["candidate"]["as_of"])
-    else:
-        usable = [d for d in nights if d <= now_of(ctx).date()]
-        as_of = max(usable) if usable else None
+    as_of = reference_day(nights, ctx, mode)
     night = date.fromisoformat(ctx.night)
     ratio = None if as_of is None else candidate_rules.night_ratio(nights, night, as_of)
     if ratio is None:

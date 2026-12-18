@@ -1,5 +1,13 @@
-.fold {
-  margin: 28px 0 8px;
+.below {
+  --ink: #111217;
+  --cardInk: #111217;
+  --btn: #111217;
+  --btnInk: #fff;
+  --rim: rgb(17 18 23 / 0.35);
+  --glass: #fff;
+  padding: 8px 24px 40px;
+  background: #ececee;
+  color: #111217;
 }
 
 .summary {
@@ -12,53 +20,27 @@
   cursor: pointer;
 }
 
-.wide {
+.door {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(360px, 480px);
-  justify-content: center;
-  gap: 32px;
+  place-items: center;
   min-height: 100dvh;
-  padding-inline: max(16px, calc((100vw - 1320px) / 2));
-  background: var(--base);
-  color: var(--ink);
+  background: #ececee;
+  color: #111217;
 }
 
-.withPanel {
-  grid-template-columns: minmax(360px, 480px) minmax(0, 1fr);
-  justify-content: stretch;
-}
-
-.panelToggle {
-  position: fixed;
-  top: 16px;
-  right: 16px;
-  z-index: 2;
-  min-height: 48px;
-  padding: 0 20px;
-  border-radius: 24px;
-  background: var(--card);
-  color: var(--cardInk);
-  box-shadow: inset 0 0 0 1.5px var(--rim);
-  font-size: 16px;
-  font-weight: 650;
-}
-
-.phone {
-  position: sticky;
-  top: 0;
-  align-self: start;
-}
-
-.panel {
+.waiting {
+  --ink: #111217;
+  --cardInk: #111217;
+  --btn: #111217;
+  --btnInk: #fff;
+  --rim: rgb(17 18 23 / 0.35);
+  --glass: #fff;
   display: grid;
-  align-content: start;
-  gap: 28px;
-  min-width: 0;
-  padding: 32px 0 48px;
-}
-
-.title {
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  align-content: center;
+  gap: 16px;
+  min-height: 100dvh;
+  padding-inline: max(24px, calc((100vw - 420px) / 2));
+  background: #ececee;
+  color: #111217;
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
 import styles from "./AskAlley.module.css";
 
 export const MAX_LENGTH = 300;
+const COUNT_FROM = 250;
 
 export function Composer({
   busy,
@@ -22,6 +23,11 @@ export function Composer({
     onSend(text, () => setDraft((current) => (current === sent ? "" : current)));
   }
 
+  function onSubmit(event: FormEvent) {
+    event.preventDefault();
+    send();
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
     event.preventDefault();
@@ -29,23 +35,27 @@ export function Composer({
   }
 
   return (
-    <div className={styles.composer}>
+    <form className={styles.composer} onSubmit={onSubmit}>
       <textarea
         aria-label="골목에게 할 말"
         className={styles.input}
-        rows={2}
+        rows={1}
         maxLength={MAX_LENGTH}
-        placeholder="조건은 말로 하셔도 돼요"
+        placeholder="편하게 말씀해 주세요"
+        enterKeyHint="send"
+        autoComplete="off"
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={onKeyDown}
       />
-      <button type="button" className={styles.send} disabled={!canSend} onClick={send}>
+      <button type="submit" className={styles.send} disabled={!canSend}>
         보내기
       </button>
-      <span className={styles.count} aria-hidden="true">
-        {draft.length}/{MAX_LENGTH}
-      </span>
-    </div>
+      {draft.length >= COUNT_FROM ? (
+        <span className={styles.count} aria-hidden="true">
+          {draft.length}/{MAX_LENGTH}
+        </span>
+      ) : null}
+    </form>
   );
 }

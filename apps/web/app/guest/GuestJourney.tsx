@@ -1,6 +1,7 @@
 "use client";
 
 import { parseAsString, useQueryState } from "nuqs";
+import { useCallback } from "react";
 import { useGuide, useMessages } from "@/app/_shared/api/queries";
 import { useSession } from "@/app/_shared/session/store";
 import {
@@ -9,6 +10,7 @@ import {
   PhoneScreen,
   RetryNotice,
   skyTimeOf,
+  SpeakPill,
   StaleNotice,
 } from "@/app/_shared/ui";
 import {
@@ -18,16 +20,30 @@ import {
   IDLE_COPY,
   isNearAlley,
   NONE_COPY,
+  REASON_SHORT,
   SHOP_UNAVAILABLE_COPY,
   STOPPED_COPY,
 } from "./copy";
 import { InfoBody } from "./InfoBody";
-import { ListBody } from "./ListBody";
+import { ListLead, ListMain } from "./ListBody";
 import { ListDock } from "./ListDock";
-import { describeListing } from "./listingView";
+import { describeListing, type Listing, type ListingView } from "./listingView";
 import { resolveGuestView } from "./resolveGuestView";
-import { routeSlots } from "./routeSlots";
+import { reasonOf, routeSlots } from "./routeSlots";
+import { useEntrance } from "./useEntrance";
 import { useGuestFlow } from "./useGuestFlow";
+import { useLeavingItems } from "./useLeavingItems";
+
+function listingSignature(listing: Listing): string {
+  if (listing.source === "kind") return `kind:${listing.kind}`;
+  if (listing.source === "wish") return `wish:${listing.text}`;
+  if (listing.source === "alternative") return `alternative:${listing.label}`;
+  return "all";
+}
+
+function pickHeading(view: ListingView) {
+  return { me: view.me, title: view.title, sub: view.sub };
+}
 
 export function GuestJourney() {
   const [from] = useQueryState("from", parseAsString.withDefault(DEFAULT_FROM));
@@ -43,6 +59,22 @@ export function GuestJourney() {
     setShopId: (id) => void setShopId(id),
   });
   const view = resolveGuestView({ guide, now, shopId });
+  const leavingWord = useCallback(
+    (leftShopId: string) => {
+      const reason = reasonOf(latest, leftShopId);
+      return `방금 ${(reason && REASON_SHORT[reason]) || "마감"}`;
+    },
+    [latest],
+  );
+  const { shown, leaving } = useLeavingItems(guide?.items, view.kind === "list", leavingWord);
+  const placeKey = `${view.kind}-${"shopId" in view ? view.shopId : ""}`;
+  const entrance = useEntrance({
+    kind: view.kind,
+    shopId: "shopId" in view ? view.shopId : null,
+    listing: listingSignature(flow.listing),
+    dismissed: flow.dismissedId,
+  });
+  const hear = <SpeakPill resetKey={placeKey} />;
   const stale = <StaleNotice failing={guideQuery.isError} at={now} />;
 
   if (!guide || view.kind === "loading") {
@@ -59,7 +91,14 @@ export function GuestJourney() {
     );
   }
 
-  const frame = { time: skyTimeOf(now), weather: "sun" as const, now, label: "손님 안내" };
+  const frame = {
+    time: skyTimeOf(now),
+    weather: "sun" as const,
+    now,
+    label: "손님 안내",
+    entrance,
+    actions: hear,
+  };
 
   if (view.kind === "stopped") {
     return (
@@ -78,7 +117,7 @@ export function GuestJourney() {
   if (view.kind === "none") {
     return (
       <PhoneScreen {...frame} contentKey="none">
-        <InfoBody copy={NONE_COPY} />
+        <InfoBody copy={NONE_COPY} showLane />
       </PhoneScreen>
     );
   }
@@ -111,8 +150,15 @@ export function GuestJourney() {
     );
   }
 
-  const listing = describeListing(flow.listing, guide.items, { from, walkMin: guide.walk_min });
-  const crowded = CROWDED_LEVELS.includes(guide.crowd) && isNearAlley(from);
+  const where = { from, walkMin: guide.walk_min };
+  const listing = {
+    ...describeListing(flow.listing, shown, where),
+    ...pickHeading(describeListing(flow.listing, guide.items, where)),
+  };
+  const crowded =
+    CROWDED_LEVELS.includes(guide.crowd) &&
+    isNearAlley(from) &&
+    (flow.listing.source === "all" || flow.listing.source === "kind");
   const notices = (
     <>
       {stale}
@@ -153,6 +199,7 @@ export function GuestJourney() {
     <PhoneScreen
       {...frame}
       contentKey="list"
+      lead={<ListLead view={listing} notices={notices} />}
       dock={
         <ListDock
           selectedKind={
@@ -170,9 +217,9 @@ export function GuestJourney() {
         />
       }
     >
-      <ListBody
+      <ListMain
         view={listing}
-        notices={notices}
+        leaving={leaving}
         showExample={flow.listing.source === "all"}
         onSelect={flow.choose}
         onDropChip={flow.dropChip}

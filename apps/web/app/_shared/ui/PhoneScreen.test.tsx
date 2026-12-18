@@ -12,15 +12,14 @@ describe("PhoneScreen", () => {
     useSession.setState({ light: false });
   });
 
-  it("이름 붙은 본문과 날씨 글, 서울 시각을 보인다", () => {
+  it("이름 붙은 본문과 날씨 글을 보이고 상단에 시각 글은 없다", () => {
     render(
       <PhoneScreen time="night" weather="rain" now={NIGHT} label="손님 화면">
         <p>안내</p>
       </PhoneScreen>,
     );
     expect(screen.getByRole("main", { name: "손님 화면" })).toHaveTextContent("안내");
-    expect(screen.getByText("비")).toBeInTheDocument();
-    expect(screen.getByText("11시 31분")).toBeInTheDocument();
+    expect(screen.getByText("비가 와요")).toBeInTheDocument();
   });
 
   it("밤에는 밝게 보기 버튼이 있고 누르면 어둡게 보기로 바뀐다", async () => {
@@ -37,13 +36,14 @@ describe("PhoneScreen", () => {
     expect(screen.getByRole("button", { name: "어둡게" })).toBeInTheDocument();
   });
 
-  it("날씨와 시각 줄은 banner 랜드마크 안에 있다", () => {
+  it("날씨 줄은 banner 랜드마크 안에 있다", () => {
     render(
       <PhoneScreen time="night" weather="sun" now={NIGHT} label="화면">
         <p>안내</p>
       </PhoneScreen>,
     );
-    expect(within(screen.getByRole("banner")).getByText("11시 31분")).toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).getByText("맑아요")).toBeInTheDocument();
+    expect(within(screen.getByRole("banner")).queryByText(/11시/)).not.toBeInTheDocument();
   });
 
   it("낮에는 밝게 보기 버튼이 없다", () => {

@@ -5,6 +5,7 @@ import { useRespond } from "@/app/_shared/api/mutations";
 import { useMessages, useOwner } from "@/app/_shared/api/queries";
 import { Button, ConfirmSheet, Notice, RetryNotice } from "@/app/_shared/ui";
 import { useAnsweredMessage } from "./AnsweredMessage";
+import { useAskQuestion } from "./AskQuestion";
 import styles from "./owner.module.css";
 
 const WITHDRAW = "withdraw";
@@ -12,6 +13,10 @@ const WITHDRAW = "withdraw";
 const ACTION_LABELS: Record<string, string> = {
   keep: "그대로 열게요",
   [WITHDRAW]: "이번엔 빠질게요",
+};
+
+const QUESTIONS: Record<string, string> = {
+  ask_estimate: "영업 조건과 비용을 계산해 주세요",
 };
 
 const WITHDRAW_CONFIRM = {
@@ -23,6 +28,7 @@ const WITHDRAW_CONFIRM = {
 export function OwnerMessage() {
   const { latest } = useMessages("owner");
   const respond = useRespond("owner");
+  const askQuestion = useAskQuestion();
   const rainAskedOnScreen = useOwner().data?.data.rainy === true;
   const { id: answeredId, markAnswered } = useAnsweredMessage();
   const [confirmingWithdraw, setConfirmingWithdraw] = useState(false);
@@ -32,6 +38,8 @@ export function OwnerMessage() {
   const messageId = latest.message_id;
   const answer = (action: string) =>
     respond.mutate({ message_id: messageId, action }, { onSuccess: () => markAnswered(messageId) });
+  const question = latest.actions.map((action) => QUESTIONS[action]).find(Boolean);
+  const replies = latest.actions.filter((action) => !QUESTIONS[action]);
   const failure =
     respond.isError && respond.variables?.message_id === messageId
       ? { action: respond.variables.action, offline: respond.error.code === "NETWORK" }
@@ -39,9 +47,23 @@ export function OwnerMessage() {
 
   return (
     <div className={styles.message}>
-      <Notice title="골목의 말" body={latest.text} />
+      <Notice
+        title="골목의 말"
+        body={latest.text}
+        action={
+          question
+            ? {
+                label: "묻기",
+                onSelect: () => {
+                  markAnswered(messageId);
+                  askQuestion(question);
+                },
+              }
+            : undefined
+        }
+      />
       <div className={styles.messageActions}>
-        {latest.actions.map((action) => (
+        {replies.map((action) => (
           <Button
             key={action}
             pending={respond.isPending}

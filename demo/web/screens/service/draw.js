@@ -3,10 +3,10 @@ import { $ } from "./dom";
 import { airNow, calm, gKey, oKey, pure } from "./motion";
 import { guest } from "./guest";
 import { owner } from "./owner";
-import { KM, mapNote, mount, scene } from "./map";
+import { mount, scene } from "./map";
 import { arriving, stand } from "./qr";
 import { S, SHOP } from "./state";
-import { ALL, OWN, STEPS, cur, hint, jump } from "./scenes";
+import { STEPS, cur, hint } from "./scenes";
 import { W } from "./color";
 import { talkSync } from "./talk";
 
@@ -62,7 +62,6 @@ export function split(w) {
   R.querySelector(".why")?.setAttribute("open", "");
 }
 
-let galleryKey = "";
 
 export function draw(top) {
   const ob = document.querySelector("#owner .sb"),
@@ -155,29 +154,6 @@ export function draw(top) {
   talkSync();
   live.LAST = { g0: gKey(), o0: oKey(), G: pure(guest()), O: pure(owner()), s: { ...S } };
   if (APP !== null) return;
-  const c = cur(),
-    gk = "2" + S.w + !!KM + mapNote + S.light;
-  if (gk !== galleryKey) {
-    galleryKey = gk;
-    const keep = { ...S };
-    $("all").innerHTML = ALL.map(([k, n]) => {
-      Object.assign(S, jump(k));
-      return `<li class="th" data-k="${k}"><div class="pair" inert><div class="box">${owner()}</div><div class="box">${guest()}</div></div><button type="button" class="go" data-jump="${k}">${n}</button></li>`;
-    }).join("");
-    ALL.forEach(([k], i) => {
-      const m = $("all").children[i].querySelector(".map");
-      if (m) {
-        Object.assign(S, jump(k));
-        mount(k, m, scene());
-      }
-    });
-    $("own").innerHTML = OWN.map(([k, n]) => {
-      Object.assign(S, jump(k));
-      return `<li class="th"><div class="pair" inert><div class="box">${owner()}</div></div><button type="button" class="go" data-jump="${k}">${n}</button></li>`;
-    }).join("");
-    Object.assign(S, keep);
-  }
-  [...$("all").children].forEach((e) => e.classList.toggle("cur", e.dataset.k === c));
   document.body.classList.toggle("gray", S.view === "gray");
   document.body.classList.toggle("dim", S.view === "dim");
 }

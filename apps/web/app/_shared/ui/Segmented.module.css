@@ -1,18 +1,25 @@
+.segmented + .segmented {
+  margin-top: 14px;
+}
+
 .label {
-  padding: 0 8px 6px;
+  margin-bottom: 7px;
   font-size: 17px;
   font-weight: 650;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
 }
 
 .options {
-  display: flex;
-  gap: 8px;
+  display: grid;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 27px;
+  background: color-mix(in srgb, var(--cardInk) 9%, transparent);
 }
 
 .option {
   position: relative;
-  flex: 1;
+  display: block;
 }
 
 .input {
@@ -28,23 +35,39 @@
 .face {
   display: grid;
   place-items: center;
-  min-height: 52px;
-  padding: 6px 10px;
-  border-radius: 26px;
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--cardInk) 55%, transparent);
-  font-size: 17px;
+  min-height: 48px;
+  border-radius: 24px;
+  font-size: 16px;
   font-weight: 600;
+  letter-spacing: -0.03em;
   text-align: center;
 }
 
 .input:checked + .face {
   background: var(--btn);
   color: var(--btnInk);
-  box-shadow: none;
 }
 
 .input:focus-visible + .face {
   outline: 3px solid var(--focus-ring);
   outline-offset: 2px;
   box-shadow: 0 0 0 6px var(--focus-edge);
+}
+
+:global([data-kind]) .label,
+:global([data-kind]) .face {
+  font-size: 18px;
+}
+
+:global([data-kind]) .face {
+  min-height: 56px;
+  border-radius: 28px;
+}
+
+:global([data-kind]) .options {
+  border-radius: 31px;
+}
+
+:global([data-kind="wide"]) .segmented + .segmented {
+  margin-top: 9px;
 }

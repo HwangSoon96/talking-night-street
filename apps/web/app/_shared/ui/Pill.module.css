@@ -1,0 +1,56 @@
+.pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 92px;
+  min-height: 48px;
+  padding: 0 15px 0 12px;
+  border-radius: 24px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: scale 0.15s ease-out;
+}
+
+.pill:active {
+  scale: 0.96;
+}
+
+.pill svg {
+  width: 20px;
+  height: 20px;
+}
+
+.compact {
+  min-width: 0;
+  padding: 0 13px 0 10px;
+}
+
+.floating {
+  align-self: flex-end;
+  margin: 0 14px 10px;
+  padding: 0 17px 0 13px;
+}
+
+:global([data-kind]) .pill {
+  min-height: 52px;
+  padding: 0 20px 0 16px;
+  border-radius: 26px;
+  font-size: 18px;
+}
+
+:global([data-kind]) .compact {
+  padding: 0 20px 0 16px;
+}
+
+:global([data-kind]) .floating {
+  margin-right: 32px;
+}
+
+:global([data-kind="wide"][data-live]) .floating {
+  position: absolute;
+  right: 28px;
+  bottom: 28px;
+  margin: 0;
+}

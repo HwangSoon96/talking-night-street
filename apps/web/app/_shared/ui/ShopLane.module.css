@@ -10,32 +10,229 @@
   text-align: center;
 }
 
-.shop {
+.three {
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 20px;
+}
+
+.lane li {
+  --i: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
   min-height: 134px;
-  padding: 14px 2px 12px;
+  padding: 16px 2px 12px;
   border-radius: 24px;
   background: var(--glass);
+  color: var(--cardInk);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cardInk) 34%, transparent);
 }
 
-.name {
-  margin-top: auto;
+@supports (order: sibling-index()) {
+  .lane li {
+    --i: calc(sibling-index() - 1);
+  }
 }
 
-.shop small {
+.three li {
+  min-height: 104px;
+}
+
+.lane svg {
+  width: 34px;
+  height: 34px;
+  margin-bottom: auto;
+  opacity: 0.8;
+}
+
+.lane small {
   font-size: 16px;
   font-weight: 400;
 }
 
-.on {
+.lane .on {
   background:
     radial-gradient(75% 36% at 50% 25%, rgb(255 196 92 / 0.42), transparent), var(--glass);
   box-shadow:
     inset 0 0 0 1px rgb(255 222 155 / 0.46),
     inset 0 1.5px 0 rgb(255 242 212 / 0.6),
     0 16px 26px -16px rgb(255 178 70 / 0.6);
+}
+
+.lane .on svg {
+  color: #ffe9b8;
+  opacity: 1;
+}
+
+:global([data-lt]) .lane .on {
+  background: linear-gradient(#ffdd85, #ffd06a 46%, transparent 46%), var(--solid);
+  box-shadow:
+    inset 0 0 0 1.5px #a86400,
+    0 14px 24px -16px rgb(190 110 0 / 0.7);
+}
+
+:global([data-lt]) .lane .on svg {
+  color: #10192b;
+}
+
+:global([data-board="on"]) + .lane li {
+  min-height: 116px;
+  padding: 14px 2px 10px;
+}
+
+:global([data-in="open"]) .on,
+:global([data-in="reopen"]) .me {
+  transition:
+    filter 0.65s var(--lamp),
+    opacity 0.3s,
+    scale 0.45s var(--soft);
+  transition-delay: calc(0.2s + 0.1s * var(--i));
+}
+
+:global([data-in="open"]) .on {
+  transition-delay: calc(0.15s + 0.1s * var(--i));
+}
+
+:global([data-screen="door"]) .on {
+  transition:
+    filter 0.65s var(--lamp),
+    opacity 0.3s;
+  transition-delay: calc(0.6s + 0.08s * var(--i));
+}
+
+@starting-style {
+  :global([data-in="open"]) .on,
+  :global([data-in="reopen"]) .me,
+  :global([data-screen="door"]) .on {
+    filter: brightness(0.4) saturate(0.2);
+  }
+}
+
+:global([data-screen="owner"][data-in="page"]) .lane,
+:global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .lane {
+  transition:
+    opacity 0.3s ease-out,
+    translate 0.3s ease-out;
+  transition-delay: 0.14s;
+}
+
+@starting-style {
+  :global([data-screen="owner"][data-in="page"]) .lane,
+  :global([data-screen="guest"]:is([data-in="list"], [data-in="here"], [data-in="page"])) .lane {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+:global([data-now]) .on {
+  transition: none !important;
+}
+
+@media (max-height: 730px) {
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .lane li,
+  :global(:is([data-screen="guest"], [data-screen="owner"])) :global([data-board="on"]) + .lane li {
+    min-height: 104px;
+    padding: 11px 2px 8px;
+  }
+
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .lane svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  :global(:is([data-screen="guest"], [data-screen="owner"])) .lane {
+    margin-top: 9px;
+  }
+
+  :global([data-screen="door"]) .lane {
+    margin-top: 4px;
+  }
+
+  :global([data-screen="door"]) .lane li {
+    min-height: 92px;
+    padding: 8px 2px 6px;
+  }
+
+  :global([data-screen="door"]) .lane svg {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+:global([data-kind]) .lane {
+  gap: 12px;
+}
+
+:global([data-kind]) .lane svg {
+  width: 44px;
+  height: 44px;
+}
+
+:global([data-kind]) .lane li {
+  min-height: 164px;
+  padding: 24px 4px 18px;
+  border-radius: 28px;
+}
+
+:global([data-kind]) .lane small {
+  font-size: 18px;
+}
+
+:global([data-kind="wide"]) :global([data-column]) > .lane:first-child {
+  flex: 1 0 auto;
+  grid-template: repeat(2, minmax(164px, 1fr)) / 1fr 1fr;
+}
+
+:global([data-kind="wide"]) :global([data-column]) > .lane:first-child li {
+  padding: 30px 8px 24px;
+  font-size: 22px;
+}
+
+:global([data-kind="wide"]) :global([data-column]) > .lane:first-child small {
+  font-size: 20px;
+}
+
+:global([data-kind="wide"]) :global([data-column]) > .lane:first-child svg {
+  width: 60px;
+  height: 60px;
+}
+
+:global([data-kind="wide"]) :global([data-column="main"]) > .three {
+  margin-bottom: auto;
+}
+
+:global([data-kind="tall"][data-screen="door"]) .lane {
+  margin-top: 8px;
+}
+
+:global([data-kind="tall"][data-screen="door"]) .lane li {
+  min-height: min(260px, 23dvh);
+  padding-top: 34px;
+  font-size: 21px;
+}
+
+:global([data-kind="tall"][data-screen="door"]) .lane small {
+  font-size: 19px;
+}
+
+:global([data-kind="tall"][data-screen="door"]) .lane svg {
+  width: 56px;
+  height: 56px;
+}
+
+:global([data-kind="wide"][data-screen="door"]) :global([data-column="lead"]) > .lane {
+  margin-top: 8px;
+}
+
+@media (max-height: 680px) {
+  :global([data-kind="wide"]) :global([data-column]) > .lane:first-child {
+    grid-template-rows: repeat(2, minmax(130px, 1fr));
+  }
+}
+
+@media (max-height: 730px) {
+  :global([data-kind="tall"][data-screen="door"]) .lane li {
+    min-height: min(260px, 23dvh);
+    padding-top: 34px;
+  }
 }

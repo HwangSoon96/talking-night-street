@@ -88,6 +88,11 @@ export const NONE_COPY: InfoCopy = {
 };
 
 export const IDLE_COPY: Record<IdleReason, InfoCopy> = {
+  deciding: {
+    title: "이번 금요일 밤,\n함께 열지 정하고 있어요",
+    cardTitle: "수요일 밤 9시에 정해져요",
+    cardBody: "정해지면 여기서 어느 집이 여는지 볼 수 있어요. 지금은 하실 일이 없어요.",
+  },
   before: {
     title: "아직 안내 전이에요",
     sub: "문을 연 집이 확인되면 여기서 안내해요.",

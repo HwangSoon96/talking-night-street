@@ -21,7 +21,7 @@ export function GlassCard({
 }) {
   const isDraft = draft || tone === "draft";
   return (
-    <Tag className={`${glass.glass} ${styles.card} ${isDraft ? styles.draft : ""}`}>
+    <Tag className={`${glass.glass} ${styles.card} ${isDraft ? styles.draft : ""}`} data-card>
       {isDraft ? <DraftMark /> : null}
       {children}
     </Tag>

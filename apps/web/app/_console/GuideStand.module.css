@@ -1,0 +1,83 @@
+.column {
+  align-self: center;
+}
+
+.name {
+  margin-bottom: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-align: center;
+}
+
+.stand {
+  width: 262px;
+  padding: 26px 22px 20px;
+  border-radius: 30px;
+  background: var(--bloom);
+  color: var(--ink);
+  font-size: 17px;
+  line-height: 1.45;
+  text-align: center;
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.22),
+    0 0 0 5px rgb(255 255 255 / 0.75),
+    0 0 0 6px #cfd0d8,
+    0 30px 50px -20px rgb(20 20 40 / 0.5);
+}
+
+.lead {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.28;
+}
+
+.scan {
+  display: block;
+  width: 100%;
+  margin: 20px 0 18px;
+  border-radius: 34px;
+}
+
+.inviting {
+  outline: 4px solid currentColor;
+  outline-offset: 4px;
+  animation: invite 1.2s ease-out 3;
+}
+
+@keyframes invite {
+  from {
+    box-shadow: 0 0 0 4px currentColor;
+  }
+  to {
+    box-shadow: 0 0 0 20px transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inviting {
+    animation: none;
+  }
+}
+
+.more {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.small {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.foot {
+  width: 190px;
+  height: 16px;
+  margin: 6px auto 0;
+  border-radius: 4px 4px 10px 10px;
+  background: linear-gradient(#fff, #cdced6);
+  box-shadow: 0 16px 20px -8px rgb(20 20 40 / 0.4);
+}

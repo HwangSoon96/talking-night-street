@@ -100,7 +100,7 @@ const intoGamut = (lab: Lab) => {
   return toHex(fromOklab([lab[0], 0, 0]).map(toGamma));
 };
 
-function mix(a: string, b: string, t: number): string {
+export function mix(a: string, b: string, t: number): string {
   const x = toOklab(a);
   const y = toOklab(b);
   return intoGamut(x.map((v, i) => v + (y[i] - v) * t) as Lab);
@@ -223,6 +223,10 @@ const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
 
 export function seoulHour(iso: string): number {
   return new Date(Date.parse(iso) + SEOUL_OFFSET_MS).getUTCHours();
+}
+
+export function seoulWeekday(iso: string): number {
+  return new Date(Date.parse(iso) + SEOUL_OFFSET_MS).getUTCDay();
 }
 
 export function skyTimeOf(isoNow: string): SkyTime {

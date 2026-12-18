@@ -90,6 +90,11 @@ function exerciseEveryPath(): Check[] {
   record("post", "/pledge/preview", h.write("/pledge/preview", owner, pledge));
   record(
     "post",
+    "/pledge/rest",
+    h.write("/pledge/rest", owner, { expected_version: h.state.version }),
+  );
+  record(
+    "post",
     "/pledge",
     h.write("/pledge", owner, { ...pledge, expected_version: h.state.version }),
   );
@@ -134,6 +139,12 @@ function exerciseEveryPath(): Check[] {
   record("get", "/night-summary", h.read("/night-summary", owner, { night: "2026-12-25" }));
   h.step(host, "finish");
   record("get", "/night-summary", h.read("/night-summary", office, { night: "2026-12-25" }));
+  record("get", "/night-reports", h.read("/night-reports", office));
+  record(
+    "get",
+    "/night-summary",
+    h.read("/night-summary", office, { night: "2026-12-25", epoch: "1" }),
+  );
   record("get", "/owner", h.read("/owner", owner));
   record("post", "/demo/reset", h.write("/demo/reset", host));
   return checks;
@@ -142,7 +153,7 @@ function exerciseEveryPath(): Check[] {
 describe("응답 JSON이 openapi.json의 required 키를 모두 갖는다", () => {
   const checks = exerciseEveryPath();
 
-  it("17개 app 경로와 turned-away를 모두 한 번 이상 돌렸다", () => {
+  it("18개 app 경로와 turned-away를 모두 한 번 이상 돌렸다", () => {
     const covered = new Set(checks.map((check) => check.path));
     const appPaths = Object.keys(openapi.paths)
       .map((path) => path.replace(/^\/api/, ""))

@@ -82,12 +82,6 @@ export default function ServiceScreen() {
             <div id="guest" />
           </section>
         </div>
-        <section className="all">
-          <h2>때마다 사장님과 손님이 보는 화면</h2>
-          <ol id="all" />
-          <h2 style={{ marginTop: 56 }}>사장님이 만나는 다른 상황</h2>
-          <ol id="own" />
-        </section>
         <p className="note">{NOTE}</p>
         <p id="live" role="status" />
       </div>

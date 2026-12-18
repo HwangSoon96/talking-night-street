@@ -1,70 +1,138 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useReducedMotion } from "motion/react";
-import { MyWords, ShopWindow } from "@/app/_shared/ui";
+import { AlleyIcon } from "@/app/_shared/ui";
 import type { PledgeSuggestion } from "./intent";
 import { ReplyBlock } from "./ReplyBlock";
+import { Spoken } from "./Spoken";
 import type { Entry } from "./useConversation";
 import styles from "./AskAlley.module.css";
 
-const WAITING_KINDS = ["noodle", "snack", "cafe", "korean"];
+const SIX_BLINKS_WORDS = 17;
+const GREETING_BLINK_DELAY_S = 0.3;
+const SCROLL_MARGIN_PX = 6;
+
+function Greeting({ text, fresh }: { text: string; fresh: boolean }) {
+  const style = { "--n": 0 } as CSSProperties;
+  return (
+    <div className={`${styles.it} ${fresh ? styles.fresh : ""}`} style={style}>
+      <div className={styles.qn}>
+        <span className={styles.mk}>
+          <AlleyIcon
+            speaking={
+              fresh ? { delaySeconds: GREETING_BLINK_DELAY_S, words: SIX_BLINKS_WORDS } : undefined
+            }
+          />
+        </span>
+        <p>{fresh ? <Spoken text={text} /> : text}</p>
+      </div>
+    </div>
+  );
+}
 
 function Waiting() {
   return (
-    <p role="status" className={styles.waiting}>
-      <span className={styles.windows} aria-hidden="true">
-        {WAITING_KINDS.map((kind) => (
-          <ShopWindow key={kind} kind={kind} lit size="s" labelled={false} />
-        ))}
+    <div role="status" className={styles.wait}>
+      <span className={styles.pend} aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <i />
       </span>
-      분석 중이에요
-    </p>
+      <p>분석 중이에요</p>
+    </div>
   );
 }
 
 export function ChatLog({
   entries,
   greeting,
+  greetingFresh,
   onRetry,
   onApplyPledge,
   onMarkFull,
 }: {
   entries: Entry[];
   greeting: string;
+  greetingFresh: boolean;
   onRetry: (id: number) => void;
   onApplyPledge?: (suggestion: PledgeSuggestion) => void;
   onMarkFull?: () => void;
 }) {
-  const end = useRef<HTMLDivElement>(null);
+  const log = useRef<HTMLDivElement>(null);
   const reduced = useReducedMotion();
+  const [settledIds] = useState(
+    () => new Set(entries.filter((entry) => entry.status !== "pending").map((entry) => entry.id)),
+  );
+  const [freshGreeting] = useState(greetingFresh);
   const settled = entries.map((entry) => entry.status).join(",");
 
   useEffect(() => {
-    end.current?.scrollIntoView?.({ behavior: reduced ? "auto" : "smooth", block: "end" });
-  }, [settled, reduced]);
+    const element = log.current;
+    if (!element) return;
+    const mine = element.querySelectorAll<HTMLElement>("[data-mine]");
+    const last = mine[mine.length - 1];
+    element.scrollTo?.({
+      top: last ? last.offsetTop - SCROLL_MARGIN_PX : 0,
+      behavior: reduced ? "auto" : "smooth",
+    });
+  }, [settled, entries.length, reduced]);
 
   return (
-    <div role="log" aria-label="대화" className={styles.log}>
-      <p className={styles.greeting}>{greeting}</p>
+    <div role="log" aria-label="대화" tabIndex={-1} className={styles.log} ref={log}>
+      <Greeting text={greeting} fresh={freshGreeting} />
       {entries.map((entry) => (
-        <div key={entry.id}>
-          <MyWords>{entry.question}</MyWords>
-          {entry.status === "pending" ? <Waiting /> : null}
-          {entry.status === "failed" ? (
-            <div className={styles.failed}>
-              <p>답을 받지 못했어요. 쓰신 말은 그대로 있어요.</p>
-              <button type="button" className={styles.retry} onClick={() => onRetry(entry.id)}>
-                다시 묻기
-              </button>
-            </div>
-          ) : null}
-          {entry.status === "answered" && entry.reply ? (
-            <ReplyBlock reply={entry.reply} onApplyPledge={onApplyPledge} onMarkFull={onMarkFull} />
-          ) : null}
-        </div>
+        <EntryView
+          key={entry.id}
+          entry={entry}
+          fresh={!settledIds.has(entry.id)}
+          onRetry={onRetry}
+          onApplyPledge={onApplyPledge}
+          onMarkFull={onMarkFull}
+        />
       ))}
-      <div ref={end} />
     </div>
+  );
+}
+
+function EntryView({
+  entry,
+  fresh,
+  onRetry,
+  onApplyPledge,
+  onMarkFull,
+}: {
+  entry: Entry;
+  fresh: boolean;
+  onRetry: (id: number) => void;
+  onApplyPledge?: (suggestion: PledgeSuggestion) => void;
+  onMarkFull?: () => void;
+}) {
+  return (
+    <>
+      <p className={styles.me} data-mine="true">
+        {entry.question}
+      </p>
+      {entry.status === "pending" ? <Waiting /> : null}
+      {entry.status === "failed" ? (
+        <div className={styles.it}>
+          <p>답을 받지 못했어요. 쓰신 말은 그대로 있어요.</p>
+          <div className={styles.acts}>
+            <button type="button" className={styles.bt} onClick={() => onRetry(entry.id)}>
+              다시 묻기
+            </button>
+          </div>
+        </div>
+      ) : null}
+      {entry.status === "answered" && entry.reply ? (
+        <ReplyBlock
+          reply={entry.reply}
+          fresh={fresh}
+          onApplyPledge={onApplyPledge}
+          onMarkFull={onMarkFull}
+        />
+      ) : null}
+    </>
   );
 }

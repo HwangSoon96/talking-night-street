@@ -14,6 +14,7 @@ import type {
   Messages,
   Owner,
   Report,
+  ReportArchive,
   Role,
   ShopSummary,
   Snapshot,
@@ -98,13 +99,22 @@ export function useGuide(args: { from: string; kind?: string }) {
 export function useNightSummary<T extends Report | ShopSummary>(
   role: "office" | "owner",
   night: string | undefined,
+  epoch?: number,
 ) {
   return useGuardedQuery<T>({
     role,
     resource: "summary",
     path: "/night-summary",
-    params: { night },
-    extraKey: [night ?? ""],
+    params: { night, epoch: epoch?.toString() },
+    extraKey: [night ?? "", epoch ?? "current"],
+  });
+}
+
+export function useReportArchive() {
+  return useGuardedQuery<ReportArchive>({
+    role: "office",
+    resource: "archive",
+    path: "/night-reports",
   });
 }
 

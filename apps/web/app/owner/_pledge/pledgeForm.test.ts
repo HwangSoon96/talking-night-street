@@ -10,7 +10,14 @@ import {
 } from "./pledgeForm";
 
 const OWNER = {
-  shop: { id: "H", name: "한식집", kind: "korean", perk: "음료 1잔", last_order: "23:30", need: 4 },
+  shop: {
+    id: "H",
+    name: "달밤한식당",
+    kind: "korean",
+    perk: "음료 1잔",
+    last_order: "23:30",
+    need: 4,
+  },
   cost: { close: "22:00", staff: 1, wage: 10700, premium_bp: 0, food_bp: 4070, ticket: 67000 },
   pledge: null,
 } as unknown as Owner;

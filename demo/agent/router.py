@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Header, Query, Response
@@ -8,10 +8,11 @@ from psycopg.types.json import Jsonb
 
 from agent import advice, claude
 from agent.events import consume, notify, send
+from agent.owner_talk import DESCRIPTIONS
 from agent.trace import event, finish, recording, snapshot
 from api.ops import service
 from core import schemas as s
-from core.engine import briefing, estimate, settle
+from core.engine import briefing, estimate, opening, settle
 from core.ports import emit, key
 from core.samples import NIGHT, session_headers
 from core.storage import (
@@ -25,6 +26,13 @@ stale = {409: {"model": s.Error, "description": "STALE_VERSION"}}
 host = {"host"}
 owners = {"owner"}
 users = {"owner", "guest"}
+
+
+WAIT = timedelta(minutes=30)
+
+
+def guiding_ends_at(night):
+    return datetime.fromisoformat(f"{night}T23:30:00+09:00")
 
 
 def progress(row):
@@ -45,8 +53,11 @@ def demo_join(body: s.Join, x_device_id: str | None = Header(None, min_length=1)
     with database() as db:
         ctx, data = join(db, body, x_device_id)
         if ctx.role in users and x_device_id:
-            text = "원하는 업종이나 분위기를 알려 주세요." if ctx.role == "guest" else "후보일의 영업 조건을 미리 계산해 보세요."
-            send(db, ctx, ctx.device_id, ctx.role, text)
+            if ctx.role == "guest":
+                send(db, ctx, ctx.device_id, ctx.role, "원하는 업종이나 분위기를 알려 주세요.")
+            else:
+                send(db, ctx, ctx.device_id, ctx.role, "영업 조건과 비용이 궁금하시면 계산해 드릴게요.",
+                     ["ask_estimate"])
         return envelope(ctx, data)
 
 
@@ -54,8 +65,10 @@ def demo_join(body: s.Join, x_device_id: str | None = Header(None, min_length=1)
 def demo_state(headers: Headers) -> s.Envelope[s.Snapshot]:
     with session(headers, host) as (db, ctx, row):
         codes = db.execute(f"SELECT * FROM app.guide_qrs WHERE {SCOPE}", key(ctx)).fetchall()
+        rows = shops(db, ctx)
         return envelope(ctx, dict(progress(row), night=ctx.night,
-            shops=[public_shop(r) for r in shops(db, ctx)],
+            pledged_ids=sorted(r["id"] for r in rows if r["pledged"]),
+            shops=[public_shop(r) for r in rows],
             guide_codes=[r["code"] for r in codes if r["purpose"] == "guide"],
             arrival_codes={r["shop_id"]: r["code"] for r in codes if r["purpose"] == "arrive"}))
 
@@ -86,6 +99,7 @@ def demo_step(body: s.Step, headers: Headers) -> s.Envelope[s.Progress]:
         elif step == "open":
             if not row["confirmed_ids"]:
                 raise Problem("NO_CONFIRMED_SHOPS")
+            emit(db, ctx, "opening", {"at": ctx.now})
             for shop in shops(db, ctx):
                 sid = shop["id"]
                 if sid == "H" or sid not in row["confirmed_ids"] or shop["state"] != "unknown":
@@ -99,6 +113,7 @@ def demo_step(body: s.Step, headers: Headers) -> s.Envelope[s.Progress]:
             db.execute(f"""UPDATE app.pledges SET no_show_count=no_show_count+1 WHERE {SCOPE}
                 AND shop_id=ANY(%s) AND shop_id IN (SELECT shop_id FROM app.shop_states
                 WHERE {SCOPE} AND state='unknown')""", (*key(ctx), row["confirmed_ids"], *key(ctx)))
+            service.fill_virtual_sales(db, ctx, row["confirmed_ids"])
         elif step == "crowd":
             row["crowd_level"] = "보통" if row["crowd_level"] == "여유" else "여유"
         elif step == "rain":
@@ -106,6 +121,11 @@ def demo_step(body: s.Step, headers: Headers) -> s.Envelope[s.Progress]:
                 raise Problem("INVALID_PHASE")
             row["rainy"] = True
             emit(db, ctx, "rain", {})
+        elif step == "wait":
+            later = datetime.fromisoformat(ctx.now) + WAIT
+            if row["phase"] != "operating" or later >= guiding_ends_at(ctx.night):
+                raise Problem("INVALID_PHASE")
+            ctx = replace(ctx, now=later.isoformat())
         elif step == "stop":
             row["stopped"] = True
             notify(db, ctx, "stop", {})
@@ -122,9 +142,14 @@ def owner(headers: Headers) -> s.Envelope[s.Owner]:
         shop = next(r for r in shops(db, ctx) if r["id"] == ctx.shop_id)
         history = advice.history(db, ctx)
         reference_day = ctx.now[:10] if row["phase"] == "finished" else ctx.night
+        last_night = NIGHT["last_night"].get(ctx.shop_id)
         return envelope(ctx, dict(shop=public_shop(shop), cost=shop["cost"],
-            candidate=advice.candidate(db, ctx), pledge=advice.pledge_for(shop, ctx),
-            phase=row["phase"], history=history,
+            candidate=advice.candidate(db, ctx), pledge=advice.pledge_for(shop, ctx) if shop["pledged"] else None,
+            night=ctx.night, candidate_nights=service.candidate_nights(db, ctx),
+            resting=shop["resting"],
+            phase=row["phase"], history=history, last_night=last_night,
+            opening=opening(ctx.night, history, last_night),
+            confirmed_ids=row["confirmed_ids"], rainy=row["rainy"], stopped=row["stopped"],
             briefing=briefing(reference_day, row["rainy"] and row["phase"] != "finished",
                               history, advice.demand(db, ctx, shop["kind"]))))
 
@@ -149,13 +174,21 @@ def pledge(body: s.Save, headers: Headers) -> s.Envelope[s.Estimate]:
         return envelope(bump(db, ctx), result)
 
 
+@router.post("/pledge/rest", responses=stale)
+def pledge_rest(body: s.Rest, headers: Headers) -> s.Envelope[s.Rested]:
+    with session(headers, owners, body, body.expected_version) as (db, ctx, row):
+        if row["phase"] != "collecting":
+            raise Problem("PLEDGE_CLOSED")
+        emit(db, ctx, "pledge_rest", {"shop_id": ctx.shop_id})
+        return envelope(bump(db, ctx), {"resting": True})
+
+
 def prepare_chat(body, headers):
     with session(headers, users, body) as (db, ctx, row):
         snapshot(ctx, row)
         if row["stopped"]:
-            return ctx, stopped_reply(), {}
-        reply, evidence = advice.prepare(db, ctx, row, body.text)
-        return ctx, reply, evidence
+            return ctx, advice.Prepared(stopped_reply(), skip="resident_stop")
+        return ctx, advice.prepare(db, ctx, row, body.text)
 
 
 def checked_reply(headers, ctx, reply):
@@ -174,12 +207,22 @@ def checked_reply(headers, ctx, reply):
 @router.post("/agent/chat")
 async def agent_chat(body: s.Chat, headers: Headers, response: Response) -> s.Envelope[s.Reply]:
     with recording(body.text, response, "chat"):
-        ctx, reply, evidence = await run_in_threadpool(prepare_chat, body, headers)
-        if not evidence:
-            event("skip", reason="resident_stop")
+        ctx, prepared = await run_in_threadpool(prepare_chat, body, headers)
+        reply = await reply_to(body.text, prepared)
+        if prepared.skip == "resident_stop":
             return finish(envelope(ctx, reply))
-        reply = await claude.render(body.text, reply, evidence)
         return finish(await run_in_threadpool(checked_reply, headers, ctx, reply))
+
+
+async def reply_to(question, prepared):
+    if prepared.choices:
+        topic = await claude.pick_topic(question, {k: DESCRIPTIONS[k] for k in prepared.choices})
+        if topic:
+            return prepared.choices[topic].model_copy(update={"fallback": False})
+    if prepared.skip:
+        event("skip", reason=prepared.skip)
+        return prepared.reply
+    return await claude.render(question, prepared.reply, prepared.evidence, topics=prepared.topics)
 
 
 def stopped_reply():

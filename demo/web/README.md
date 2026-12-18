@@ -74,6 +74,8 @@ npm run dev
 - Tailwind 설정은 남겨 두었지만 지금 화면은 쓰지 않는다. 기본 초기화가 화면을 바꾸므로 전역으로 불러오지 않는다.
 - 색, 글자, 버튼 규칙은 [docs/design-system.md](../../docs/design-system.md)를 따른다.
 
+push 전과 PR을 올리기 전에 돌린다.
+
 ```bash
-npx next typegen && npx tsc --noEmit && npm run lint && npm run build
+npx next typegen && npx tsc --noEmit && npm run lint
 ```

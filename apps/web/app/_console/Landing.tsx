@@ -8,6 +8,7 @@ import { useCreateSpace } from "@/app/_shared/session/useCreateSpace";
 import { Console } from "./Console";
 import { DoorTalk } from "./DoorTalk";
 import { VISITOR_HREF, type Visitor } from "./doorScript";
+import { DESKTOP_QUERY, useMediaQuery } from "./useMediaQuery";
 
 const subscribeNothing = () => () => undefined;
 
@@ -25,6 +26,7 @@ export function Landing() {
   const isClient = useIsClient();
   const start = useCreateSpace();
   const router = useRouter();
+  const desktop = useMediaQuery(DESKTOP_QUERY);
   const entering = useRef<Visitor | null>(null);
   const [waitingToEnter, setWaitingToEnter] = useState(false);
   const [visit, setVisit] = useState(0);
@@ -62,18 +64,27 @@ export function Landing() {
 
   return (
     <Console
-      talk={(night) => (
-        <DoorTalk key={visit} night={night} onChoose={prepareSpace} onEnter={enter} />
+      door={({ night, time, weather, now }) => (
+        <DoorTalk
+          key={visit}
+          night={night}
+          time={time}
+          weather={weather}
+          now={now}
+          sideBySide={desktop}
+          notice={
+            startFailed && waitingToEnter ? (
+              <RetryNotice
+                message="골목을 열지 못했어요. 인터넷을 확인해 주세요."
+                onRetry={createSpace}
+                pending={start.isPending}
+              />
+            ) : undefined
+          }
+          onChoose={prepareSpace}
+          onEnter={enter}
+        />
       )}
-      dock={
-        startFailed && waitingToEnter ? (
-          <RetryNotice
-            message="골목을 열지 못했어요. 인터넷을 확인해 주세요."
-            onRetry={createSpace}
-            pending={start.isPending}
-          />
-        ) : undefined
-      }
       creatingSpace={start.isPending}
       startFailed={startFailed}
       onStart={createSpace}

@@ -38,9 +38,9 @@ def test_wire_examples(key):
 
 def test_contract():
     paths = app.openapi()["paths"]
-    assert len(CASES) == 19
+    assert len(CASES) == 20
     assert {p for p in paths if "409" in paths[p].get("post", {}).get("responses", {})} == {
-        "/api/pledge", "/api/shop-state"
+        "/api/pledge", "/api/pledge/rest", "/api/shop-state"
     }
     assert CASES["GET /demo/state"]["response"]["data"]["shops"] == NIGHT["shops"]
     assert client.get("/api/demo/state").status_code in (401, 403, 422)

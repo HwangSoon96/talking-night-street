@@ -1,96 +1,109 @@
 "use client";
 
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useReducedMotion } from "motion/react";
-import { AlleyIcon, MyWords, SHOP_NAMES, ShopLane } from "@/app/_shared/ui";
 import {
-  AGAIN_CHOICES,
+  AlleyMark,
+  MyWords,
+  Pending,
+  PhoneScreen,
+  QuickReplies,
+  QuickReply,
+  ShopLane,
+  Small,
+  SpokenText,
+  wordCount,
+  type SkyTime,
+  type Weather,
+} from "@/app/_shared/ui";
+import {
   CHOICE_WORDS,
-  FIRST_CHOICES,
   THINKING_MS,
   THINKING_WORDS,
+  choicesFor,
   greetingFor,
-  litShopIds,
+  isQuietChoice,
   readingMs,
   replyFor,
-  wordsOf,
   type AlleyLine,
   type Choice,
   type Night,
   type Visitor,
 } from "./doorScript";
+import { laneSignsOf } from "./laneSigns";
 import styles from "./DoorTalk.module.css";
 
-function laneOf(night: Night | undefined) {
-  const lit = litShopIds(night);
-  return Object.entries(SHOP_NAMES).map(([id, shop]) => ({
-    id,
-    name: shop.name,
-    kind: shop.kind,
-    lit: lit.includes(id),
-  }));
-}
+const PAUSE_WORDS = 6;
+const GREETING_WORDS_LEAD_S = 0.7;
+const GREETING_VOICE_DELAY_S = 0.8;
+const REPLY_VOICE_DELAY_S = 0.2;
+const VOICE_BLINKS = 6;
 
-const GREETING_LEAD_S = 0.6;
-const REPLY_LEAD_S = 0.1;
-const NEWS_LEAD_S = -0.25;
+const sharedIdOf = (choice: Choice) => `me-${choice}`;
 
-function SpokenText({ text, from }: { text: string; from: number }) {
-  let index = from;
-  return text.split("\n").map((line, lineIndex) => (
-    <Fragment key={`${lineIndex}-${line}`}>
-      {lineIndex > 0 ? <br /> : null}
-      {wordsOf(line).map((word, wordIndex) => {
-        const order = index++;
-        return (
-          <Fragment key={`${wordIndex}-${word}`}>
-            {wordIndex > 0 ? " " : null}
-            <span className={styles.word} style={{ "--w": order } as CSSProperties}>
-              {word}
-            </span>
-          </Fragment>
-        );
-      })}
-    </Fragment>
-  ));
-}
-
-function AlleySpeaks({ line, lead }: { line: AlleyLine; lead: number }) {
-  const titleWords = wordsOf(line.title).length;
-  const subWords = wordsOf(line.sub).length;
+function DoorSpeech({ line, first, shared }: { line: AlleyLine; first: boolean; shared: boolean }) {
+  const titleWords = wordCount(line.title);
+  const subStart = titleWords + PAUSE_WORDS;
+  const questionStart = subStart + wordCount(line.sub) + PAUSE_WORDS;
   const [news, setNews] = useState({ text: line.sub, renewed: false });
   if (news.text !== line.sub) setNews({ text: line.sub, renewed: true });
+  const speaking = {
+    delaySeconds: first ? GREETING_VOICE_DELAY_S : REPLY_VOICE_DELAY_S,
+    blinks: VOICE_BLINKS,
+  };
   return (
-    <div className={styles.speaks} style={{ "--lead": `${lead}s` } as CSSProperties}>
-      <span className={styles.mark} aria-hidden="true">
-        <AlleyIcon speaking={{ delaySeconds: lead + 0.25, words: titleWords + subWords }} />
+    <div className={`${styles.sp} ${first ? styles.first : ""}`}>
+      {first ? <Pending fading /> : null}
+      <span className={styles.markSlot}>
+        <AlleyMark size="door" speaking={speaking} shared={shared} />
       </span>
-      <h1 className={styles.title}>
-        <SpokenText text={line.title} from={0} />
+      <h1 className={styles.ttl}>
+        <SpokenText text={line.title} delay={first ? GREETING_WORDS_LEAD_S : undefined} />
       </h1>
       {line.sub ? (
-        <p
-          className={styles.sub}
-          style={news.renewed ? ({ "--lead": `${NEWS_LEAD_S}s` } as CSSProperties) : undefined}
-        >
-          <SpokenText text={line.sub} from={news.renewed ? 0 : titleWords} />
+        <p className={styles.u} key={news.renewed ? line.sub : "first"}>
+          <SpokenText
+            text={line.sub}
+            start={news.renewed ? 0 : subStart}
+            delay={news.renewed ? 0 : first ? GREETING_WORDS_LEAD_S : undefined}
+          />
         </p>
       ) : null}
       {line.question ? (
-        <p className={styles.question}>
-          <SpokenText text={line.question} from={titleWords + subWords} />
+        <p className={styles.q1}>
+          <SpokenText
+            text={line.question}
+            start={questionStart}
+            delay={first ? GREETING_WORDS_LEAD_S : undefined}
+          />
         </p>
       ) : null}
     </div>
   );
 }
 
+function speechWords(line: AlleyLine): number {
+  const subStart = wordCount(line.title) + PAUSE_WORDS;
+  const questionStart = subStart + wordCount(line.sub) + PAUSE_WORDS;
+  return questionStart + wordCount(line.question);
+}
+
 export function DoorTalk({
   night,
+  time,
+  weather,
+  now,
+  sideBySide,
+  notice,
   onChoose,
   onEnter,
 }: {
   night: Night | undefined;
+  time: SkyTime;
+  weather: Weather;
+  now: string;
+  sideBySide: boolean;
+  notice?: ReactNode;
   onChoose: (choice: Choice) => void;
   onEnter: (visitor: Visitor) => void;
 }) {
@@ -99,7 +112,6 @@ export function DoorTalk({
   const [reply, setReply] = useState<AlleyLine | null>(null);
   const [instant, setInstant] = useState(false);
   const talkRef = useRef<HTMLElement>(null);
-  const doorRef = useRef<HTMLDivElement>(null);
   const nightRef = useRef(night);
   const enterRef = useRef(onEnter);
 
@@ -111,8 +123,8 @@ export function DoorTalk({
   useEffect(() => {
     if (!said || reply) return;
     const timer = setTimeout(() => {
-      const now = nightRef.current;
-      setReply(replyFor(said, now?.phase, now?.stopped));
+      const current = nightRef.current;
+      setReply(replyFor(said, current?.phase, current?.stopped));
     }, THINKING_MS);
     return () => clearTimeout(timer);
   }, [said, reply]);
@@ -125,14 +137,16 @@ export function DoorTalk({
   }, [said, reply, calm]);
 
   useEffect(() => {
-    const door = doorRef.current;
-    if (!door) return;
     const showAllWords = (event: PointerEvent) => {
       if (!(event.target as HTMLElement).closest("button")) setInstant(true);
     };
-    door.addEventListener("pointerdown", showAllWords);
-    return () => door.removeEventListener("pointerdown", showAllWords);
+    document.addEventListener("pointerdown", showAllWords);
+    return () => document.removeEventListener("pointerdown", showAllWords);
   }, []);
+
+  useEffect(() => {
+    if (said) talkRef.current?.scrollIntoView?.({ block: "end" });
+  }, [said, reply]);
 
   const choose = (choice: Choice) => {
     setSaid(choice);
@@ -142,54 +156,80 @@ export function DoorTalk({
     talkRef.current?.focus({ preventScroll: true });
   };
 
-  const line = said ? reply : greetingFor(night);
-  const choices = !said ? FIRST_CHOICES : said === "who" && reply ? AGAIN_CHOICES : null;
+  const asking = said === null;
+  const asksAgain = said === "who" && reply !== null;
+  const line = asking ? greetingFor(night) : reply;
+  const choices = choicesFor(sideBySide, asksAgain);
+  const answered = !asking && !asksAgain;
+  const flyingOut = said !== null && said !== "who";
 
   return (
-    <div ref={doorRef} className={`${styles.door} ${instant ? styles.instant : ""}`}>
-      <ShopLane shops={laneOf(night)} />
-      <p className={styles.small}>가게와 숫자는 시연용 가상 자료예요.</p>
-      <section
-        ref={talkRef}
-        tabIndex={-1}
-        aria-label="골목과 나누는 말"
-        aria-live="polite"
-        className={styles.talk}
+    <div className={styles.stage} data-now={instant ? "" : undefined}>
+      <PhoneScreen
+        role="door"
+        framed
+        fill
+        dockTone="bare"
+        time={time}
+        weather={weather}
+        now={now}
+        label="말하는 밤골목 첫 화면"
+        lead={
+          <>
+            <ShopLane shops={laneSignsOf(night)} />
+            <Small>가게와 숫자는 시연용 가상 자료예요.</Small>
+          </>
+        }
+        dock={
+          <QuickReplies
+            hidden={answered}
+            again={asksAgain}
+            words={asksAgain && reply ? speechWords(reply) : undefined}
+          >
+            <ul className={styles.choices} aria-label="대답 고르기" aria-hidden={answered}>
+              {choices.map((choice, index) => (
+                <li key={choice}>
+                  <QuickReply
+                    index={index}
+                    alt={isQuietChoice(choice)}
+                    shared
+                    sharedId={sharedIdOf(choice)}
+                    onClick={() => choose(choice)}
+                  >
+                    {CHOICE_WORDS[choice]}
+                  </QuickReply>
+                </li>
+              ))}
+            </ul>
+          </QuickReplies>
+        }
       >
-        {said ? <MyWords>{CHOICE_WORDS[said]}</MyWords> : null}
-        {said && !reply ? (
-          <p className={styles.thinking}>
-            <span className={styles.dots} aria-hidden="true">
-              <i />
-              <i />
-              <i />
-            </span>
-            {THINKING_WORDS[said]}
-          </p>
-        ) : null}
-        {line ? (
-          <AlleySpeaks
-            key={said ?? "greeting"}
-            line={line}
-            lead={said ? REPLY_LEAD_S : GREETING_LEAD_S}
-          />
-        ) : null}
-      </section>
-      {choices ? (
-        <ul className={styles.replies} aria-label="대답 고르기">
-          {choices.map((choice, index) => (
-            <li key={choice} style={{ "--i": index } as CSSProperties}>
-              <button
-                type="button"
-                className={`${styles.reply} ${choice === "who" ? styles.alt : ""}`}
-                onClick={() => choose(choice)}
-              >
-                {CHOICE_WORDS[choice]}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : null}
+        <section
+          ref={talkRef}
+          tabIndex={-1}
+          aria-label="골목과 나누는 말"
+          aria-live="polite"
+          className={styles.talk}
+        >
+          {said ? (
+            <div className={styles.mine}>
+              <MyWords key={said} shared sharedId={sharedIdOf(said)}>
+                {CHOICE_WORDS[said]}
+              </MyWords>
+            </div>
+          ) : null}
+          {said && !reply ? (
+            <div className={styles.wait}>
+              <Pending />
+              <p>{THINKING_WORDS[said]}</p>
+            </div>
+          ) : null}
+          {line ? (
+            <DoorSpeech key={said ?? "greeting"} line={line} first={asking} shared={flyingOut} />
+          ) : null}
+        </section>
+        {notice}
+      </PhoneScreen>
     </div>
   );
 }
