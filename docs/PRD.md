@@ -160,12 +160,13 @@ npm run dev
 
 ### A1. 공간 관리와 판정 엔진
 
-- [ ] 공간 생성 시 무작위 `space_id`와 역할별 초대 토큰 생성. `app` 스키마 내 모든 테이블은 `(space_id, epoch)`로 격리한다. `POST /demo/reset`은 해당 공간의 `epoch`만 `+1`하고 초기 시드를 다시 넣는다(`public_data`는 불변).
-- [ ] `cost` 계산은 `Decimal`로 최종 금액과 팀 수만 올림. `ticket`이 null이면 `teams`도 null.
-- [ ] 성사 판정 시 `no_show_count >= 2`인 점포는 참여 셈에서 자동 제외하고 사유(`excluded_no_show`)를 반환한다.
-- [ ] `POST /pledge` 저장 시 `expected_version`을 검사해 불일치 시 `409 STALE_VERSION` 반환. 미리 보기(`POST /pledge/preview`)는 DB 불변.
-- [ ] `POST /demo/step`에서 `step=crowd` 호출 시 `crowd_level`(`여유` ↔ `보통`)을 토글해 시연 중 야장 혼잡도 문구 전환을 검증할 수 있게 한다.
-- [ ] 기상 재확인에서 철회한 점포만 제외하고 1곳 여유를 재적용한다. 앱 재시작 시 PostgreSQL에서 확정·중단 상태를 그대로 복구한다.
+- [x] 공간 생성 시 무작위 `space_id`와 역할별 초대 토큰 생성. `app` 스키마 내 모든 테이블은 `(space_id, epoch)`로 격리한다. `POST /demo/reset`은 해당 공간의 `epoch`만 `+1`하고 초기 시드를 다시 넣는다(`public_data`는 불변).
+- [x] `cost` 계산은 `Decimal`로 최종 금액과 팀 수만 올림. `ticket`이 null이면 `teams`도 null.
+- [x] 성사 판정 시 `no_show_count >= 2`인 점포는 참여 셈에서 자동 제외하고 사유(`excluded_no_show`)를 반환한다.
+- [x] `POST /pledge` 저장 시 `expected_version`을 검사해 불일치 시 `409 STALE_VERSION` 반환. 미리 보기(`POST /pledge/preview`)는 DB 불변.
+- [x] `POST /demo/step`에서 `step=crowd` 호출 시 `crowd_level`(`여유` ↔ `보통`)을 토글해 시연 중 야장 혼잡도 문구 전환을 검증할 수 있게 한다.
+- [x] 기상 재확인에서 철회한 점포만 제외하고 1곳 여유를 재적용한다.
+- [ ] 앱 재시작 시 PostgreSQL에서 확정·중단 상태를 그대로 복구한다.
 
 ### A2. 양면 에이전트 구조 (LangGraph 이원화)
 
