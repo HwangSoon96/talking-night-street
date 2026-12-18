@@ -65,6 +65,7 @@ def demo_state(headers: Headers) -> s.Envelope[s.Snapshot]:
         rows = shops(db, ctx)
         return envelope(ctx, dict(progress(row), night=ctx.night,
             pledged_ids=sorted(r["id"] for r in rows if r["pledged"]),
+            expected_count=len(settle(rows)[0]) if row["phase"] == "collecting" else None,
             shops=[public_shop(r) for r in rows],
             guide_codes=[r["code"] for r in codes if r["purpose"] == "guide"],
             arrival_codes={r["shop_id"]: r["code"] for r in codes if r["purpose"] == "arrive"}))
