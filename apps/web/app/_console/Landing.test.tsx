@@ -339,6 +339,22 @@ describe("지난번에 보던 밤이 브라우저에 남아 있을 때", () => {
     expect(mockState()).toMatchObject({ epoch, phase: "confirmed" });
   }, 15_000);
 
+  it("손님 QR로 들어왔던 휴대폰이 가게를 한다고 하면 새 공간을 만들어 사장님 화면으로 간다", async () => {
+    setScreenWidth(400);
+    useSession.setState({
+      spaceId: "joined-by-qr",
+      guestInvite: "joined-by-qr.guest",
+      ownerInvites: null,
+      officeInvite: null,
+      sessions: { guest: { token: "guest-token", shopId: null } },
+    });
+    const { user } = renderApp(<Landing />);
+    await user.click(await screen.findByRole("button", { name: "저 여기서 가게 해요" }));
+    await waitFor(() => expect(window.location.pathname).toBe("/owner"), TALK_WAIT);
+    expect(useSession.getState().spaceId).not.toBe("joined-by-qr");
+    expect(useSession.getState().ownerInvites).not.toBeNull();
+  }, 15_000);
+
   it("새로 시작하지 못하면 지난 밤으로 들어가지 않고 다시 보낼 수 있다", async () => {
     setScreenWidth(1440);
     await signInAs("host");

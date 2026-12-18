@@ -26,6 +26,13 @@ function useIsClient(): boolean {
 const hasSpaceNow = () => Boolean(useSession.getState().spaceId);
 const isHostNow = () => hasSpaceNow() && Boolean(useSession.getState().sessions.host);
 
+function canEnterNow(visitor: Exclude<Visitor, "together">): boolean {
+  const { sessions, guestInvite, ownerInvites } = useSession.getState();
+  if (!hasSpaceNow()) return false;
+  if (visitor === "owner") return Boolean(sessions.owner ?? ownerInvites);
+  return Boolean(sessions.guest ?? guestInvite);
+}
+
 export function Landing() {
   const isClient = useIsClient();
   const start = useCreateSpace();
@@ -75,7 +82,7 @@ export function Landing() {
     setWaitingToEnter(true);
     if (start.isPending || over.isPending) return;
     if (visitor === "together" && isHostNow()) startOver();
-    else if (visitor !== "together" && hasSpaceNow()) goWhereAsked();
+    else if (visitor !== "together" && canEnterNow(visitor)) goWhereAsked();
     else createSpace();
   };
 
