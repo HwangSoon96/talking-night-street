@@ -132,12 +132,41 @@ describe("사장님과 손님, 한 번에 보기", () => {
     expect(mockState().shops.H.need).toBe(4);
     expect(mockState().confirmed_ids).toEqual([]);
 
-    await user.click(screen.getByRole("button", { name: "처음부터 다시" }));
+    await user.click(screen.getByRole("button", { name: "처음으로 돌아가기" }));
     await user.click(
       within(await screen.findByRole("dialog")).getByRole("button", { name: "다시 만들기" }),
     );
     await waitFor(() => expect(mockState().phase).toBe("collecting"));
     expect(mockState().epoch).toBe(2);
+  });
+
+  it("사장님 휴대폰에서 처음으로 돌아가기를 누르면 물어본 뒤 첫마디로 돌아간다", async () => {
+    await signInAs("host");
+    drivePledge("H", 4);
+    driveStep("settle");
+    openShowInTab();
+    const { user } = renderApp(<Landing />, { url: "/?view=together" });
+    await screen.findByText(/달밤한식당은 함께 열지 않아요/);
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        origin: "https://elsewhere.test",
+        data: "night-street.start-over",
+      }),
+    );
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        origin: window.location.origin,
+        data: "night-street.start-over",
+      }),
+    );
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "다시 만들기" }),
+    );
+    await waitFor(() => expect(mockState().phase).toBe("collecting"));
+    expect(screen.getByTitle("사장님 화면")).toHaveAttribute("src", "/owner?first=1");
   });
 
   it("뒤로 가는 때는 기록이 사라진다고 먼저 묻고, 그만두면 그대로 둔다", async () => {

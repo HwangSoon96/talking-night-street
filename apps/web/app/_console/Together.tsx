@@ -3,6 +3,7 @@ import { useReducedMotion } from "motion/react";
 import Image from "next/image";
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -13,6 +14,7 @@ import type { ApiError } from "@/app/_shared/api/client";
 import { useStep } from "@/app/_shared/api/mutations";
 import type { Envelope, Snapshot, Step } from "@/app/_shared/api/types";
 import { DEMO_OWNER_SHOP, useSession } from "@/app/_shared/session/store";
+import { START_OVER_LABEL, isStartOverRequest } from "@/app/_shared/startOverRequest";
 import { ConfirmSheet, RetryNotice, skyTimeOf } from "@/app/_shared/ui";
 import { AlleyStepper } from "./AlleyStepper";
 import { CounterQr } from "./CounterQr";
@@ -272,6 +274,14 @@ export function Together({
     if (losesRecord(snapshot, planScene(snapshot, id))) setAskedScene(id);
     else player.mutate({ id });
   };
+  const answerPhone = useEffectEvent((event: MessageEvent) => {
+    if (isStartOverRequest(event) && !busy) choose("hello");
+  });
+  useEffect(() => {
+    const listen = (event: MessageEvent) => answerPhone(event);
+    window.addEventListener("message", listen);
+    return () => window.removeEventListener("message", listen);
+  }, []);
   const undecided = scene === "decided" && !snapshot.confirmed_ids.includes(DEMO_OWNER_SHOP);
   const nothingLeft = snapshot.stopped || undecided || atOffice;
   const crowded = snapshot.crowd_level === CROWD_BUSY;
@@ -391,7 +401,7 @@ export function Together({
               disabled={busy}
               onClick={() => choose("hello")}
             >
-              처음부터 다시
+              {undecided ? START_OVER_LABEL : "처음부터 다시"}
             </button>
           ) : null}
         </div>
