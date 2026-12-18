@@ -223,7 +223,8 @@ async def reply_to(question, prepared):
     if prepared.skip:
         event("skip", reason=prepared.skip)
         return prepared.reply
-    return await claude.render(question, prepared.reply, prepared.evidence, topics=prepared.topics)
+    return await claude.render(question, prepared.reply, prepared.evidence, topics=prepared.topics,
+                               judge=prepared.judge)
 
 
 def stopped_reply():

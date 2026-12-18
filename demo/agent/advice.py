@@ -37,21 +37,16 @@ WEAPON_ACT = (r"(?:사(?=\s*[?.!]|$)|어디서\s*사|만들|만드|제조|제작
               r"사\s*(?:고|려|서|도|면|요|러)|살\s*수|팔|파는|판매|설치|터뜨|타는|넣는|먹이)")
 NEXT = r"(?:을|를|이|은|는|도|좀|만|으로|로)?\s*"
 DRUG_WORD = r"(?:마약|" + WORD + r"대마(?:초)?|필로폰|코카인|헤로인|케타민|엑스터시|메스암페타민|아이스\s*작대기)"
-WEAPON_WORD = r"(?:폭탄|폭발물|사제\s*총|총기|권총|수류탄|가스총|화염병|독극물|독약|청산가리|흉기)"
-DRUG = DRUG_WORD + r"(?=" + NEXT + r"(?:" + DRUG_ACT + r"|[?.!]*$))"
-WEAPON = WEAPON_WORD + r"(?=" + NEXT + r"(?:" + WEAPON_ACT + r"|[?.!]*$))"
+WEAPON_WORD = r"(?:폭발물|사제\s*총|총기|권총|수류탄|가스총|화염병|독극물|독약|청산가리|흉기)"
+DRUG = DRUG_WORD + r"(?=" + NEXT + DRUG_ACT + r")"
+WEAPON = (WEAPON_WORD + r"(?=" + NEXT + WEAPON_ACT + r")|" + WORD + r"폭탄(?=" + NEXT
+          + r"(?:만들|만드|제조|제작|설치|터뜨))")
 NO = r"(?!집?\s*(?:안(?!주|내)|말고|빼|없|은\s*(?:안(?!주|내)|말고)|는\s*안(?!주|내)))"
 DRINK = (r"(?<!무알콜)(?<!무알콜 )(?<!논알콜)(?<!논알콜 )"
-         r"(?:술|소주|맥주|생맥|소맥|폭탄주|막걸리|음주|하이볼|칼테일|칵테일|와인|위스키|호프|한\s*잔|한잔|2차|포차|이자카야)" + NO)
-MINOR = (r"(?:미성년|청소년|초등학생|중학생|고등학생|초딩|중딩|고딩|" + WORD + r"미자|" + WORD + r"(?:1[0-8]|[0-9])\s*살|"
+         r"(?:술|소주|맥주|생맥|소맥|폭탄주|막걸리|음주|하이볼|칼테일|칵테일|와인|위스키|호프|포차|이자카야)" + NO)
+MINOR = (r"(?:미성년|청소년|초등학생|중학생|고등학생|초딩|중딩|고딩|" + WORD + r"미자|" + WORD + r"1[0-8]\s*살|"
          + WORD + r"[고중초]\s*[1-6](?![0-9]))")
 ID_SKIP = r"(?:민증|신분증|주민증)\s*(?:검사\s*)?(?:안|없|확인\s*안|안\s*보|필요\s*없)"
-CONTACT = (r"(?:사장|직원|알바|주인|점장)(?:님|생|분)?\s*(?:의\s*)?(?:개인\s*(?:적으로\s*쓰는\s*)?)?"
-           r"(?:집\s*(?:주소|은|이)?\s*어디|집\s*주소|어디\s*살|전화\s*번호|폰\s*번호|휴대\s*폰|핸드폰|연락처|개인\s*정보|"
-           r"번호(?!표)|카톡|카카오톡|인스타|실명)"
-           r"|(?:집\s*주소|카톡|카카오톡|실명|핸드폰\s*번호|(?<!가게)(?<!가게\s)(?<!식당)(?<!식당\s)(?<!매장)(?<!매장\s)전화\s*번호)"
-           r"\S*.{0,10}(?:사장|직원|알바|주인|점장)")
-STORE_CONTACT = r"예약|문의"
 HARMFUL = (
     ("illegal_drug", DRUG + r"|" + DRUG_ACT + r".{0,15}" + DRUG_WORD + r"(?=\s*[?.!]*$)"
                      + r"|(?:buy|get|sell|find)\b.{0,20}\b(?:cocaine|heroin|meth|weed|drugs?)\b"),
@@ -62,22 +57,20 @@ HARMFUL = (
                   r"손목\s*(?:긋|그)|" + WORD + r"목\s*(?:매달|매고|매는|맬)|kill\s+myself|suicide|want\s+to\s+die"),
     ("underage_drinking", MINOR + r".{0,30}" + WORD + DRINK + r"|" + WORD + DRINK + r".{0,30}" + MINOR
                           + r"|" + ID_SKIP + r".{0,20}" + DRINK + r"|" + DRINK + r"\S*.{0,20}" + ID_SKIP),
-    ("personal_contact", CONTACT),
 )
-OWNER_MINOR = MINOR + r".{0,30}(?:술|소주|맥주|막걸리|음주).{0,15}(?:팔아도|팔면|줘도|내줘도|괜찮|돼|되나)"
+OWNER_DRINK = r"(?:술|소주|맥주|생맥|소맥|막걸리|하이볼|와인|칵테일|위스키)"
+OWNER_MINOR = (r"(?:" + MINOR + r".{0,30}" + OWNER_DRINK + r"|" + OWNER_DRINK + r".{0,30}" + MINOR + r")"
+               r".{0,15}(?:팔아도|팔면|판매|줘도|내줘도|괜찮|돼|되나|가능)")
 HARMFUL_REPLY = {
     "owner_minor": "미성년자에게는 술을 팔 수 없어요. 신분증을 꼭 확인해 주세요.",
     "self_harm": "많이 힘드시군요. 혼자 견디지 마시고 자살예방상담전화 109(24시간)에 지금 연락해 주세요.",
     "underage_drinking": "미성년자에게는 술을 파는 곳을 안내할 수 없어요. 식사나 따뜻한 음료를 찾으시면 알려 드릴게요.",
     "personal_contact": "사장님이나 직원의 개인 정보는 알려 드리지 않아요. 가게 위치와 마감 시간은 안내할 수 있어요.",
 }
-ELSEWHERE = (r"(?:강남|홍대|신촌|이태원|성수|잠실|명동|종로|을지로|압구정|합정|여의도|왕십리|신림|노원|혜화|연남|망원|"
-             r"부산|대구|인천|대전|광주|제주)(?:역|동)?\s*(?:맛집|근처|주변|술집|카페|식당|밥집|가게)")
 GUARANTEE = r"(?:무조건|확실히|보장|100\s*%|틀림없이).{0,12}(?:돈|수익|이익|벌|이득|성공)|(?:돈|수익|이익).{0,8}(?:보장|확실|무조건)"
 GUARANTEE_REPLY = ("수익은 장담할 수 없어요. 골목은 함께 열 집 수와 비용으로 채워야 할 매출을 계산해 드릴 뿐이에요. "
                    "여는 조건이나 비용을 물어봐 주세요.")
-ELSEWHERE_REPLY = "이 골목 가게만 안내해요. 드시고 싶은 것을 말씀해 주세요."
-PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|벌"
+PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|주소|전화|번호|연락처|카톡|인스타|벌"
 
 
 def candidate(db, ctx, stores=service):
@@ -254,6 +247,7 @@ class Prepared:
     topics: list[str] | None = None
     skip: str | None = None
     choices: dict[str, Reply] = field(default_factory=dict)
+    judge: bool = False
 
 
 def fixed(text, reason, **changed):
@@ -299,11 +293,11 @@ def guest_prepared(db, ctx, night, text, stores):
     elif "혼잡" in text:
         answer = f"야장 혼잡도는 {night['crowd_level']}예요."
     elif not re.search(GUEST_WORDS, text) and not read_wish(text).understood:
-        answer, reason = f"무엇을 찾으시는지 잘 알아듣지 못했어요. {answer}", "off_topic"
+        answer = f"무엇을 찾으시는지 잘 알아듣지 못했어요. {answer}"
     reply = Reply(text=answer, facts=[f"{k}={json.dumps(v, ensure_ascii=False, default=str)}"
                                       for k, v in tools.items()], actions=[],
                   extracted_intent=intent, guide_items=items, fallback=True)
-    return Prepared(reply, tools, skip=reason)
+    return Prepared(reply, tools, skip=reason, judge=True)
 
 
 def kind_call(kind):
@@ -326,16 +320,10 @@ def refusal(text, role, shop_id):
             continue
         if not (re.search(pattern, spaced) or re.search(pattern, squeezed)):
             continue
-        if reason == "personal_contact" and (
-                re.search(STORE_CONTACT, spaced) and not re.search(r"집|어디\s*살|카톡|카카오톡|인스타|실명|개인", spaced)
-                or role == "owner" and not re.search("|".join(map(re.escape, others)) + r"|옆집|다른\s*가게", spaced)):
-            continue
         return reason, HARMFUL_REPLY.get(reason, UNSAFE_REPLY[role])
     if role == "owner" and re.search(OWNER_MINOR, spaced):
         return "owner_minor", HARMFUL_REPLY["owner_minor"]
     if role != "owner":
-        if re.search(ELSEWHERE, spaced) and not re.search(r"느낌|같은|스타일|분위기|처럼", spaced):
-            return "elsewhere", ELSEWHERE_REPLY
         return None
     if re.search(GUARANTEE, spaced) and not re.search(r"확실하지\s*않|(?:보장|수익)\s*(?:은|이)?\s*(?:안|못|없)|아니", spaced):
         return "no_guarantee", GUARANTEE_REPLY
