@@ -8,7 +8,7 @@ from agent.trace import event
 
 
 OWNER_SECONDS = 8
-HEDGE_SECONDS = 1.4
+HEDGE_SECONDS = 1.5
 THINKING_OFF = {"claude-haiku-5-5": {"type": "disabled"}, "claude-sonnet-5-5": {"type": "between_tools"}}
 
 
@@ -124,7 +124,7 @@ def values(s):
     return set(re.findall(r"\d+(?::\d+|\.\d+)?(?:원|분|곳|명|건|배|잔|%)?|[가-힣]+(?:집|식당|카페|점|치킨|피자|국수)", s.replace(",", "")))
 
 
-META_TALK = r"근거|확인된\s*(?:내용|정보)|정보는|말씀드릴\s*수\s*없|알\s*수\s*없|제가\s*가진|그대로\s*전해|\"|“"
+META_TALK = r"근거|확인된\s*(?:내용|정보)|정보는|말씀드릴\s*수\s*없|알\s*수\s*없|제가\s*가진|그대로\s*전해"
 
 
 def validation(text, source, allowed=frozenset()):

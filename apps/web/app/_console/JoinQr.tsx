@@ -43,9 +43,7 @@ export function JoinQr({ snapshot }: { snapshot: Snapshot }) {
         ? joinUrl({ path: "/owner", spaceId, invite, params: { shop: shopId } })
         : audience === "office"
           ? joinUrl({ path: "/office", spaceId, invite })
-          : arrivalCode
-            ? joinUrl({ path: arrivalPath(arrivalCode, shopId), spaceId, invite })
-            : "";
+          : joinUrl({ path: arrivalPath(arrivalCode, shopId), spaceId, invite });
   const current = AUDIENCES.find((entry) => entry.id === audience) ?? AUDIENCES[0];
 
   const openAsScanned = () => {

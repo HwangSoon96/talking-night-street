@@ -80,7 +80,7 @@ cp .env.example .env.local
 npm ci && npm run build && npm start
 ```
 
-휴대폰 같은 다른 기기로 시연하려면 서버를 `--host 0.0.0.0`으로 띄우고, 루트 `.env`의 `CORS_ORIGINS`에 웹 주소(예: `http://192.168.0.10:3000`)를 더하고, `apps/web/.env.local`의 `NEXT_PUBLIC_API_BASE`를 `http://192.168.0.10:8000/api`로 바꿔 다시 빌드합니다.
+휴대폰 같은 다른 기기로 시연하려면 서버를 `--host 0.0.0.0`으로 띄우고, 루트 `.env`의 `CORS_ORIGINS`에 웹 주소(예: `http://192.168.0.10:3000`)를 더하고, `apps/web/.env.local`의 `NEXT_PUBLIC_API_BASE`를 `http://192.168.0.10:8000/api`로 바꿔 다시 빌드합니다. 조작판도 `http://192.168.0.10:3000`으로 열어야 QR에 휴대폰이 닿는 주소가 들어갑니다. 카카오맵 키를 쓰면 Kakao Developers의 Web 도메인에 이 주소도 등록합니다. http 주소에서는 브라우저가 클립보드를 막아 주소 복사가 안 될 수 있으니 QR을 찍습니다.
 
 기준 환경: Python 3.11, Node 22, PostgreSQL 16
 
