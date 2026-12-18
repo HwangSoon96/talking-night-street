@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import type { Snapshot } from "@/app/_shared/api/types";
 import { joinUrl } from "@/app/_shared/session/links";
+import { arrivalPath } from "@/app/v/[code]/arrivalShop";
 import { inviteFor, useSession } from "@/app/_shared/session/store";
 import { Button, QrCode, Segmented, useCopy } from "@/app/_shared/ui";
 import styles from "./JoinQr.module.css";
@@ -43,7 +44,7 @@ export function JoinQr({ snapshot }: { snapshot: Snapshot }) {
         : audience === "office"
           ? joinUrl({ path: "/office", spaceId, invite })
           : arrivalCode
-            ? joinUrl({ path: `/v/${arrivalCode}`, spaceId, invite })
+            ? joinUrl({ path: arrivalPath(arrivalCode, shopId), spaceId, invite })
             : "";
   const current = AUDIENCES.find((entry) => entry.id === audience) ?? AUDIENCES[0];
 
