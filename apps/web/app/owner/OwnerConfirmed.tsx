@@ -10,12 +10,14 @@ import {
   Facts,
   GlassCard,
   ShopLane,
+  SignBoard,
   Small,
   lastOrderLabel,
   clockLabel,
   type Entrance,
   type FactRow,
 } from "@/app/_shared/ui";
+import { START_OVER_LABEL, askShowToStartOver, isInsideShow } from "@/app/_shared/startOverRequest";
 import { dateOf, isFridayNight } from "./clock";
 import { DECIDED_NIGHT_MARK } from "./decidedNightMark";
 import { confirmedLane } from "./laneOf";
@@ -74,7 +76,15 @@ function leadOf(view: ConfirmedView, owner: Owner, tonight: boolean, acknowledge
     );
   }
   if (view === "confirmed-short") {
-    return <AlleySays title={"이번 금요일은\n평소대로 닫으세요"} focusOnChange />;
+    return owner.resting ? (
+      <AlleySays title={"이번 금요일은\n평소대로 닫으세요"} focusOnChange />
+    ) : (
+      <AlleySays
+        title={"이번 금요일은\n함께 열지 못해요"}
+        sub="평소대로 닫으시면 돼요."
+        focusOnChange
+      />
+    );
   }
   if (view === "confirmed-briefing")
     return <AlleySays title="골목에서 알려 드려요" focusOnChange />;
@@ -147,11 +157,35 @@ function Short({ owner }: { owner: Owner }) {
       </GlassCard>
     );
   }
+  const together = togetherCount(owner);
+  const leftOutDespiteEnough = together >= owner.shop.need;
+  if (leftOutDespiteEnough) {
+    return (
+      <GlassCard>
+        <b>우리 가게는 이번 셈에서 빠졌어요</b>
+        약속한 밤에 두 번 열지 못하셔서 이번에는 세지 않았어요.
+      </GlassCard>
+    );
+  }
   return (
-    <GlassCard>
-      <b>함께 열 가게가 모자랐어요</b>
-      사장님의 약속은 {owner.shop.need}집 이상이었어요. 약속은 없던 일이 됐어요.
-    </GlassCard>
+    <>
+      <SignBoard
+        who={owner.shop.name}
+        kind={owner.shop.kind}
+        lit={false}
+        title="우리 가게 말고 필요한"
+        value={owner.shop.need}
+        unit="집이 안 모였어요"
+        foot="그래서 약속은 없던 일이 됐어요."
+      />
+      <Facts
+        rows={[
+          ["사장님이 정한 조건", `${owner.shop.need}집 이상`],
+          ["함께 열기로 정해진 집", `${together}집`],
+        ]}
+      />
+      <Small>가게마다 정한 조건이 서로 맞아야 함께 열려요.</Small>
+    </>
   );
 }
 
@@ -232,6 +266,12 @@ export function OwnerConfirmed({
           {askCannotOpen}
         </>
       );
+  } else if (view === "confirmed-short" && isInsideShow()) {
+    dock = (
+      <Button variant="main" onClick={askShowToStartOver}>
+        {START_OVER_LABEL}
+      </Button>
+    );
   }
 
   return (

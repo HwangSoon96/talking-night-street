@@ -233,7 +233,7 @@ export function hintOf(snapshot: Snapshot, id: SceneId): string {
     return `달밤한식당은 ${need}집 이상 모이면 열어요. 누르지 않고 기다리면 수요일 밤 결과로 넘어가요.`;
   }
   if (id === "decided" && !snapshot.confirmed_ids.includes(DEMO_OWNER_SHOP)) {
-    return "조건이 모자라 달밤한식당은 함께 열지 않아요. “처음부터 다시”를 누르면 다시 약속할 수 있어요.";
+    return "조건이 모자라 달밤한식당은 함께 열지 않아요. “처음으로 돌아가기”를 누르면 다시 약속할 수 있어요.";
   }
   return sceneOf(id).hint;
 }

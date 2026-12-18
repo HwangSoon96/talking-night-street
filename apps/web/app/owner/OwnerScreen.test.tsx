@@ -1,10 +1,11 @@
 import { http, HttpResponse, delay } from "msw";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { MotionGlobalConfig } from "motion/react";
 import { Toaster } from "sonner";
 import { driveShopState, drivePledge, driveStep, mockState } from "@/mocks/drive";
 import { server } from "@/mocks/node";
+import { writeMock } from "@/mocks/store";
 import { request } from "@/app/_shared/api/client";
 import type { Reset } from "@/app/_shared/api/types";
 import { useSession } from "@/app/_shared/session/store";
@@ -264,13 +265,41 @@ describe("사장님 영업 화면 (/owner)", () => {
     expect(mockState().shops.H.state).toBe("cancelled");
   });
 
-  it("성사에 들지 못하면 평소대로 닫으라고 알린다", async () => {
+  it("성사에 들지 못하면 우리 가게 말고 몇 집이 모자랐는지 크게 알린다", async () => {
     await openOwner(() => {
       driveStep("settle");
     });
     expect(
-      await screen.findByRole("heading", { name: "이번 금요일은 평소대로 닫으세요" }),
+      await screen.findByRole("heading", { name: "이번 금요일은 함께 열지 못해요" }),
     ).toBeInTheDocument();
+    const board = screen.getByText("우리 가게 말고 필요한").closest("section");
+    expect(board).toHaveTextContent("4집이 안 모였어요");
+    expect(screen.getByText("함께 열기로 정해진 집").parentElement).toHaveTextContent("0집");
+    expect(screen.queryByRole("button", { name: "처음으로 돌아가기" })).not.toBeInTheDocument();
+  });
+
+  it("한 번에 보기 안에서 성사되지 않으면 조작판에 처음으로 돌아가기를 부탁한다", async () => {
+    const postMessage = vi.fn<() => void>();
+    const parent = vi
+      .spyOn(window, "parent", "get")
+      .mockReturnValue({ postMessage } as unknown as Window);
+    const { user } = await openOwner(() => driveStep("settle"));
+    await user.click(await screen.findByRole("button", { name: "처음으로 돌아가기" }));
+    expect(postMessage).toHaveBeenCalledWith("night-street.start-over", window.location.origin);
+    parent.mockRestore();
+  });
+
+  it("모인 집이 충분한데도 빠졌으면 모자랐다고 하지 않고 셈에서 빠졌다고 알린다", async () => {
+    await openOwner(() => {
+      leaveOutH();
+      const night = mockState();
+      night.shops.H.need = 3;
+      night.shops.H.no_show_count = 2;
+      writeMock(night);
+      driveStep("settle");
+    });
+    expect(await screen.findByText("우리 가게는 이번 셈에서 빠졌어요")).toBeInTheDocument();
+    expect(screen.queryByText(/안 모였어요/)).not.toBeInTheDocument();
   });
 
   it("성사에 들면 네 집이 함께 연다고 알린다", async () => {
@@ -395,7 +424,7 @@ describe("사장님 영업 화면 (/owner)", () => {
 
   it("함께 열지 못한 밤에는 달력을 보이지 않는다", async () => {
     await openOwner(() => driveStep("settle"));
-    await screen.findByRole("heading", { name: "이번 금요일은 평소대로 닫으세요" });
+    await screen.findByRole("heading", { name: "이번 금요일은 함께 열지 못해요" });
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
   });
 
@@ -539,7 +568,7 @@ describe("사장님 영업 화면 (/owner)", () => {
       driveStep("open");
     });
     expect(
-      await screen.findByRole("heading", { name: "이번 금요일은 평소대로 닫으세요" }),
+      await screen.findByRole("heading", { name: "이번 금요일은 함께 열지 못해요" }),
     ).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "열었어요" })).not.toBeInTheDocument();
   });
