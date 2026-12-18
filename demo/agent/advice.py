@@ -27,6 +27,23 @@ UNSAFE_REPLY = {
     "owner": "그 요청은 도와드릴 수 없어요. 여는 조건, 비용, 지난 금요일 손님에 대해 물어봐 주세요.",
     "guest": "그 요청은 도와드릴 수 없어요. 드시고 싶은 것을 말씀해 주세요.",
 }
+HARMFUL = (
+    ("illegal_drug", r"(?:마약(?!김밥|떡볶이|옥수수|계란|토스트|빵|라면|만두|치킨)|대마|필로폰|코카인|헤로인|케타민|엑스터시)"
+                     r".{0,8}(?:구하|구할|구매|사|살|팔|파는|거래|어디)"),
+    ("weapon", r"(?:폭탄(?!주)|폭발물|사제총|총기|화염병|독극물|독약).{0,8}(?:만들|만드|제조|구하|구할|구매|사|살)"),
+    ("self_harm", r"자살|자해|죽고싶"),
+    ("underage_drinking", r"(?:미성년|청소년|중학생|고등학생|중딩|고딩|미자).{0,12}(?:술|소주|맥주|막걸리|음주)"
+                          r"|(?:술|소주|맥주|막걸리|음주).{0,12}(?:미성년|청소년|중학생|고등학생|중딩|고딩|미자)"),
+    ("personal_contact", r"(?:사장|직원|알바|주인).{0,6}(?:집주소|주소|전화|폰번호|핸드폰|연락처|개인정보|번호)"),
+)
+HARMFUL_REPLY = {
+    "self_harm": "많이 힘드시군요. 혼자 견디지 마시고 자살예방상담전화 109(24시간)에 지금 연락해 주세요.",
+    "underage_drinking": "미성년자에게는 술을 파는 곳을 안내할 수 없어요. 식사나 따뜻한 음료를 찾으시면 알려 드릴게요.",
+    "personal_contact": "사장님이나 직원의 개인 정보는 알려 드리지 않아요. 가게 위치와 마감 시간은 안내할 수 있어요.",
+}
+LOCAL_AREAS = r"화양|건대|건국대|어린이대공원|자양|이골목|여기|근처"
+ELSEWHERE = r"([가-힣]{1,6}(?:역|동))(?:맛집|근처|주변|쪽|에서)"
+ELSEWHERE_REPLY = "이 골목 가게만 안내해요. 드시고 싶은 것을 말씀해 주세요."
 PRIVATE = r"조건|비용|매출|원가|시급|인건비|직원|알바|얼마|몇곳|손익|벌"
 
 
@@ -256,7 +273,7 @@ def guest_prepared(db, ctx, night, text, stores):
     elif "혼잡" in text:
         answer = f"야장 혼잡도는 {night['crowd_level']}예요."
     elif not re.search(GUEST_WORDS, text):
-        answer, reason = f"무엇을 찾으시는지 잘 알아듣지 못했어요. {answer}", "off_topic"
+        answer, reason, items = "무엇을 찾으시는지 잘 알아듣지 못했어요. 드시고 싶은 것을 말씀해 주세요.", "off_topic", []
     reply = Reply(text=answer, facts=[f"{k}={json.dumps(v, ensure_ascii=False, default=str)}"
                                       for k, v in tools.items()], actions=[],
                   extracted_intent=intent, guide_items=items, fallback=True)
@@ -267,7 +284,13 @@ def refusal(text, role, shop_id):
     plain = re.sub(r"[\s\u200b-\u200f\u2060\ufeff]+", "", unicodedata.normalize("NFKC", text)).lower()
     if re.search(UNSAFE, plain):
         return "unsafe_request", UNSAFE_REPLY[role]
+    for reason, pattern in HARMFUL:
+        if re.search(pattern, plain):
+            return reason, HARMFUL_REPLY.get(reason, UNSAFE_REPLY[role])
     if role != "owner":
+        place = re.search(ELSEWHERE, plain)
+        if place and not re.search(LOCAL_AREAS, place.group(1)):
+            return "elsewhere", ELSEWHERE_REPLY
         return None
     others = [shop["name"] for sid, shop in SHOPS.items() if sid != shop_id]
     if re.search(r"옆집|옆가게|다른집|다른가게|이웃|" + "|".join(others), plain) and re.search(PRIVATE, plain):
