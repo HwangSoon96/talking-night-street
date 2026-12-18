@@ -81,3 +81,20 @@ def test_route_before_the_shop_became_full_is_not_alternative():
     assert build(searches=searches, links=links)["alternative_arrivals"] == 0
     links[0]["created_at"] = lost_at + timedelta(seconds=1)
     assert build(searches=searches, links=links)["alternative_arrivals"] == 1
+
+
+def test_repeated_route_from_one_phone_counts_once_per_shop():
+    links = [{"device_id": "g1", "step": "route", "to_shop": "N"}] * 2 + [
+        {"device_id": "g2", "step": "route", "to_shop": "N"},
+        {"device_id": "g1", "step": "route", "to_shop": "C"}]
+    assert report.owner_report("N", links)["routes"] == 2
+    assert report.owner_report("C", links)["routes"] == 1
+    assert build(links=links)["routes"] == 2
+
+
+def test_phone_that_visits_two_shops_is_one_arrival_for_the_alley():
+    links = [{"device_id": "g1", "step": "arrive", "to_shop": "N"},
+             {"device_id": "g1", "step": "arrive", "to_shop": "C"}]
+    result = build(links=links)
+    assert result["arrivals"] == 1
+    assert result["by_shop"] == {"N": 1, "S": 0, "C": 1, "H": 0}

@@ -702,6 +702,24 @@ describe("쉬기와 30분 뒤로", () => {
   });
 });
 
+describe("휴대폰 한 대는 한 번만 센다", () => {
+  it("같은 가게의 길 찾기를 되풀이하고 두 가게에 도착해도 골목 합계는 한 대다", () => {
+    const night = startNight();
+    const { h, host, guest, office } = night;
+    confirmFourShops(night);
+    h.step(host, "settle");
+    h.step(host, "open");
+    h.write("/link", guest, { step: "route", from: "Y01", to_shop: "N" });
+    h.write("/link", guest, { step: "route", from: "Y01", to_shop: "N" });
+    h.write("/link", guest, { step: "arrive", from: "Y01", to_shop: "N" });
+    h.write("/link", guest, { step: "arrive", from: "Y01", to_shop: "C" });
+
+    const report = dataOf<Report>(h.read("/night-summary", office, { night: "2026-12-25" }));
+    expect(report).toMatchObject({ routes: 1, arrivals: 1 });
+    expect(report.by_shop).toMatchObject({ N: 1, C: 1 });
+  });
+});
+
 describe("만석 대안의 순서", () => {
   it("마감이 더 늦은 가게보다 고른 가게와 태그가 겹치는 가게를 먼저 둔다", () => {
     const night = startNight();

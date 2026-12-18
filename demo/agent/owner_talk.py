@@ -241,8 +241,8 @@ def history(records, alone):
 def arrivals(records, alone):
     if records.phase not in STARTED:
         return "아직 손님을 받는 밤이 아니라서 길 찾기 기록이 없어요."
-    return (f"지금까지 우리 가게로 길 찾기를 누른 건 {records.routes}건이고, "
-            f"도착을 확인한 건 {records.arrivals}건이에요.")
+    return (f"지금까지 우리 가게로 길 찾기를 누른 휴대폰은 {records.routes}대이고, "
+            f"가게 QR을 찍은 휴대폰은 {records.arrivals}대예요.")
 
 
 def last_order(records, alone):

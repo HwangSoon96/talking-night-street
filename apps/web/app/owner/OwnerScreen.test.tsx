@@ -94,7 +94,7 @@ describe("사장님 영업 화면 (/owner)", () => {
       operate();
       driveShopState("H", "open");
     });
-    expect(await screen.findByText(/길 찾기 \d+팀, 도착 \d+팀/)).toBeInTheDocument();
+    expect(await screen.findByText(/길 찾기 휴대폰 \d+대, 가게 QR \d+대/)).toBeInTheDocument();
     const board = screen.getByText("마지막 주문까지").closest("section");
     expect(board).toHaveTextContent(/\d+분/);
   });

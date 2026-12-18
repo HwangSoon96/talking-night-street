@@ -55,8 +55,8 @@ function Counts({ now }: { now: string }) {
   return (
     <Facts
       rows={[
-        ["우리 가게로 길 찾기", `${data.routes}팀`],
-        ["우리 가게에 도착", `${data.arrivals}팀`],
+        ["길 찾기를 누른 휴대폰", `${data.routes}대`],
+        ["가게 QR을 찍은 휴대폰", `${data.arrivals}대`],
       ]}
     />
   );
