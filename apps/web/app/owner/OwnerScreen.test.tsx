@@ -1,0 +1,494 @@
+import { http, HttpResponse, delay } from "msw";
+import { afterEach, describe, expect, it } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import { Toaster } from "sonner";
+import { driveShopState, drivePledge, driveStep, mockState } from "@/mocks/drive";
+import { server } from "@/mocks/node";
+import { request } from "@/app/_shared/api/client";
+import { useSession } from "@/app/_shared/session/store";
+import { BASE } from "@/tests/fixtures";
+import { renderApp, signInAs } from "@/tests/render";
+import { OwnerScreen } from "./OwnerScreen";
+
+async function openOwner(prepare: () => void = () => undefined) {
+  await signInAs("owner", "H");
+  prepare();
+  const view = renderApp(
+    <>
+      <OwnerScreen />
+      <Toaster />
+    </>,
+  );
+  return view;
+}
+
+function operate() {
+  drivePledge("H", 2);
+  driveStep("settle");
+  driveStep("open");
+}
+
+async function resetNight(queryClient: { invalidateQueries(): Promise<unknown> }) {
+  const { spaceId, deviceId, sessions } = useSession.getState();
+  await request("POST", "/demo/reset", {
+    credentials: { spaceId: spaceId ?? "", deviceId, token: sessions.host?.token ?? "" },
+    body: { request_id: crypto.randomUUID(), epoch: mockState().epoch },
+  });
+  await act(() => queryClient.invalidateQueries());
+}
+
+function countPosts(
+  path: string,
+  respond: () => Response | Promise<Response> = () => HttpResponse.error(),
+) {
+  const calls = { count: 0 };
+  server.use(
+    http.post(`${BASE}${path}`, () => {
+      calls.count += 1;
+      return respond();
+    }),
+  );
+  return calls;
+}
+
+afterEach(() => {
+  server.events.removeAllListeners();
+});
+
+function watchShopStateWrites(): { count: number } {
+  const writes = { count: 0 };
+  server.events.on("request:start", ({ request }) => {
+    if (request.method === "POST" && new URL(request.url).pathname.endsWith("/shop-state")) {
+      writes.count += 1;
+    }
+  });
+  return writes;
+}
+
+describe("사장님 영업 화면 (/owner)", () => {
+  it("문을 열기 전에는 간판이 꺼져 있고 열었어요를 누르면 손님을 받는다", async () => {
+    const { user } = await openOwner(operate);
+    expect(await screen.findByRole("heading", { name: "문을 여셨나요?" })).toBeInTheDocument();
+    expect(screen.getAllByText("꺼짐").length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: "열었어요" }));
+
+    expect(await screen.findByRole("heading", { name: "손님 받는 중" })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("open");
+  });
+
+  it("손님 받는 중에는 길 찾기와 도착 수를 글로 보인다", async () => {
+    await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    expect(await screen.findByText(/길 찾기 \d+팀, 도착 \d+팀/)).toBeInTheDocument();
+    expect(screen.getByText(/^\d+분$/)).toBeInTheDocument();
+  });
+
+  it("만석이에요를 누르면 간판을 끄고 QR을 보여 주며 다시 손님 받기로 되돌린다", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    await user.click(await screen.findByRole("button", { name: "만석이에요" }));
+
+    expect(await screen.findByRole("heading", { name: "간판을 껐어요" })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("full");
+
+    await user.click(screen.getByRole("button", { name: "손님에게 QR 보여 주기" }));
+    expect(await screen.findByRole("img", { name: /QR/ })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "닫기" }));
+
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "다시 손님 받기" })).toBeEnabled(),
+    );
+    await user.click(screen.getByRole("button", { name: "다시 손님 받기" }));
+    expect(await screen.findByRole("heading", { name: "손님 받는 중" })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("open");
+  });
+
+  it("재료가 떨어졌어요를 누르면 간판을 끈다", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    await user.click(await screen.findByRole("button", { name: "재료 떨어졌어요" }));
+
+    expect(await screen.findByRole("heading", { name: "간판을 껐어요" })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("soldout");
+  });
+
+  it("일찍 닫기는 확인창을 거치고 닫은 뒤에는 되돌리기가 없다", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    await user.click(await screen.findByRole("button", { name: "오늘은 일찍 닫을게요" }));
+
+    const dialog = await screen.findByRole("dialog");
+    expect(mockState().shops.H.state).toBe("open");
+    await user.click(within(dialog).getByRole("button", { name: "아니요" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(mockState().shops.H.state).toBe("open");
+
+    await user.click(screen.getByRole("button", { name: "오늘은 일찍 닫을게요" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "네, 닫을게요" }),
+    );
+
+    expect(await screen.findByRole("heading", { name: /오늘도 고생/ })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("closed");
+    expect(screen.queryByRole("button", { name: /다시|되돌/ })).not.toBeInTheDocument();
+  });
+
+  it("못 여는 날은 확인창을 거친 뒤에야 쉰다고 알린다", async () => {
+    const { user } = await openOwner(operate);
+    await user.click(await screen.findByRole("button", { name: "오늘은 못 열어요" }));
+    expect(mockState().shops.H.state).toBe("unknown");
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "네, 못 열어요" }),
+    );
+
+    expect(await screen.findByRole("heading", { name: "오늘은 쉬세요" })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("cancelled");
+  });
+
+  it("다른 휴대폰이 먼저 바꾸면 알리고 지금 상태를 다시 불러온다 (409)", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    await screen.findByRole("heading", { name: "손님 받는 중" });
+    driveShopState("H", "full");
+    server.use(
+      http.post(`${BASE}/shop-state`, () =>
+        HttpResponse.json({ code: "STALE_VERSION", message: "old" }, { status: 409 }),
+      ),
+    );
+
+    await user.click(screen.getByRole("button", { name: "재료 떨어졌어요" }));
+
+    expect(
+      await screen.findByText("다른 휴대폰에서 먼저 바꿨어요. 지금 상태를 다시 불러왔어요"),
+    ).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "간판을 껐어요" })).toBeInTheDocument();
+  });
+
+  it("인터넷이 끊기면 전해지지 않았다고 알리고 간판은 그대로 둔 채 다시 보낼 수 있다", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    await screen.findByRole("heading", { name: "손님 받는 중" });
+    server.use(http.post(`${BASE}/shop-state`, () => HttpResponse.error(), { once: true }));
+
+    await user.click(screen.getByRole("button", { name: "만석이에요" }));
+
+    expect(
+      await screen.findByText(/인터넷이 끊겨 손님에게 아직 전해지지 않았어요/),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "손님 받는 중" })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("open");
+
+    await user.click(screen.getByRole("button", { name: "다시 보내기" }));
+
+    expect(await screen.findByRole("heading", { name: "간판을 껐어요" })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("full");
+  });
+
+  it("응답을 기다리는 동안 두 번 눌러도 한 번만 보낸다", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    const button = await screen.findByRole("button", { name: "만석이에요" });
+    const calls = countPosts("/shop-state", async () => {
+      await delay(150);
+      return HttpResponse.json({ code: "HTTP_ERROR", message: "x" }, { status: 500 });
+    });
+
+    await user.dblClick(button);
+
+    await waitFor(() => expect(calls.count).toBe(1));
+    expect(await screen.findByRole("button", { name: "만석이에요" })).toBeEnabled();
+    expect(calls.count).toBe(1);
+  });
+
+  it("비 예보가 있으면 같은 모양의 두 버튼으로 묻고 열겠다고 하면 그대로 둔다", async () => {
+    const { user } = await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+      driveStep("rain");
+    });
+    expect(
+      await screen.findByRole("heading", { name: "오늘 밤 비 예보가 있어요. 그래도 여실까요?" }),
+    ).toBeInTheDocument();
+    const rest = screen.getByRole("button", { name: "오늘은 쉴게요" });
+    const keep = screen.getByRole("button", { name: "네, 열게요" });
+    expect(rest.className).toBe(keep.className);
+
+    await user.click(keep);
+
+    expect(await screen.findByRole("heading", { name: /함께 열어요/ })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("unknown");
+  });
+
+  it("비 예보에 쉴게요를 고르면 확인 뒤 취소로 기록한다", async () => {
+    const { user } = await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+      driveStep("rain");
+    });
+    await user.click(await screen.findByRole("button", { name: "오늘은 쉴게요" }));
+    await user.click(
+      within(await screen.findByRole("dialog")).getByRole("button", { name: "네, 쉴게요" }),
+    );
+
+    expect(await screen.findByRole("heading", { name: "오늘은 쉬세요" })).toBeInTheDocument();
+    expect(mockState().shops.H.state).toBe("cancelled");
+  });
+
+  it("성사에 들지 못하면 평소대로 닫으라고 알린다", async () => {
+    await openOwner(() => {
+      driveStep("settle");
+    });
+    expect(
+      await screen.findByRole("heading", { name: "이번 금요일은 평소대로 닫으세요" }),
+    ).toBeInTheDocument();
+  });
+
+  it("성사에 들면 네 집이 함께 연다고 알린다", async () => {
+    await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+    });
+    expect(
+      await screen.findByRole("heading", { name: "금요일 밤 네 집이 함께 열어요" }),
+    ).toBeInTheDocument();
+  });
+
+  it.each([
+    ["없었어요", "더 연 비용에는 못 미쳤어요"],
+    ["3만~7만 원", "비용을 채웠는지는 아직 알 수 없어요"],
+    ["7만~15만 원", "어젯밤 더 연 시간은 손해가 아니에요"],
+  ])("매출 %s를 적으면 서버 판정 글을 보인다", async (range, outcome) => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveStep("finish");
+    });
+    expect(await screen.findByText("사장님만 볼 수 있어요.")).toBeInTheDocument();
+
+    await user.click(await screen.findByRole("button", { name: range }));
+
+    expect(await screen.findByText(outcome)).toBeInTheDocument();
+  });
+
+  it("골목의 말이 있으면 한 줄로 보이고 버튼으로 답한다", async () => {
+    server.use(
+      http.get(`${BASE}/agent/messages`, () =>
+        HttpResponse.json({
+          epoch: 1,
+          version: 1,
+          now: "2026-12-25T23:00:00+09:00",
+          data: {
+            items: [
+              {
+                message_id: "m1",
+                seq: 1,
+                text: "30분 전에 만석을 누르셨어요. 아직 만석인가요?",
+                facts: [],
+                actions: ["mark_full"],
+              },
+            ],
+            next_seq: 2,
+          },
+        }),
+      ),
+    );
+    const view = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    const { user } = view;
+    expect(await screen.findByText(/30분 전에 만석을 누르셨어요/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "만석으로 바꾸기" }));
+
+    expect(await screen.findByRole("heading", { name: "간판을 껐어요" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText(/30분 전에 만석을 누르셨어요/)).not.toBeInTheDocument(),
+    );
+  });
+  it("함께 열기에 들지 못한 가게는 영업 중에도 평소대로 닫으라고 알린다", async () => {
+    await openOwner(() => {
+      driveStep("settle");
+      driveStep("open");
+    });
+    expect(
+      await screen.findByRole("heading", { name: "이번 금요일은 평소대로 닫으세요" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "열었어요" })).not.toBeInTheDocument();
+  });
+
+  it("함께 열기에 들지 못한 가게에는 마감 뒤에도 매출을 묻지 않는다", async () => {
+    await openOwner(() => {
+      driveStep("settle");
+      driveStep("open");
+      driveStep("finish");
+    });
+    expect(
+      await screen.findByRole("heading", { name: "함께 연 밤이 아니었어요" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "없었어요" })).not.toBeInTheDocument();
+  });
+
+  it("문을 열기 전 간판의 큰 값은 열기 전이고 꺼짐은 한 번만 보인다", async () => {
+    await openOwner(operate);
+    await screen.findByRole("heading", { name: "문을 여셨나요?" });
+    expect(screen.getByText("열기 전")).toBeInTheDocument();
+    expect(screen.getAllByText("꺼짐")).toHaveLength(1);
+  });
+
+  it("열었어요를 누른 직후 0.9초 동안은 다른 상태 버튼을 눌러도 보내지 않는다", async () => {
+    const { user } = await openOwner(operate);
+    const writes = watchShopStateWrites();
+    await user.click(await screen.findByRole("button", { name: "열었어요" }));
+    const full = await screen.findByRole("button", { name: "만석이에요" });
+
+    expect(full).toBeDisabled();
+    await user.click(full);
+    expect(writes.count).toBe(1);
+    expect(mockState().shops.H.state).toBe("open");
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "만석이에요" })).toBeEnabled(), {
+      timeout: 2000,
+    });
+    await user.click(screen.getByRole("button", { name: "만석이에요" }));
+    expect(await screen.findByRole("heading", { name: "간판을 껐어요" })).toBeInTheDocument();
+    expect(writes.count).toBe(2);
+  });
+
+  it("인터넷이 끊겨 실패한 직후에도 다시 보내기는 바로 된다", async () => {
+    const { user } = await openOwner(operate);
+    server.use(http.post(`${BASE}/shop-state`, () => HttpResponse.error(), { once: true }));
+    await user.click(await screen.findByRole("button", { name: "열었어요" }));
+    await user.click(await screen.findByRole("button", { name: "다시 보내기" }));
+    expect(await screen.findByRole("heading", { name: "손님 받는 중" })).toBeInTheDocument();
+  });
+
+  it("골목의 말에 답하다 끊기면 다시 보내기를 보이고 말은 그대로 둔다", async () => {
+    server.use(
+      http.get(`${BASE}/agent/messages`, () =>
+        HttpResponse.json({
+          epoch: 1,
+          version: 1,
+          now: "2026-12-25T23:00:00+09:00",
+          data: {
+            items: [
+              {
+                message_id: "m1",
+                seq: 1,
+                text: "30분 전에 만석을 누르셨어요. 아직 만석인가요?",
+                facts: [],
+                actions: ["mark_full"],
+              },
+            ],
+            next_seq: 2,
+          },
+        }),
+      ),
+      http.post(`${BASE}/agent/respond`, () => HttpResponse.error()),
+    );
+    const { user } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    await user.click(await screen.findByRole("button", { name: "만석으로 바꾸기" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(within(alert).getByRole("button", { name: "다시 보내기" })).toBeInTheDocument();
+    expect(screen.getByText(/30분 전에 만석을 누르셨어요/)).toBeInTheDocument();
+  });
+
+  it("매출 저장이 인터넷 때문에 실패하면 끊겼다고 적는다", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveStep("finish");
+    });
+    server.use(http.post(`${BASE}/sales`, () => HttpResponse.error()));
+    await user.click(await screen.findByRole("button", { name: "없었어요" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("인터넷이 끊겨");
+  });
+
+  it("매출 저장이 서버에서 실패하면 저장하지 못했다고 적는다", async () => {
+    const { user } = await openOwner(() => {
+      operate();
+      driveStep("finish");
+    });
+    server.use(
+      http.post(`${BASE}/sales`, () =>
+        HttpResponse.json({ code: "HTTP_ERROR", message: "x" }, { status: 500 }),
+      ),
+    );
+    await user.click(await screen.findByRole("button", { name: "없었어요" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("저장하지 못했어요");
+    expect(alert).not.toHaveTextContent("인터넷이 끊겨");
+  });
+
+  it("조회가 끊기면 마지막으로 본 화면 위에 끊겼다는 알림을 보인다", async () => {
+    const { queryClient } = await openOwner(() => {
+      operate();
+      driveShopState("H", "open");
+    });
+    await screen.findByRole("heading", { name: "손님 받는 중" });
+    expect(screen.queryByText(/인터넷이 끊겨 .*확인한 내용이에요/)).not.toBeInTheDocument();
+
+    server.use(http.get(`${BASE}/owner`, () => HttpResponse.error()));
+    await act(() => queryClient.invalidateQueries());
+
+    expect(await screen.findByText(/인터넷이 끊겨 .*확인한 내용이에요/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "손님 받는 중" })).toBeInTheDocument();
+
+    server.resetHandlers();
+    await act(() => queryClient.invalidateQueries());
+    await waitFor(() =>
+      expect(screen.queryByText(/인터넷이 끊겨 .*확인한 내용이에요/)).not.toBeInTheDocument(),
+    );
+  });
+
+  it("처음부터 다시 하면 저장해 둔 약속도 지우고 첫 브리핑부터 시작한다", async () => {
+    const { user, queryClient } = await openOwner();
+    await user.click(await screen.findByRole("button", { name: "네, 계산해 주세요" }));
+    await user.click(await screen.findByRole("button", { name: "4집 이상이면 열게요" }));
+    await screen.findByText("저장했어요. 수요일 밤 9시에 알려 드릴게요");
+
+    await resetNight(queryClient);
+
+    expect(await screen.findByRole("button", { name: "네, 계산해 주세요" })).toBeInTheDocument();
+    expect(screen.queryByText(/저장했어요/)).not.toBeInTheDocument();
+  });
+
+  it("처음부터 다시 하면 비 예보에 한 답도 잊고 다시 묻는다", async () => {
+    const { user, queryClient } = await openOwner(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+      driveStep("rain");
+    });
+    await user.click(await screen.findByRole("button", { name: "네, 열게요" }));
+    await screen.findByRole("heading", { name: /함께 열어요/ });
+
+    await resetNight(queryClient);
+    act(() => {
+      drivePledge("H", 2);
+      driveStep("settle");
+      driveStep("rain");
+    });
+    await act(() => queryClient.invalidateQueries());
+
+    expect(
+      await screen.findByRole("heading", { name: "오늘 밤 비 예보가 있어요. 그래도 여실까요?" }),
+    ).toBeInTheDocument();
+  });
+});
