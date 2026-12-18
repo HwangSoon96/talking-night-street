@@ -71,7 +71,7 @@ def test_A_02(demo):
     assert call("demo/state", headers=host)["data"]["shops"] == NIGHT["shops"]
 
 
-def test_A_03(demo):
+def test_A_03(demo, monkeypatch):
     call, auth, space = demo
     host, owner, guest = auth("host"), auth("owner", "H"), auth("guest")
     call("pledge", write(cost=NIGHT["cost"], need=3, last_order="23:30", expected_version=1), owner)
@@ -110,6 +110,7 @@ def test_A_03(demo):
     assert [i["id"] for i in result["guide"]["items"]] == ["N", "C"]
     assert not call(f"agent/messages?after={messages['next_seq']}", headers=guest)["data"]["items"]
     call("demo/step", write(step="stop"), host)
+    monkeypatch.setattr("agent.claude.client", lambda: pytest.fail("stop must bypass Claude"))
     assert "중단" in call("agent/chat", write(text="국수"), guest)["data"]["text"]
     assert call("demo/step", write(step="finish"), host)["data"]["phase"] == "finished"
 
