@@ -88,3 +88,17 @@ def test_reselected_after_reopen_gets_alert_again(demo):
     post("link", guest, step="select", to_shop="H", **{"from": "Y01"})
     post("shop-state", owner, state="full", expected_version=reopened["version"])
     assert len(cards(call, guest)) == 2
+
+
+def test_reopen_without_reselect_gets_no_extra_alert(demo):
+    call, auth, space = demo
+    post, host, owner, opened = opened_night(call, auth)
+    guest = guest_as(call, space, "g-once")
+    post("link", guest, step="select", to_shop="H", **{"from": "Y01"})
+    full = post("shop-state", owner, state="full", expected_version=opened["version"])
+    reopened = post("shop-state", owner, state="open", expected_version=full["version"])
+    post("link", guest, step="select", to_shop="H", **{"from": "Y01"})
+    full = post("shop-state", owner, state="full", expected_version=reopened["version"])
+    reopened = post("shop-state", owner, state="open", expected_version=full["version"])
+    post("shop-state", owner, state="full", expected_version=reopened["version"])
+    assert len(cards(call, guest)) == 2

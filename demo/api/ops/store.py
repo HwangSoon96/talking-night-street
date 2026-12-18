@@ -187,9 +187,7 @@ def mark_lost(conn, ctx: Ctx, device_id: str, shop: ShopInfo, unmet: bool) -> No
             "%(device)s, %(kind)s, 'lost', %(unmet)s, %(shop)s, clock_timestamp()) "
             "ON CONFLICT (space_id, epoch, night, device_id, kind) DO UPDATE SET "
             "result = 'lost', unmet = app.search_logs.unmet OR EXCLUDED.unmet, "
-            "lost_shop = COALESCE(app.search_logs.lost_shop, EXCLUDED.lost_shop), "
-            "created_at = CASE WHEN app.search_logs.result = 'lost' "
-            "THEN app.search_logs.created_at ELSE clock_timestamp() END",
+            "lost_shop = EXCLUDED.lost_shop, created_at = clock_timestamp()",
             scope(ctx, device=device_id, kind=shop.kind, unmet=unmet, shop=shop.id))
 
 
