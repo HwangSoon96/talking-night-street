@@ -54,8 +54,16 @@ Claude 키는 여기에 적지 않는다. FastAPI 서버에만 둔다.
 
 ## 확인
 
+고칠 때마다 테스트를 돌린다.
+
 ```bash
-npm run lint && npm test && npm run build
+npm test
+```
+
+push 전과 PR을 올리기 전에는 lint와 build도 돌린다.
+
+```bash
+npm run lint && npm run build
 ```
 
 ```bash
