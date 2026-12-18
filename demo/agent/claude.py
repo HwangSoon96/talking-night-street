@@ -52,7 +52,7 @@ async def generate(prompt: str, template: str, *, alternative=False) -> tuple[st
 def validation(text, source):
     if not text:
         return {"reason": "empty"}
-    if re.search(r"보장|무조건|반드시|확실히|틀림없이|100%|수익 확정|돈을 벌|이익이 나|흑자", text):
+    if re.search(r"보장(?!되지 않|되진 않|되지는 않|하지 않|하진 않|할 수 없|하기 어렵)|무조건|반드시|확실히|틀림없이|100%|수익 확정|돈을 벌|이익이 나|흑자", text):
         return {"reason": "guarantee"}
     if len(re.split(r"[!?]+|\.(?!\d)", text.rstrip(".!?"))) > 3:
         return {"reason": "sentence_limit"}

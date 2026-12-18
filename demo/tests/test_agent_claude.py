@@ -151,3 +151,12 @@ def test_live_claude():
     model = claude.client()
     assert model is not None, "Set AGENT_MODE=claude, ANTHROPIC_API_KEY and ANTHROPIC_MODEL"
     assert model.invoke("Reply only OK.").text.strip()
+
+
+@pytest.mark.parametrize("text, reason", [
+    ("성사 4곳이에요. 수익은 보장되지 않아요.", "accepted"),
+    ("성사 4곳이에요. 수익은 보장할 수 없어요.", "accepted"),
+    ("성사 4곳이에요. 수익을 보장해요.", "guarantee"),
+])
+def test_A_02_negated_guarantee(text, reason):
+    assert claude.validation(text, "성사 4곳이에요.")["reason"] == reason
